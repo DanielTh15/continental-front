@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+/**
+ * Lint de colores fijos: ningún componente lleva colores literales.
+ * Los colores viven SOLO en src/styles/tokens.css; el resto usa tokens (bg-primary, text-danger...).
+ *
+ *   npm run lint:colors
+ *
+ * Detecta: hexadecimales (#4f46e5), funciones de color (rgb(), hsl(), oklch()...), clases de la paleta
+ * de Tailwind (bg-red-600, text-slate-500, border-white) y colores con nombre en CSS (color: red).
+ * Una línea con el comentario `color-lint-ignore` se salta (úsalo solo con una razón escrita al lado).
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const TOKENS_FILE = 'src/styles/tokens.css';
+const EXTENSIONS = /\.(ts|html|css|scss)$/;
+
+const PALETTE =
+  'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black';
+const UTILITIES =
+  'bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|from|via|to|outline|shadow|accent|caret|decoration|divide|placeholder|inset-shadow|drop-shadow';
+
+const RULES = [
+  {
+    name: 'color hexadecimal',
+    re: /(?<![&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g,
+  },
+  { name: 'función de color', re: /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\s*\(/g },
+  {
+    name: 'clase de la paleta de Tailwind',
+    re: new RegExp(
+      `(?<![\\w-])(?:[a-z-]+:)*(?:${UTILITIES})-(?:${PALETTE})(?:-\\d{2,3})?(?:\\/\\d{1,3})?(?![\\w-])`,
+      'g',
+    ),
+  },
+];
+const CSS_NAMED = {
+  name: 'color con nombre en CSS',
+  re: /(?:^|[;{\s])(?:color|background(?:-color)?|border(?:-[a-z]+)?-color|fill|stroke|outline-color)\s*:\s*(?:red|blue|green|white|black|gray|grey|orange|yellow|purple|pink|brown|navy|teal|silver|gold)\b/g,
+};
+
+/** Hallazgos en un texto: [{ line, column, rule, match }]. */
+export function findHardcodedColors(text, file = '') {
+  const rules = /\.(css|scss)$/.test(file) ? [...RULES, CSS_NAMED] : RULES;
+  const out = [];
+  text.split(/\r?\n/).forEach((lineText, i) => {
+    if (lineText.includes('color-lint-ignore')) return;
+    for (const rule of rules) {
+      for (const m of lineText.matchAll(rule.re)) {
+        out.push({ line: i + 1, column: (m.index ?? 0) + 1, rule: rule.name, match: m[0].trim() });
+      }
+    }
+  });
+  return out;
+}
+
+function* walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) yield* walk(path);
+    else if (EXTENSIONS.test(name)) yield path;
+  }
+}
+
+export function checkProject(root) {
+  const problems = [];
+  for (const path of walk(join(root, 'src'))) {
+    const rel = relative(root, path).split(sep).join('/');
+    if (rel === TOKENS_FILE) continue;
+    for (const p of findHardcodedColors(readFileSync(path, 'utf8'), rel))
+      problems.push({ file: rel, ...p });
+  }
+  return problems;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
+  const problems = checkProject(root);
+  if (problems.length === 0) {
+    console.log(`Sin colores fijos fuera de ${TOKENS_FILE}.`);
+  } else {
+    for (const p of problems)
+      console.error(`${p.file}:${p.line}:${p.column}  ${p.rule}: ${p.match}`);
+    console.error(
+      `\n${problems.length} color(es) fijo(s). Usa los tokens de ${TOKENS_FILE} (bg-primary, text-danger, border-line...).`,
+    );
+    process.exitCode = 1;
+  }
+}

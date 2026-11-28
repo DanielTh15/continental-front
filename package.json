@@ -6,7 +6,13 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test --watch=false",
+    "test:watch": "ng test",
+    "lint:colors": "node scripts/check-colors.mjs",
+    "test:scripts": "node --test scripts/",
+    "format": "prettier --write \"src/**/*.{ts,html,css}\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,css}\" \"scripts/**/*.mjs\"",
+    "check": "npm run lint:colors && npm run test:scripts && npm run format:check && npm test && npm run build"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
@@ -24,9 +30,15 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "jsdom": "^31.0.0",
+    "postcss": "^8.5.34",
     "prettier": "^3.8.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

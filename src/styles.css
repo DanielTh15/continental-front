@@ -1,1 +1,75 @@
-/* You can add global styles to this file, and also import other style files */
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+/*
+ * Tailwind solo con colores semánticos: la paleta por defecto (red-600, slate-500...) se apaga,
+ * así que esas clases ni siquiera existen. Los valores vienen de styles/tokens.css.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-primary: var(--pos-primary);
+  --color-on-primary: var(--pos-on-primary);
+  --color-primary-soft: var(--pos-primary-soft);
+  --color-secondary: var(--pos-secondary);
+  --color-on-secondary: var(--pos-on-secondary);
+  --color-accent: var(--pos-accent);
+  --color-on-accent: var(--pos-on-accent);
+  --color-background: var(--pos-background);
+  --color-surface: var(--pos-surface);
+  --color-surface-muted: var(--pos-surface-muted);
+  --color-text: var(--pos-text);
+  --color-muted: var(--pos-text-muted);
+  --color-line: var(--pos-line);
+  --color-success: var(--pos-success);
+  --color-on-success: var(--pos-on-success);
+  --color-success-soft: var(--pos-success-soft);
+  --color-warning: var(--pos-warning);
+  --color-on-warning: var(--pos-on-warning);
+  --color-warning-soft: var(--pos-warning-soft);
+  --color-danger: var(--pos-danger);
+  --color-on-danger: var(--pos-on-danger);
+  --color-danger-soft: var(--pos-danger-soft);
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Objetivos táctiles cómodos y foco siempre visible con teclado. */
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
