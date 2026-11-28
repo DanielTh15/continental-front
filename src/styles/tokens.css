@@ -76,6 +76,15 @@
   --pos-on-danger: #0b1020;
 }
 
+/* Velo detrás de los diálogos: oscuro en los dos modos (no depende del color del texto). */
+:root {
+  --pos-scrim: rgb(2 6 23 / 0.55);
+}
+
+[data-theme='dark'] {
+  --pos-scrim: rgb(0 0 0 / 0.7);
+}
+
 /* Fondos suaves derivados: siguen a cualquier paleta sin escribir más colores. */
 :root {
   --pos-primary-soft: color-mix(in oklab, var(--pos-primary) 14%, var(--pos-surface));

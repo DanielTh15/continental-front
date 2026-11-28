@@ -1,0 +1,127 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { a11yViolations } from '../../../testing/a11y';
+import type { StaffMember } from '../../core/api/types';
+import { AuthStore } from '../../core/auth/auth.store';
+import { fakeSession } from '../../core/auth/testing';
+import { navFor } from '../../shell/app-shell';
+import { AppearancePage } from './appearance.page';
+import { StaffPage } from './staff/staff.page';
+
+const member = (over: Partial<StaffMember>): StaffMember => ({
+  id: 'm1',
+  username: 'maria',
+  fullName: 'María Mesera',
+  role: 'MESERO',
+  isActive: true,
+  mustChangePassword: false,
+  lastLoginAt: null,
+  createdAt: '2026-11-27T10:00:00Z',
+  ...over,
+});
+
+describe('administración', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  async function renderStaff(session = fakeSession('ADMIN')) {
+    TestBed.inject(AuthStore).session.set(session);
+    const fixture = TestBed.createComponent(StaffPage);
+    TestBed.tick();
+    http.expectOne('/api/staff').flush([
+      member({ id: 'u1', username: 'ana', fullName: 'Ana Admin', role: 'ADMIN' }),
+      member({}),
+      member({
+        id: 'm2',
+        username: 'carlos',
+        fullName: 'Carlos Cajero',
+        role: 'CAJERO',
+        mustChangePassword: true,
+      }),
+      member({
+        id: 'm3',
+        username: 'pedro',
+        fullName: 'Pedro Cocina',
+        role: 'COCINA',
+        isActive: false,
+      }),
+    ]);
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('usuarios: estados con icono y texto; no se gestiona a sí mismo ni a otros administradores; accesible', async () => {
+    const el = await renderStaff();
+    const text = el.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Clave temporal');
+    expect(text).toContain('Desactivado');
+    expect(text).toContain('(tú)');
+    expect(el.querySelector('[aria-label="Editar a Ana Admin"]')).toBeNull();
+    expect(el.querySelector('[aria-label="Editar a María Mesera"]')).not.toBeNull();
+    expect(
+      [...el.querySelectorAll('button')].some((b) => b.textContent?.includes('Reactivar')),
+    ).toBe(true);
+    expect(await a11yViolations(el)).toEqual([]);
+  });
+
+  it('usuarios en modo soporte: solo lectura (sin botones de cambio)', async () => {
+    const el = await renderStaff(
+      fakeSession('SUPER_ADMIN', {
+        support: {
+          tenantId: 't1',
+          tenantName: 'FAST FOOD DEMO',
+          expiresAt: new Date(Date.now() + 3e6).toISOString(),
+        },
+      }),
+    );
+    expect(el.textContent).toContain('Modo soporte: puedes ver, pero no cambiar nada.');
+    expect(el.querySelector('[aria-label^="Editar a"]')).toBeNull();
+    expect(
+      [...el.querySelectorAll('button')].some((b) =>
+        /\+ Persona|Desactivar|Nueva clave/.test(b.textContent ?? ''),
+      ),
+    ).toBe(false);
+  });
+
+  it('apariencia: los 6 temas con vista previa; guardar se habilita solo con cambios; accesible', async () => {
+    TestBed.inject(AuthStore).session.set(fakeSession('ADMIN'));
+    const fixture = TestBed.createComponent(AppearancePage);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('input[name="tema"]').length).toBe(6);
+    const save = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Guardar'),
+    )!;
+    expect(save.disabled).toBe(true);
+    const bosque = el.querySelector<HTMLInputElement>('input[name="tema"][value="bosque"]')!;
+    bosque.click();
+    await fixture.whenStable();
+    expect(save.disabled).toBe(false);
+    expect(await a11yViolations(el)).toEqual([]);
+  });
+
+  it('la navegación muestra solo lo de cada rol', () => {
+    const labels = (r: Parameters<typeof navFor>[0], s = false) => navFor(r, s).map((i) => i.label);
+    expect(labels('SUPER_ADMIN')).toEqual(['Restaurantes']);
+    expect(labels('SUPER_ADMIN', true)).toEqual(['Resumen', 'Usuarios', 'Apariencia']);
+    expect(labels('ADMIN')).toEqual([
+      'Resumen',
+      'Usuarios',
+      'Apariencia',
+      'Caja',
+      'Mesas',
+      'Cocina',
+    ]);
+    expect(labels('CAJERO')).toEqual(['Caja', 'Mesas', 'Cocina']);
+    expect(labels('MESERO')).toEqual(['Mesas']);
+    expect(labels('COCINA')).toEqual([]);
+  });
+});

@@ -1,0 +1,125 @@
+import { DOCUMENT } from '@angular/common';
+import { computed, effect, inject, Service, signal } from '@angular/core';
+import { isPresetId, paletteVars, type Palette, PRESETS, type PresetId } from './presets';
+
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+/** Lo que guarda el navegador para pintar el tema ANTES de que cargue Angular (script en index.html). */
+export const THEME_CACHE_KEY = 'pos:theme';
+/** Preferencia de modo de ESTE equipo (cada dispositivo decide si quiere claro u oscuro). */
+export const MODE_PREF_KEY = 'pos:mode';
+
+export interface ThemeCache {
+  v: 1;
+  /** Tema y modo del restaurante: con ellos arranca el servicio antes de tener sesión. */
+  preset?: PresetId;
+  tenantMode?: ThemeMode;
+  /** Modo efectivo antes de resolver "según el dispositivo". */
+  mode: ThemeMode;
+  light: Record<string, string>;
+  dark: Record<string, string>;
+}
+
+const isMode = (v: unknown): v is ThemeMode => v === 'light' || v === 'dark' || v === 'system';
+
+/** El último tema guardado en este equipo (para no volver a Índigo al recargar sin sesión). */
+function readCachedTheme(): { preset: PresetId; tenantMode: ThemeMode } {
+  try {
+    const c = JSON.parse(
+      localStorage.getItem(THEME_CACHE_KEY) ?? 'null',
+    ) as Partial<ThemeCache> | null;
+    return {
+      preset: isPresetId(c?.preset) ? c.preset : 'indigo',
+      tenantMode: isMode(c?.tenantMode) ? c.tenantMode : 'system',
+    };
+  } catch {
+    return { preset: 'indigo', tenantMode: 'system' };
+  }
+}
+
+/**
+ * Tema del restaurante (preset + modo por defecto) y preferencia de este equipo.
+ * Aplica los colores como variables CSS en <html>; ningún componente lleva colores fijos.
+ */
+@Service()
+export class ThemeService {
+  private readonly doc = inject(DOCUMENT);
+  private readonly media =
+    this.doc.defaultView?.matchMedia?.('(prefers-color-scheme: dark)') ?? null;
+
+  private readonly cached = readCachedTheme();
+  /** Arranca con el último tema guardado: el mismo que ya pintó el script de index.html. */
+  readonly preset = signal<PresetId>(this.cached.preset);
+  /** Modo por defecto del restaurante. */
+  readonly tenantMode = signal<ThemeMode>(this.cached.tenantMode);
+  /** Preferencia de este equipo (null = la del restaurante). */
+  readonly devicePreference = signal<ThemeMode | null>(this.readPreference());
+  private readonly systemDark = signal(this.media?.matches ?? false);
+
+  readonly mode = computed<ThemeMode>(() => this.devicePreference() ?? this.tenantMode());
+  readonly resolved = computed<'light' | 'dark'>(() => {
+    const m = this.mode();
+    if (m !== 'system') return m;
+    return this.systemDark() ? 'dark' : 'light';
+  });
+  readonly palette = computed<Palette>(() => PRESETS[this.preset()][this.resolved()]);
+
+  constructor() {
+    this.media?.addEventListener?.('change', (e) => this.systemDark.set(e.matches));
+    effect(() => this.apply());
+  }
+
+  /** Tema que llega de la API (perfil o Administración → Apariencia). */
+  setTenantTheme(theme: { preset: string; defaultMode: string } | null | undefined) {
+    if (!theme) return;
+    if (isPresetId(theme.preset)) this.preset.set(theme.preset);
+    if (
+      theme.defaultMode === 'light' ||
+      theme.defaultMode === 'dark' ||
+      theme.defaultMode === 'system'
+    ) {
+      this.tenantMode.set(theme.defaultMode);
+    }
+  }
+
+  setDevicePreference(mode: ThemeMode | null) {
+    this.devicePreference.set(mode);
+    try {
+      if (mode) localStorage.setItem(MODE_PREF_KEY, mode);
+      else localStorage.removeItem(MODE_PREF_KEY);
+    } catch {
+      // Navegación privada sin almacenamiento: el modo vale solo en esta pestaña.
+    }
+  }
+
+  private readPreference(): ThemeMode | null {
+    try {
+      const v = localStorage.getItem(MODE_PREF_KEY);
+      return v === 'light' || v === 'dark' || v === 'system' ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private apply() {
+    const root = this.doc.documentElement;
+    const vars = paletteVars(this.palette());
+    for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
+    root.dataset['theme'] = this.resolved();
+    root.style.colorScheme = this.resolved();
+    const preset = PRESETS[this.preset()];
+    const cache: ThemeCache = {
+      v: 1,
+      preset: this.preset(),
+      tenantMode: this.tenantMode(),
+      mode: this.mode(),
+      light: paletteVars(preset.light),
+      dark: paletteVars(preset.dark),
+    };
+    try {
+      localStorage.setItem(THEME_CACHE_KEY, JSON.stringify(cache));
+    } catch {
+      // Sin almacenamiento: el siguiente arranque usa el tema por defecto hasta cargar el perfil.
+    }
+  }
+}

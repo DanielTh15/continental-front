@@ -1,8 +1,8 @@
 # pos-web
 
-Aplicación web del POS de restaurante: Angular 22 (standalone, signals, zoneless) + Tailwind CSS 4. El plan completo está en [`../PLAN.md`](../PLAN.md).
+Aplicación web del POS de restaurante: Angular 22 (standalone, signals, zoneless, Signal Forms) + Tailwind CSS 4 + Angular CDK. El plan completo está en [`../PLAN.md`](../PLAN.md).
 
-**Estado: Fase 0.** Una sola página, **Estado del sistema**, que comprueba que la web, la API y la base de datos se comunican. En la Fase 1 esa ruta pasa a ser el login.
+**Estado: Fase 1.** Login, cambio de clave, una pantalla de inicio por rol, área del super administrador (restaurantes, administradores, modo soporte) y del administrador (usuarios y apariencia), con modo claro y oscuro.
 
 ## Arranque
 
@@ -11,35 +11,50 @@ npm ci
 npm start        # http://localhost:4200  (necesita la API en http://localhost:3000)
 ```
 
-En desarrollo, todo lo que empieza por `/api` lo reenvía `ng serve` a la API (`proxy.conf.json`): `/api/health` → `http://localhost:3000/health`.
+En desarrollo, todo lo que empieza por `/api` lo reenvía `ng serve` a la API (`proxy.conf.json`), sin cambiar la ruta: `/api/health` → `http://localhost:3000/api/health`. Si cambias `proxy.conf.json`, reinicia `npm start`.
 
 ## Comandos
 
 | Comando | Qué hace |
 |---|---|
 | `npm start` | Servidor de desarrollo con recarga. |
-| `npm test` | Pruebas de componentes (Vitest), una corrida. |
-| `npm run lint:colors` | Falla si hay un color fijo fuera de `src/styles/tokens.css`. |
-| `npm run check` | Lint de colores + pruebas del lint + formato + pruebas + build de producción. |
+| `npm test` | Pruebas de componentes (Vitest + axe-core para accesibilidad), una corrida. |
+| `npm run lint:colors` | Falla si hay un color fijo fuera de `tokens.css` y `presets.ts`. |
+| `npm run check` | Lint de colores + pruebas de scripts + formato + pruebas + build de producción. |
 
-## Colores: solo tokens
+## Sesión
 
-- Los colores literales viven **solo** en [`src/styles/tokens.css`](src/styles/tokens.css) (modo claro y oscuro).
-- La paleta por defecto de Tailwind está **apagada** (`--color-*: initial` en `src/styles.css`): `bg-red-600` ni existe. Se usan los tokens semánticos: `bg-primary`, `text-on-primary`, `bg-surface`, `text-muted`, `border-line`, `bg-success-soft`, `border-danger`…
-- `npm run lint:colors` revisa `src/` y rechaza hexadecimales, `rgb()`/`hsl()`/`oklch()`, clases de la paleta de Tailwind y colores con nombre en CSS. Una excepción justificada lleva `color-lint-ignore` en la misma línea.
-- Los estados se muestran siempre con **icono + texto + color**, nunca solo con color.
-- En la Fase 1 la paleta de cada restaurante reemplaza estas variables (presets, claro/oscuro, caché sin parpadeo).
+- El token de acceso vive **solo en memoria**; el refresh viaja en una cookie `httpOnly` que el JavaScript no ve. Al abrir la app se renueva con esa cookie (`AuthStore.restore()`).
+- El interceptor pone el token en `/api/...`; ante un `401` renueva **una sola vez** (aunque fallen varias peticiones a la vez) y repite; si no puede, lleva al login.
+- Los guards solo evitan pantallas que no le sirven a la persona: **la API revisa el permiso en cada petición**.
+
+## Colores y temas: solo tokens
+
+- Colores literales **solo** en [`src/styles/tokens.css`](src/styles/tokens.css) (tema por defecto) y [`src/app/core/theme/presets.ts`](src/app/core/theme/presets.ts) (6 temas en claro y oscuro). La paleta de Tailwind está apagada: `bg-red-600` ni existe.
+- Los componentes usan tokens semánticos: `bg-primary`, `text-on-primary`, `bg-surface`, `text-muted`, `border-line`, `bg-success-soft`, `border-danger`…
+- Una prueba verifica que **todos los temas cumplen contraste WCAG AA** en los pares que usa la interfaz (`core/theme/contrast.spec.ts`).
+- El tema del restaurante se aplica como variables CSS en `<html>` y se guarda en el navegador; un script en `index.html` lo pinta **antes** de que cargue Angular (sin parpadeo, también sin red). Cada equipo puede elegir claro u oscuro para sí (botón ☀/☾).
+- Los estados se muestran siempre con **icono + texto + color**.
 
 ## Estructura
 
 ```
 src/
-  styles.css            Tailwind + mapa de tokens (@theme)
-  styles/tokens.css     ÚNICO archivo con colores
+  index.html            script del tema sin parpadeo
+  styles.css            Tailwind + mapa de tokens (@theme) + diálogos
+  styles/tokens.css     colores por defecto
   app/
-    core/api/           tipos y base de la API
+    core/  api (tipos, errores) · auth (AuthStore, interceptor, guards) · theme (temas, contraste) · format
+    ui/    botón, campo, diálogos (marco, confirmar, motivo, clave temporal), toast, estado vacío,
+           encabezado, insignia de estado
+    shell/ cabecera, navegación por rol y banda de modo soporte
     features/
-      system-status/    página de estado (Fase 0)
+      auth/     login, cambiar clave, sin permiso, restaurante desactivado
+      super/    restaurantes, nuevo restaurante, nuevo administrador
+      admin/    resumen, usuarios, apariencia
+      cash/ waiter/ kitchen/   pantallas de inicio de caja, mesas y cocina (contenido desde las fases 2-4)
+      system-status/           estado del sistema (/estado)
 scripts/
-  check-colors.mjs      lint de colores (+ su prueba con node --test)
+  check-colors.mjs      lint de colores (+ prueba con node --test)
+  theme-boot.test.mjs   prueba del script del tema de index.html
 ```

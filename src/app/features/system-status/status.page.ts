@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
 import { API_BASE, type HealthResponse, type ReadyResponse } from '../../core/api/system.api';
-import { StatusBadge, type StatusTone } from './status-badge';
+import { StatusBadge, type StatusTone } from '../../ui/status-badge';
 
 interface Check {
   name: string;

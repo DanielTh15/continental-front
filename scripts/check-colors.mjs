@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Lint de colores fijos: ningún componente lleva colores literales.
- * Los colores viven SOLO en src/styles/tokens.css; el resto usa tokens (bg-primary, text-danger...).
+ * Los colores viven SOLO en src/styles/tokens.css y src/app/core/theme/presets.ts; el resto usa
+ * tokens (bg-primary, text-danger...).
  *
  *   npm run lint:colors
  *
@@ -14,6 +15,8 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const TOKENS_FILE = 'src/styles/tokens.css';
+/** Únicos archivos con colores literales: los tokens por defecto y los temas predefinidos. */
+export const COLOR_SOURCES = new Set([TOKENS_FILE, 'src/app/core/theme/presets.ts']);
 const EXTENSIONS = /\.(ts|html|css|scss)$/;
 
 const PALETTE =
@@ -67,7 +70,8 @@ export function checkProject(root) {
   const problems = [];
   for (const path of walk(join(root, 'src'))) {
     const rel = relative(root, path).split(sep).join('/');
-    if (rel === TOKENS_FILE) continue;
+    // Las fuentes de color y las pruebas (que verifican colores a propósito) no cuentan.
+    if (COLOR_SOURCES.has(rel) || rel.endsWith('.spec.ts')) continue;
     for (const p of findHardcodedColors(readFileSync(path, 'utf8'), rel))
       problems.push({ file: rel, ...p });
   }
@@ -78,12 +82,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
   const problems = checkProject(root);
   if (problems.length === 0) {
-    console.log(`Sin colores fijos fuera de ${TOKENS_FILE}.`);
+    console.log(`Sin colores fijos fuera de ${[...COLOR_SOURCES].join(' y ')}.`);
   } else {
     for (const p of problems)
       console.error(`${p.file}:${p.line}:${p.column}  ${p.rule}: ${p.match}`);
     console.error(
-      `\n${problems.length} color(es) fijo(s). Usa los tokens de ${TOKENS_FILE} (bg-primary, text-danger, border-line...).`,
+      `\n${problems.length} color(es) fijo(s). Usa los tokens semánticos (bg-primary, text-danger, border-line...).`,
     );
     process.exitCode = 1;
   }

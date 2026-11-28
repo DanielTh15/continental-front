@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
+@import '@angular/cdk/overlay-prebuilt.css';
 
 /*
  * Tailwind solo con colores semánticos: la paleta por defecto (red-600, slate-500...) se apaga,
@@ -71,5 +72,25 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Diálogos (CDK): centrados en pantallas grandes, hoja inferior a todo lo ancho en el celular. */
+.pos-dialog-backdrop {
+  background: var(--pos-scrim);
+}
+
+.pos-dialog {
+  width: 100%;
+  max-width: 36rem;
+}
+
+@media (max-width: 639px) {
+  .cdk-global-overlay-wrapper:has(.pos-dialog) {
+    align-items: flex-end !important;
+  }
+
+  .pos-dialog {
+    max-width: 100% !important;
   }
 }

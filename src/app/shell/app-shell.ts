@@ -1,0 +1,198 @@
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { toApiError } from '../core/api/api-error';
+import { type DisplayRole, ROLE_LABEL } from '../core/api/types';
+import { AuthStore } from '../core/auth/auth.store';
+import { type ThemeMode, ThemeService } from '../core/theme/theme.service';
+import { Button } from '../ui/button';
+import { ToastService } from '../ui/toast';
+
+interface NavItem {
+  label: string;
+  path: string;
+  exact?: boolean;
+}
+
+const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
+  auto: 'Tema del restaurante',
+  system: 'Según el dispositivo',
+  light: 'Claro',
+  dark: 'Oscuro',
+};
+
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button],
+  template: `
+    <a
+      href="#contenido"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2"
+      >Saltar al contenido</a
+    >
+
+    @if (support(); as s) {
+      <div
+        class="flex flex-col gap-2 border-b-2 border-warning bg-warning-soft px-4 py-2 sm:flex-row sm:items-center sm:justify-between"
+        role="status"
+      >
+        <p>
+          <span aria-hidden="true" class="font-bold">👁 </span>
+          <strong>Modo soporte · {{ s.tenantName }}</strong> · solo lectura · quedan
+          {{ minutesLeft() }} min
+        </p>
+        <button
+          appButton
+          variant="secondary"
+          type="button"
+          [loading]="leaving()"
+          (click)="leaveSupport()"
+        >
+          Salir del modo soporte
+        </button>
+      </div>
+    }
+
+    <header class="border-b border-line bg-surface">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div class="min-w-0">
+          <p class="truncate text-lg font-bold">{{ place() }}</p>
+          <p class="truncate text-sm text-muted">{{ auth.user()?.fullName }} · {{ roleLabel() }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            appButton
+            variant="ghost"
+            type="button"
+            (click)="cycleMode()"
+            [attr.aria-label]="'Modo de pantalla: ' + modeLabel() + '. Cambiar'"
+          >
+            <span aria-hidden="true">{{ theme.resolved() === 'dark' ? '☾' : '☀' }}</span>
+            <span class="hidden sm:inline">{{ modeLabel() }}</span>
+          </button>
+          <a appButton variant="ghost" routerLink="/cambiar-clave">Mi clave</a>
+          <button appButton variant="secondary" type="button" (click)="auth.logout()">Salir</button>
+        </div>
+      </div>
+      @if (nav().length > 1) {
+        <nav class="mx-auto max-w-6xl overflow-x-auto px-2" aria-label="Secciones">
+          <ul class="flex gap-1">
+            @for (item of nav(); track item.path) {
+              <li>
+                <a
+                  [routerLink]="item.path"
+                  routerLinkActive="border-primary text-primary"
+                  [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+                  ariaCurrentWhenActive="page"
+                  class="inline-flex min-h-12 items-center border-b-4 border-transparent px-4 font-semibold whitespace-nowrap hover:bg-surface-muted"
+                  >{{ item.label }}</a
+                >
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+    </header>
+
+    <main id="contenido" class="mx-auto max-w-6xl px-4 py-6" tabindex="-1">
+      <router-outlet />
+    </main>
+  `,
+})
+export class AppShell {
+  protected readonly auth = inject(AuthStore);
+  protected readonly theme = inject(ThemeService);
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
+
+  protected readonly support = this.auth.support;
+  protected readonly leaving = signal(false);
+  private readonly now = signal(Date.now());
+
+  protected readonly roleLabel = computed(() => {
+    const role = this.auth.role();
+    if (!role) return '';
+    return this.support() ? 'Soporte (solo lectura)' : ROLE_LABEL[role];
+  });
+  protected readonly place = computed(
+    () => this.support()?.tenantName ?? this.auth.session()?.tenant?.name ?? 'Plataforma',
+  );
+  protected readonly minutesLeft = computed(() => {
+    const s = this.support();
+    return s ? Math.max(0, Math.ceil((new Date(s.expiresAt).getTime() - this.now()) / 60_000)) : 0;
+  });
+  protected readonly modeLabel = computed(
+    () => MODE_LABEL[this.theme.devicePreference() ?? 'auto'],
+  );
+
+  protected readonly nav = computed<NavItem[]>(() =>
+    navFor(this.auth.role(), this.support() !== null),
+  );
+
+  constructor() {
+    const timer = setInterval(() => {
+      this.now.set(Date.now());
+      const s = this.support();
+      if (s && new Date(s.expiresAt).getTime() <= Date.now())
+        void this.afterSupportEnds('El modo soporte terminó (60 minutos).');
+    }, 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** Tema del restaurante → según el dispositivo → claro → oscuro → … (solo en este equipo). */
+  protected cycleMode() {
+    const order: (ThemeMode | null)[] = [null, 'system', 'light', 'dark'];
+    const i = order.indexOf(this.theme.devicePreference());
+    this.theme.setDevicePreference(order[(i + 1) % order.length] ?? null);
+  }
+
+  protected async leaveSupport() {
+    this.leaving.set(true);
+    try {
+      await firstValueFrom(this.http.post('/api/platform/support/leave', {}));
+      await this.afterSupportEnds('Saliste del modo soporte.');
+    } catch (e) {
+      this.toasts.show(toApiError(e).message, 'error');
+    } finally {
+      this.leaving.set(false);
+    }
+  }
+
+  private async afterSupportEnds(message: string) {
+    await this.auth.reload();
+    this.toasts.show(message, 'info');
+    await this.router.navigateByUrl(this.auth.home());
+  }
+}
+
+export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] {
+  if (!role) return [];
+  if (role === 'SUPER_ADMIN' && !inSupport) return [{ label: 'Restaurantes', path: '/super' }];
+  const admin: NavItem[] = [
+    { label: 'Resumen', path: '/admin', exact: true },
+    { label: 'Usuarios', path: '/admin/usuarios' },
+    { label: 'Apariencia', path: '/admin/apariencia' },
+  ];
+  if (inSupport) return admin;
+  switch (role) {
+    case 'ADMIN':
+      return [
+        ...admin,
+        { label: 'Caja', path: '/caja' },
+        { label: 'Mesas', path: '/mesas' },
+        { label: 'Cocina', path: '/cocina' },
+      ];
+    case 'CAJERO':
+      return [
+        { label: 'Caja', path: '/caja' },
+        { label: 'Mesas', path: '/mesas' },
+        { label: 'Cocina', path: '/cocina' },
+      ];
+    case 'MESERO':
+      return [{ label: 'Mesas', path: '/mesas' }];
+    default:
+      return [];
+  }
+}
