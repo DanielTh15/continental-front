@@ -93,11 +93,19 @@ export interface MenuVariant {
   isActive: boolean;
 }
 
+/** Una imagen guardada en dos tamaños (URLs relativas: /api/public/fotos/...). */
+export interface ImageUrls {
+  small: string;
+  large: string;
+}
+
 export interface MenuProduct {
   id: string;
   categoryId: string;
   name: string;
   description: string | null;
+  /** Foto opcional; sin ella, la carta pública usa el color de la categoría. */
+  photo: ImageUrls | null;
   sort: number;
   isActive: boolean;
   isSoldOut: boolean;

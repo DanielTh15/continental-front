@@ -56,7 +56,7 @@ src/
     features/
       auth/     login, cambiar clave, sin permiso, restaurante desactivado
       super/    restaurantes, nuevo restaurante, nuevo administrador
-      admin/    resumen, carta (productos y precios, adicionales, estaciones), salón, medios de pago,
+      admin/    resumen, carta (productos, precios, foto, adicionales, estaciones), salón, medios de pago,
                 usuarios, apariencia
       waiter/   mesas y carta del mesero; WaiterData guarda la copia (carta, mesas, tema) en el equipo
                 y la revalida con ETag: abre al instante y aguanta sin red

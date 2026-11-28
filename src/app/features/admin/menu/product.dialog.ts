@@ -17,6 +17,7 @@ import { formatCop, parseCop } from '../../../core/format/money';
 import { Button } from '../../../ui/button';
 import { DialogFrame } from '../../../ui/dialog-frame';
 import { Field, INPUT_CLASS } from '../../../ui/field';
+import { type PhotoChange, ProductPhoto } from './product-photo';
 
 export interface ProductDialogData {
   product?: MenuProduct;
@@ -51,7 +52,7 @@ const priceText = (n: number) => formatCop(n).replace('$ ', '');
  */
 @Component({
   selector: 'app-product-dialog',
-  imports: [DialogFrame, Field, FormField, Button],
+  imports: [DialogFrame, Field, FormField, Button, ProductPhoto],
   template: `
     <form (submit)="onSubmit($event)" novalidate>
       <app-dialog-frame
@@ -101,6 +102,8 @@ const priceText = (n: number) => formatCop(n).replace('$ ', '');
               [attr.aria-invalid]="!!err(f.description, 'description')"
             />
           </app-field>
+
+          <app-product-photo [current]="data.product?.photo ?? null" [(change)]="photo" />
 
           <section aria-labelledby="producto-precios" class="flex flex-col gap-3">
             <h3 id="producto-precios" class="text-sm font-semibold">Precios</h3>
@@ -268,6 +271,9 @@ export class ProductDialog {
     return null;
   });
 
+  /** Foto elegida, quitada o sin cambios: se aplica al guardar, después de lo demás. */
+  protected readonly photo = signal<PhotoChange>({ kind: 'keep' });
+
   protected readonly sending = signal(false);
   protected readonly apiError = signal<ApiError | null>(null);
   /** Si una parte ya se guardó y otra falló, al cerrar se recarga la carta igual. */
@@ -340,8 +346,8 @@ export class ProductDialog {
   private async create(): Promise<string> {
     const m = this.model();
     const name = m.name.trim();
-    await firstValueFrom(
-      this.http.post('/api/menu/products', {
+    const created = await firstValueFrom(
+      this.http.post<MenuProduct>('/api/menu/products', {
         categoryId: m.categoryId,
         name,
         description: m.description.trim(),
@@ -349,7 +355,23 @@ export class ProductDialog {
         modifierGroupIds: m.groupIds,
       }),
     );
+    this.saved = true;
+    const photo = this.photoCall(created.id);
+    if (photo) await photo();
     return `${name} creado.`;
+  }
+
+  /** Subir (multipart, campo "foto") o quitar la foto; null si no cambió. */
+  private photoCall(productId: string): (() => Promise<unknown>) | null {
+    const change = this.photo();
+    const url = `/api/menu/products/${productId}/photo`;
+    if (change.kind === 'set') {
+      const body = new FormData();
+      body.append('foto', change.file);
+      return () => firstValueFrom(this.http.put(url, body));
+    }
+    if (change.kind === 'remove') return () => firstValueFrom(this.http.delete(url));
+    return null;
   }
 
   /**
@@ -394,6 +416,8 @@ export class ProductDialog {
       (v.isActive === false && before.isActive ? deactivations : calls).push(call);
     }
     calls.push(...deactivations);
+    const photo = this.photoCall(p.id);
+    if (photo) calls.push(photo);
     for (const call of calls) {
       await call();
       this.saved = true;

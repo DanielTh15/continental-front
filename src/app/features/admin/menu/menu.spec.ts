@@ -10,13 +10,28 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { fakeSession } from '../../../core/auth/testing';
 import { matchesProduct as matches } from '../../../core/format/search';
 import { MenuPage } from './menu.page';
+import { MAX_PHOTO_BYTES, photoProblem } from './product-photo';
 import { ProductDialog, type ProductDialogData } from './product.dialog';
+
+const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1];
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d];
+const WEBP = [0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50];
+const fileOf = (bytes: number[], name: string, size = bytes.length) =>
+  new File([new Uint8Array(bytes), new Uint8Array(Math.max(0, size - bytes.length))], name);
+
+/** Elige un archivo en el campo de foto, como lo haría una persona. */
+function pickPhoto(el: HTMLElement, file: File) {
+  const input = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  input.dispatchEvent(new Event('change'));
+}
 
 const product = (over: Partial<MenuProduct>): MenuProduct => ({
   id: 'p1',
   categoryId: 'c1',
   name: 'SENCILLO',
   description: null,
+  photo: null,
   sort: 0,
   isActive: true,
   isSoldOut: false,
@@ -306,5 +321,119 @@ describe('formulario de producto', () => {
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     await settle(fixture);
     http.expectNone(() => true);
+  });
+});
+
+describe('foto del producto', () => {
+  it('acepta JPG, PNG y WebP por su contenido; rechaza otros archivos y los de más de 5 MB', async () => {
+    expect(await photoProblem(fileOf(JPEG, 'a.jpg'))).toBeNull();
+    expect(await photoProblem(fileOf(PNG, 'a.png'))).toBeNull();
+    expect(await photoProblem(fileOf(WEBP, 'a.webp'))).toBeNull();
+    // Un texto con nombre de foto no pasa: se mira el contenido, no la extensión.
+    expect(await photoProblem(new File(['no soy una foto'], 'perro.jpg'))).toBe(
+      'Solo se aceptan fotos JPG, PNG o WebP.',
+    );
+    expect(await photoProblem(fileOf(JPEG, 'gigante.jpg', MAX_PHOTO_BYTES + 1))).toContain('5 MB');
+  });
+});
+
+describe('formulario de producto: foto', () => {
+  let http: HttpTestingController;
+  let closed: (string | undefined)[];
+  const realCreate = URL.createObjectURL;
+  const realRevoke = URL.revokeObjectURL;
+
+  beforeEach(() => {
+    URL.createObjectURL = () => 'blob:vista-previa';
+    URL.revokeObjectURL = () => undefined;
+  });
+  afterEach(() => {
+    URL.createObjectURL = realCreate;
+    URL.revokeObjectURL = realRevoke;
+  });
+
+  function render(data: Partial<ProductDialogData> = {}) {
+    closed = [];
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: DIALOG_DATA,
+          useValue: {
+            categoryId: 'c1',
+            categories: MENU.categories,
+            groups: MENU.modifierGroups,
+            ...data,
+          } satisfies ProductDialogData,
+        },
+        { provide: DialogRef, useValue: { close: (r?: string) => closed.push(r) } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ProductDialog);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('elegir una foto la muestra y la sube al guardar (multipart, campo "foto")', async () => {
+    const { fixture, el } = render({ product: product({}) });
+    expect(text(el)).toContain('Sin foto, la carta usa el color de la categoría');
+    pickPhoto(el, fileOf(JPEG, 'perro.jpg'));
+    await settle(fixture);
+    expect(el.querySelector<HTMLImageElement>('section img')!.getAttribute('src')).toBe(
+      'blob:vista-previa',
+    );
+    expect(text(el)).toContain('Se sube al guardar.');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    const put = http.expectOne((r) => r.url === '/api/menu/products/p1/photo');
+    expect(put.request.method).toBe('PUT');
+    const body = put.request.body as FormData;
+    expect((body.get('foto') as File).name).toBe('perro.jpg');
+    put.flush(product({}));
+    await settle(fixture);
+    expect(closed).toEqual(['SENCILLO guardado.']);
+  });
+
+  it('un archivo que no es foto se explica y no se sube nada', async () => {
+    const { fixture, el } = render({ product: product({}) });
+    pickPhoto(el, new File(['hola'], 'perro.jpg'));
+    await settle(fixture);
+    expect(text(el)).toContain('Solo se aceptan fotos JPG, PNG o WebP.');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    http.expectNone(() => true);
+    expect(await a11yViolations(el)).toEqual([]);
+  });
+
+  it('quitar la foto la borra al guardar; al crear un producto con foto, se sube después de crearlo', async () => {
+    const photo = { small: '/api/public/fotos/x-s.webp', large: '/api/public/fotos/x-l.webp' };
+    const first = render({ product: product({ photo }) });
+    expect(first.el.querySelector('section img')!.getAttribute('src')).toBe(photo.small);
+    button(first.el, 'Quitar foto').click();
+    await settle(first.fixture);
+    expect(text(first.el)).toContain('Se quita al guardar.');
+    first.el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle(first.fixture);
+    const del = http.expectOne('/api/menu/products/p1/photo');
+    expect(del.request.method).toBe('DELETE');
+    del.flush(product({}));
+    await settle(first.fixture);
+
+    TestBed.resetTestingModule();
+    const { fixture, el } = render();
+    type(el, '#producto-nombre', 'PERRO DOBLE');
+    const price = el.querySelector<HTMLInputElement>('input[id^="variante-precio-"]')!;
+    type(el, `#${price.id}`, '12500');
+    pickPhoto(el, fileOf(PNG, 'doble.png'));
+    await settle(fixture);
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    http.expectOne('/api/menu/products').flush(product({ id: 'nuevo', name: 'PERRO DOBLE' }));
+    await settle(fixture);
+    http.expectOne('/api/menu/products/nuevo/photo').flush(product({ id: 'nuevo' }));
+    await settle(fixture);
+    expect(closed).toEqual(['PERRO DOBLE creado.']);
   });
 });

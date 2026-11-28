@@ -179,29 +179,41 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
         class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 md:flex-row md:items-start md:justify-between"
         [class.opacity-70]="!p.isActive"
       >
-        <div class="min-w-0">
-          <p class="text-lg font-semibold">
-            {{ p.name }}
-            @if (!ids) {
-              <span class="text-sm font-normal text-muted">· {{ category.name }}</span>
-            }
-          </p>
-          @if (p.description) {
-            <p class="text-sm text-muted">{{ p.description }}</p>
+        <div class="flex min-w-0 gap-3">
+          @if (p.photo) {
+            <img
+              [src]="p.photo.small"
+              alt=""
+              width="64"
+              height="48"
+              loading="lazy"
+              class="h-12 w-16 shrink-0 rounded-lg object-cover"
+            />
           }
-          <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
-            @for (v of p.variants; track v.id) {
-              <span [class.line-through]="!v.isActive" [class.text-muted]="!v.isActive">
-                {{ v.name }} <strong>{{ money(v.priceCop) }}</strong>
-                @if (!v.isActive) {
-                  <span class="sr-only">(desactivado)</span>
-                }
-              </span>
+          <div class="min-w-0">
+            <p class="text-lg font-semibold">
+              {{ p.name }}
+              @if (!ids) {
+                <span class="text-sm font-normal text-muted">· {{ category.name }}</span>
+              }
+            </p>
+            @if (p.description) {
+              <p class="text-sm text-muted">{{ p.description }}</p>
             }
-          </p>
-          @if (groupNames(p); as names) {
-            <p class="text-sm text-muted">Adicionales: {{ names }}</p>
-          }
+            <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+              @for (v of p.variants; track v.id) {
+                <span [class.line-through]="!v.isActive" [class.text-muted]="!v.isActive">
+                  {{ v.name }} <strong>{{ money(v.priceCop) }}</strong>
+                  @if (!v.isActive) {
+                    <span class="sr-only">(desactivado)</span>
+                  }
+                </span>
+              }
+            </p>
+            @if (groupNames(p); as names) {
+              <p class="text-sm text-muted">Adicionales: {{ names }}</p>
+            }
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           @if (!p.isActive) {
