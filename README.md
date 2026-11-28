@@ -2,7 +2,7 @@
 
 Aplicación web del POS de restaurante: Angular 22 (standalone, signals, zoneless, Signal Forms) + Tailwind CSS 4 + Angular CDK. El plan completo está en [`../PLAN.md`](../PLAN.md).
 
-**Estado: Fase 2, bloque 1 (carta).** Login, cambio de clave, una pantalla de inicio por rol, área del super administrador (restaurantes, administradores, modo soporte) y del administrador (**carta**, usuarios y apariencia), con modo claro y oscuro.
+**Estado: Fase 2, bloques 1 y 2 (carta, salón y mesero).** Login, cambio de clave, una pantalla de inicio por rol, área del super administrador (restaurantes, administradores, modo soporte) y del administrador (**carta, salón, medios de pago**, usuarios y apariencia) y del mesero (**mesas y carta de consulta**, con copia en el equipo), con modo claro y oscuro.
 
 ## Arranque
 
@@ -21,6 +21,10 @@ En desarrollo, todo lo que empieza por `/api` lo reenvía `ng serve` a la API (`
 | `npm test` | Pruebas de componentes (Vitest + axe-core para accesibilidad), una corrida. |
 | `npm run lint:colors` | Falla si hay un color fijo fuera de `tokens.css` y `presets.ts`. |
 | `npm run check` | Lint de colores + pruebas de scripts + formato + pruebas + build de producción. |
+
+## Datos del mesero sin esperar a la red
+
+`WaiterData` pinta la copia guardada (`localStorage`, por restaurante) y pide `GET /api/bootstrap/mesero` con `If-None-Match`: si nada cambió, la API responde `304` y no baja nada. Sin red sigue con la copia y lo dice ("Sin conexión · copia guardada"). El código de las pantallas sin red (service worker) llega en la Fase 7.
 
 ## Sesión
 
@@ -52,8 +56,11 @@ src/
     features/
       auth/     login, cambiar clave, sin permiso, restaurante desactivado
       super/    restaurantes, nuevo restaurante, nuevo administrador
-      admin/    resumen, carta (productos y precios, adicionales, estaciones), usuarios, apariencia
-      cash/ waiter/ kitchen/   pantallas de inicio de caja, mesas y cocina (contenido desde las fases 2-4)
+      admin/    resumen, carta (productos y precios, adicionales, estaciones), salón, medios de pago,
+                usuarios, apariencia
+      waiter/   mesas y carta del mesero; WaiterData guarda la copia (carta, mesas, tema) en el equipo
+                y la revalida con ETag: abre al instante y aguanta sin red
+      cash/ kitchen/   pantallas de inicio de caja y cocina (contenido desde las fases 3-4)
       system-status/           estado del sistema (/estado)
 scripts/
   check-colors.mjs      lint de colores (+ prueba con node --test)

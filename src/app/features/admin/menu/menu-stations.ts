@@ -4,7 +4,7 @@ import { Button } from '../../../ui/button';
 import { EmptyState } from '../../../ui/empty-state';
 import { StatusBadge } from '../../../ui/status-badge';
 import { MenuEditor } from './menu-editor';
-import { MoveButtons } from './move-buttons';
+import { MoveButtons } from '../../../ui/move-buttons';
 import { StationDialog, type StationDialogData } from './station.dialog';
 
 /** Estaciones de cocina y qué categorías recibe cada una. */
@@ -48,7 +48,13 @@ import { StationDialog, type StationDialogData } from './station.dialog';
                 <app-status-badge tone="off" label="Desactivada" />
               }
               @if (!editor.readOnly()) {
-                <app-move-buttons kind="stations" [ids]="ids()" [index]="i" [name]="s.name" />
+                <app-move-buttons
+                  [index]="i"
+                  [count]="ids().length"
+                  [name]="s.name"
+                  [busy]="editor.busy()"
+                  (moved)="editor.move('stations', ids(), i, $event)"
+                />
                 <button
                   appButton
                   variant="secondary"

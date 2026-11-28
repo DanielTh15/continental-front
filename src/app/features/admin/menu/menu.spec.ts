@@ -8,7 +8,7 @@ import { button, settle, text, type } from '../../../../testing/dom';
 import type { MenuAdmin, MenuProduct } from '../../../core/api/types';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { fakeSession } from '../../../core/auth/testing';
-import { matches } from './menu-products';
+import { matchesProduct as matches } from '../../../core/format/search';
 import { MenuPage } from './menu.page';
 import { ProductDialog, type ProductDialogData } from './product.dialog';
 

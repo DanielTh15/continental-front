@@ -173,6 +173,8 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
   const admin: NavItem[] = [
     { label: 'Resumen', path: '/admin', exact: true },
     { label: 'Carta', path: '/admin/carta' },
+    { label: 'Salón', path: '/admin/salon' },
+    { label: 'Medios de pago', path: '/admin/medios-de-pago' },
     { label: 'Usuarios', path: '/admin/usuarios' },
     { label: 'Apariencia', path: '/admin/apariencia' },
   ];

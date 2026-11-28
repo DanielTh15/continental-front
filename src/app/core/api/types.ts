@@ -142,3 +142,63 @@ export interface MenuAdmin {
 
 export type ReorderKind =
   'stations' | 'categories' | 'products' | 'variants' | 'modifierGroups' | 'modifiers';
+
+// ---- Salón (GET /api/floor) ---------------------------------------------------------------------
+
+export interface FloorTable {
+  id: string;
+  zoneId: string;
+  label: string;
+  seats: number;
+  sort: number;
+  isActive: boolean;
+}
+
+export interface FloorZone {
+  id: string;
+  name: string;
+  sort: number;
+  isActive: boolean;
+  tables: FloorTable[];
+}
+
+// ---- Medios de pago (GET /api/payment-methods) -------------------------------------------------
+
+export interface PaymentMethod {
+  id: string;
+  name: string;
+  isCash: boolean;
+  /** Comisión en puntos básicos: 299 = 2,99 %. */
+  feeBp: number;
+  sort: number;
+  isActive: boolean;
+}
+
+// ---- Bootstrap del mesero (GET /api/bootstrap/mesero) ------------------------------------------
+
+export interface WaiterProduct {
+  id: string;
+  name: string;
+  description: string | null;
+  isSoldOut: boolean;
+  variants: { id: string; name: string; priceCop: number }[];
+  modifierGroupIds: string[];
+}
+
+export interface WaiterBootstrap {
+  version: string;
+  tenant: { name: string };
+  theme: ThemeView;
+  menu: {
+    categories: { id: string; name: string; color: string; products: WaiterProduct[] }[];
+    modifierGroups: {
+      id: string;
+      name: string;
+      minSelect: number;
+      maxSelect: number;
+      modifiers: { id: string; name: string; priceDeltaCop: number }[];
+    }[];
+  };
+  zones: { id: string; name: string; tables: { id: string; label: string; seats: number }[] }[];
+  frequentProductIds: string[];
+}

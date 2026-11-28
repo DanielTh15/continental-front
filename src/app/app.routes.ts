@@ -78,6 +78,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/waiter/tables-home.page').then((m) => m.TablesHomePage),
       },
+      {
+        path: 'mesas/carta',
+        title: 'Carta · POS Restaurante',
+        canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
+        loadComponent: () =>
+          import('./features/waiter/waiter-menu.page').then((m) => m.WaiterMenuPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

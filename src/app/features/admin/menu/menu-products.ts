@@ -2,24 +2,15 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import type { MenuCategory, MenuProduct } from '../../../core/api/types';
 import { formatCop } from '../../../core/format/money';
+import { matchesProduct } from '../../../core/format/search';
 import { Button } from '../../../ui/button';
 import { EmptyState } from '../../../ui/empty-state';
 import { INPUT_CLASS } from '../../../ui/field';
 import { StatusBadge } from '../../../ui/status-badge';
 import { CategoryDialog, type CategoryDialogData } from './category.dialog';
 import { MenuEditor } from './menu-editor';
-import { MoveButtons } from './move-buttons';
+import { MoveButtons } from '../../../ui/move-buttons';
 import { ProductDialog, type ProductDialogData } from './product.dialog';
-
-/** "Hamburguesa" y "hamburguésa" son lo mismo para buscar. */
-export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-/** Todas las palabras de la búsqueda deben aparecer (como prefijo o dentro): "hamb esp". */
-export function matches(p: MenuProduct, category: string, query: string): boolean {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  const text = fold(`${p.name} ${p.description ?? ''} ${category}`);
-  return words.every((w) => text.includes(w));
-}
 
 @Component({
   selector: 'app-menu-products',
@@ -127,10 +118,18 @@ export function matches(p: MenuProduct, category: string, query: string): boolea
                     }
                     @if (!editor.readOnly()) {
                       <app-move-buttons
-                        kind="categories"
-                        [ids]="categoryIds()"
                         [index]="categoryIds().indexOf(c.id)"
+                        [count]="categoryIds().length"
                         [name]="c.name"
+                        [busy]="editor.busy()"
+                        (moved)="
+                          editor.move(
+                            'categories',
+                            categoryIds(),
+                            categoryIds().indexOf(c.id),
+                            $event
+                          )
+                        "
                       />
                       <button appButton variant="secondary" type="button" (click)="editCategory(c)">
                         Editar
@@ -224,7 +223,13 @@ export function matches(p: MenuProduct, category: string, query: string): boolea
               </button>
             }
             @if (ids) {
-              <app-move-buttons kind="products" [ids]="ids" [index]="index" [name]="p.name" />
+              <app-move-buttons
+                [index]="index"
+                [count]="ids.length"
+                [name]="p.name"
+                [busy]="editor.busy()"
+                (moved)="editor.move('products', ids, index, $event)"
+              />
             }
             <button
               appButton
@@ -273,7 +278,7 @@ export class MenuProducts {
       .categories()
       .flatMap((category) =>
         category.products
-          .filter((product) => matches(product, category.name, q))
+          .filter((product) => matchesProduct(product, category.name, q))
           .map((product) => ({ product, category })),
       );
   });

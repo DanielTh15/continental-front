@@ -7,7 +7,7 @@ import { StatusBadge } from '../../../ui/status-badge';
 import { GroupDialog, type GroupDialogData } from './group.dialog';
 import { MenuEditor } from './menu-editor';
 import { ModifierDialog, type ModifierDialogData } from './modifier.dialog';
-import { MoveButtons } from './move-buttons';
+import { MoveButtons } from '../../../ui/move-buttons';
 
 /** Grupos de adicionales y sus opciones. Se asignan a cada producto desde su formulario. */
 @Component({
@@ -49,10 +49,11 @@ import { MoveButtons } from './move-buttons';
               }
               @if (!editor.readOnly()) {
                 <app-move-buttons
-                  kind="modifierGroups"
-                  [ids]="groupIds()"
                   [index]="gi"
+                  [count]="groupIds().length"
                   [name]="g.name"
+                  [busy]="editor.busy()"
+                  (moved)="editor.move('modifierGroups', groupIds(), gi, $event)"
                 />
                 <button
                   appButton
@@ -106,10 +107,11 @@ import { MoveButtons } from './move-buttons';
                   @if (!editor.readOnly()) {
                     <div class="flex flex-wrap items-center gap-2">
                       <app-move-buttons
-                        kind="modifiers"
-                        [ids]="modifierIds(g)"
                         [index]="i"
+                        [count]="modifierIds(g).length"
                         [name]="m.name"
+                        [busy]="editor.busy()"
+                        (moved)="editor.move('modifiers', modifierIds(g), i, $event)"
                       />
                       <button
                         appButton

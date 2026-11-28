@@ -13,6 +13,17 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./menu/menu.page').then((m) => m.MenuPage),
   },
   {
+    path: 'salon',
+    title: 'Salón · POS Restaurante',
+    loadComponent: () => import('./floor/floor.page').then((m) => m.FloorPage),
+  },
+  {
+    path: 'medios-de-pago',
+    title: 'Medios de pago · POS Restaurante',
+    loadComponent: () =>
+      import('./payments/payment-methods.page').then((m) => m.PaymentMethodsPage),
+  },
+  {
     path: 'usuarios',
     title: 'Usuarios · POS Restaurante',
     loadComponent: () => import('./staff/staff.page').then((m) => m.StaffPage),
