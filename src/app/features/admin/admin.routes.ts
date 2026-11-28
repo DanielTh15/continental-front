@@ -8,6 +8,11 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./admin-home.page').then((m) => m.AdminHomePage),
   },
   {
+    path: 'carta',
+    title: 'Carta · POS Restaurante',
+    loadComponent: () => import('./menu/menu.page').then((m) => m.MenuPage),
+  },
+  {
     path: 'usuarios',
     title: 'Usuarios · POS Restaurante',
     loadComponent: () => import('./staff/staff.page').then((m) => m.StaffPage),

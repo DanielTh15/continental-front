@@ -172,6 +172,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
   if (role === 'SUPER_ADMIN' && !inSupport) return [{ label: 'Restaurantes', path: '/super' }];
   const admin: NavItem[] = [
     { label: 'Resumen', path: '/admin', exact: true },
+    { label: 'Carta', path: '/admin/carta' },
     { label: 'Usuarios', path: '/admin/usuarios' },
     { label: 'Apariencia', path: '/admin/apariencia' },
   ];

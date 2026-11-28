@@ -111,9 +111,10 @@ describe('administración', () => {
   it('la navegación muestra solo lo de cada rol', () => {
     const labels = (r: Parameters<typeof navFor>[0], s = false) => navFor(r, s).map((i) => i.label);
     expect(labels('SUPER_ADMIN')).toEqual(['Restaurantes']);
-    expect(labels('SUPER_ADMIN', true)).toEqual(['Resumen', 'Usuarios', 'Apariencia']);
+    expect(labels('SUPER_ADMIN', true)).toEqual(['Resumen', 'Carta', 'Usuarios', 'Apariencia']);
     expect(labels('ADMIN')).toEqual([
       'Resumen',
+      'Carta',
       'Usuarios',
       'Apariencia',
       'Caja',

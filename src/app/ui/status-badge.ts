@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
-export type StatusTone = 'ok' | 'pending' | 'error';
+/** ok, pendiente, error; `off` = apagado a propósito (desactivado), sin alarma. */
+export type StatusTone = 'ok' | 'pending' | 'error' | 'off';
 
 /** Estado con icono + texto + color (nunca solo color). */
 @Component({
@@ -19,13 +20,16 @@ export class StatusBadge {
   readonly tone = input.required<StatusTone>();
   readonly label = input.required<string>();
 
-  protected readonly icon = computed(() => ({ ok: '✓', pending: '⟳', error: '!' })[this.tone()]);
+  protected readonly icon = computed(
+    () => ({ ok: '✓', pending: '⟳', error: '!', off: '○' })[this.tone()],
+  );
   protected readonly toneClass = computed(
     () =>
       ({
         ok: 'border-success bg-success-soft text-text',
         pending: 'border-warning bg-warning-soft text-text',
         error: 'border-danger bg-danger-soft text-text',
+        off: 'border-line bg-surface-muted text-text',
       })[this.tone()],
   );
 }

@@ -80,7 +80,12 @@
   background: var(--pos-scrim);
 }
 
-.pos-dialog {
+/*
+ * `.cdk-overlay-pane.pos-dialog` y no solo `.pos-dialog`: el CDK inyecta su CSS en tiempo de
+ * ejecución DESPUÉS de este archivo (.cdk-overlay-pane { max-width: 100% }) y, con la misma
+ * especificidad, ganaba: los diálogos ocupaban toda la pantalla en el escritorio.
+ */
+.cdk-overlay-pane.pos-dialog {
   width: 100%;
   max-width: 36rem;
 }
@@ -90,7 +95,7 @@
     align-items: flex-end !important;
   }
 
-  .pos-dialog {
+  .cdk-overlay-pane.pos-dialog {
     max-width: 100% !important;
   }
 }

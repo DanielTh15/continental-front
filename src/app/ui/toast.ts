@@ -8,6 +8,9 @@ export interface Toast {
   text: string;
 }
 
+/** Como mucho 3 avisos a la vista: el más viejo sale primero (no tapan la pantalla). */
+export const MAX_TOASTS = 3;
+
 /** Avisos cortos ("Clave actualizada ✓"). Los lectores de pantalla los anuncian. */
 @Service()
 export class ToastService {
@@ -16,7 +19,7 @@ export class ToastService {
 
   show(text: string, tone: ToastTone = 'ok', ms = 5000) {
     const id = this.next++;
-    this.toasts.update((list) => [...list, { id, tone, text }]);
+    this.toasts.update((list) => [...list, { id, tone, text }].slice(-MAX_TOASTS));
     setTimeout(() => this.dismiss(id), ms);
   }
 

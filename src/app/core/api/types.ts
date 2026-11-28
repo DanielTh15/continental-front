@@ -1,6 +1,6 @@
 /**
  * Tipos de las respuestas de la API (pos-api). Se mantienen a mano mientras las respuestas no
- * declaren su esquema en el OpenAPI; desde la Fase 2 se generan con openapi-typescript.
+ * declaren su esquema en el OpenAPI (pendiente: ver PLAN.md §0.3); deben coincidir con pos-api.
  */
 
 export type DisplayRole = 'SUPER_ADMIN' | 'ADMIN' | 'CAJERO' | 'MESERO' | 'COCINA';
@@ -75,3 +75,70 @@ export const ROLE_LABEL: Record<DisplayRole, string> = {
   MESERO: 'Mesero',
   COCINA: 'Cocina',
 };
+
+// ---- Carta (GET /api/menu) ------------------------------------------------------------------
+
+export interface MenuStation {
+  id: string;
+  name: string;
+  sort: number;
+  isActive: boolean;
+}
+
+export interface MenuVariant {
+  id: string;
+  name: string;
+  priceCop: number;
+  sort: number;
+  isActive: boolean;
+}
+
+export interface MenuProduct {
+  id: string;
+  categoryId: string;
+  name: string;
+  description: string | null;
+  sort: number;
+  isActive: boolean;
+  isSoldOut: boolean;
+  variants: MenuVariant[];
+  modifierGroupIds: string[];
+}
+
+export interface MenuCategory {
+  id: string;
+  name: string;
+  color: string;
+  stationId: string | null;
+  sort: number;
+  isActive: boolean;
+  products: MenuProduct[];
+}
+
+export interface MenuModifier {
+  id: string;
+  name: string;
+  priceDeltaCop: number;
+  sort: number;
+  isActive: boolean;
+}
+
+export interface MenuGroup {
+  id: string;
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  sort: number;
+  isActive: boolean;
+  modifiers: MenuModifier[];
+}
+
+export interface MenuAdmin {
+  version: number;
+  stations: MenuStation[];
+  categories: MenuCategory[];
+  modifierGroups: MenuGroup[];
+}
+
+export type ReorderKind =
+  'stations' | 'categories' | 'products' | 'variants' | 'modifierGroups' | 'modifiers';

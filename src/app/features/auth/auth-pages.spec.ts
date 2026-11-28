@@ -3,25 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { a11yViolations } from '../../../testing/a11y';
+import { settle, type } from '../../../testing/dom';
 import { AuthStore } from '../../core/auth/auth.store';
 import { fakeSession, fakeSessionResponse } from '../../core/auth/testing';
 import { ChangePasswordPage } from './change-password.page';
 import { LoginPage } from './login.page';
-
-function type(el: HTMLElement, selector: string, value: string) {
-  const input = el.querySelector<HTMLInputElement>(selector)!;
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
-  input.dispatchEvent(new Event('blur'));
-}
-
-/** Deja terminar las promesas del envío (HTTP → acción del formulario) y vuelve a pintar. */
-async function settle(fixture: { whenStable: () => Promise<unknown> }) {
-  for (let i = 0; i < 3; i++) {
-    await new Promise((r) => setTimeout(r));
-    await fixture.whenStable();
-  }
-}
 
 describe('pantallas de sesión', () => {
   let http: HttpTestingController;

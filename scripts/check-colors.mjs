@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Lint de colores fijos: ningún componente lleva colores literales.
- * Los colores viven SOLO en src/styles/tokens.css y src/app/core/theme/presets.ts; el resto usa
+ * Los colores viven SOLO en src/styles/tokens.css, src/app/core/theme/presets.ts y los colores de
+ * categoría (category-colors.ts); el resto usa
  * tokens (bg-primary, text-danger...).
  *
  *   npm run lint:colors
@@ -16,7 +17,12 @@ import { fileURLToPath } from 'node:url';
 
 export const TOKENS_FILE = 'src/styles/tokens.css';
 /** Únicos archivos con colores literales: los tokens por defecto y los temas predefinidos. */
-export const COLOR_SOURCES = new Set([TOKENS_FILE, 'src/app/core/theme/presets.ts']);
+export const COLOR_SOURCES = new Set([
+  TOKENS_FILE,
+  'src/app/core/theme/presets.ts',
+  // Colores de categoría que elige el administrador (datos, nunca fondo de texto).
+  'src/app/core/theme/category-colors.ts',
+]);
 const EXTENSIONS = /\.(ts|html|css|scss)$/;
 
 const PALETTE =
@@ -82,7 +88,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
   const problems = checkProject(root);
   if (problems.length === 0) {
-    console.log(`Sin colores fijos fuera de ${[...COLOR_SOURCES].join(' y ')}.`);
+    console.log(`Sin colores fijos fuera de ${[...COLOR_SOURCES].join(', ')}.`);
   } else {
     for (const p of problems)
       console.error(`${p.file}:${p.line}:${p.column}  ${p.rule}: ${p.match}`);

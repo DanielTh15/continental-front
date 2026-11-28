@@ -2,7 +2,7 @@
 
 Aplicación web del POS de restaurante: Angular 22 (standalone, signals, zoneless, Signal Forms) + Tailwind CSS 4 + Angular CDK. El plan completo está en [`../PLAN.md`](../PLAN.md).
 
-**Estado: Fase 1.** Login, cambio de clave, una pantalla de inicio por rol, área del super administrador (restaurantes, administradores, modo soporte) y del administrador (usuarios y apariencia), con modo claro y oscuro.
+**Estado: Fase 2, bloque 1 (carta).** Login, cambio de clave, una pantalla de inicio por rol, área del super administrador (restaurantes, administradores, modo soporte) y del administrador (**carta**, usuarios y apariencia), con modo claro y oscuro.
 
 ## Arranque
 
@@ -30,7 +30,7 @@ En desarrollo, todo lo que empieza por `/api` lo reenvía `ng serve` a la API (`
 
 ## Colores y temas: solo tokens
 
-- Colores literales **solo** en [`src/styles/tokens.css`](src/styles/tokens.css) (tema por defecto) y [`src/app/core/theme/presets.ts`](src/app/core/theme/presets.ts) (6 temas en claro y oscuro). La paleta de Tailwind está apagada: `bg-red-600` ni existe.
+- Colores literales **solo** en [`src/styles/tokens.css`](src/styles/tokens.css) (tema por defecto), [`src/app/core/theme/presets.ts`](src/app/core/theme/presets.ts) (6 temas en claro y oscuro) y [`category-colors.ts`](src/app/core/theme/category-colors.ts) (los colores que el administrador da a sus categorías: son datos, nunca van detrás de un texto). La paleta de Tailwind está apagada: `bg-red-600` ni existe.
 - Los componentes usan tokens semánticos: `bg-primary`, `text-on-primary`, `bg-surface`, `text-muted`, `border-line`, `bg-success-soft`, `border-danger`…
 - Una prueba verifica que **todos los temas cumplen contraste WCAG AA** en los pares que usa la interfaz (`core/theme/contrast.spec.ts`).
 - El tema del restaurante se aplica como variables CSS en `<html>` y se guarda en el navegador; un script en `index.html` lo pinta **antes** de que cargue Angular (sin parpadeo, también sin red). Cada equipo puede elegir claro u oscuro para sí (botón ☀/☾).
@@ -44,14 +44,15 @@ src/
   styles.css            Tailwind + mapa de tokens (@theme) + diálogos
   styles/tokens.css     colores por defecto
   app/
-    core/  api (tipos, errores) · auth (AuthStore, interceptor, guards) · theme (temas, contraste) · format
+    core/  api (tipos, errores) · auth (AuthStore, interceptor, guards) · theme (temas, contraste,
+           colores de categoría) · format (pesos, usuarios)
     ui/    botón, campo, diálogos (marco, confirmar, motivo, clave temporal), toast, estado vacío,
            encabezado, insignia de estado
     shell/ cabecera, navegación por rol y banda de modo soporte
     features/
       auth/     login, cambiar clave, sin permiso, restaurante desactivado
       super/    restaurantes, nuevo restaurante, nuevo administrador
-      admin/    resumen, usuarios, apariencia
+      admin/    resumen, carta (productos y precios, adicionales, estaciones), usuarios, apariencia
       cash/ waiter/ kitchen/   pantallas de inicio de caja, mesas y cocina (contenido desde las fases 2-4)
       system-status/           estado del sistema (/estado)
 scripts/
