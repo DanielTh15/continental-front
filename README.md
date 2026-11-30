@@ -1,3 +1,5 @@
+> **Plan del proyecto:** el plan completo, el estado de las fases y las reglas de trabajo están en `PLAN.md` del repositorio **pos-api**. Léelo antes de hacer cambios.
+
 # pos-web
 
 Aplicación web del POS de restaurante: Angular 22 (standalone, signals, zoneless, Signal Forms) + Tailwind CSS 4 + Angular CDK. El plan completo está en [`../PLAN.md`](../PLAN.md).
