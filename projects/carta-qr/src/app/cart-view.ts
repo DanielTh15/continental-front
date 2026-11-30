@@ -92,17 +92,52 @@ export function lineDetails(l: CartLine): string {
           <span class="text-[16px] font-bold">Total</span>
           <span class="title text-[28px] tabular-nums">{{ money(totalCop()) }}</span>
         </p>
-        <p class="rounded-[16px] bg-surface p-4 text-[13px] leading-relaxed text-notice">
-          <strong class="font-bold">Pronto podrás pedir desde tu mesa.</strong>
-          Por ahora, muéstrale esta pantalla al mesero.
-        </p>
-        <button
-          type="button"
-          class="btn min-h-12 rounded-full bg-ink px-5 text-[15px] font-bold text-on-ink"
-          (click)="showWaiter.emit()"
-        >
-          Mostrar al mesero
-        </button>
+        @if (table(); as t) {
+          <p class="rounded-[16px] bg-surface p-4 text-[13px] leading-relaxed text-notice">
+            <strong class="font-bold">{{ t }}.</strong>
+            @if (waiting()) {
+              Tu pedido anterior espera al mesero. Cuando lo confirme, podrás enviar este.
+            } @else {
+              El mesero revisa tu pedido y lo pasa a la cocina.
+            }
+          </p>
+          @if (error()) {
+            <p
+              class="rounded-[16px] border-2 border-primary p-4 text-[13px] leading-relaxed"
+              role="alert"
+            >
+              <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
+            </p>
+          }
+          <button
+            type="button"
+            class="btn min-h-12 rounded-full bg-primary px-5 text-[15px] font-bold text-on-primary disabled:opacity-60"
+            [disabled]="sending() || waiting()"
+            [attr.aria-busy]="sending()"
+            (click)="send.emit()"
+          >
+            {{ sending() ? 'Enviando…' : error() ? 'Reintentar envío' : 'Enviar pedido' }}
+          </button>
+          <button
+            type="button"
+            class="btn min-h-11 rounded-full px-5 text-[14px] font-semibold underline"
+            (click)="showWaiter.emit()"
+          >
+            Mostrar al mesero
+          </button>
+        } @else {
+          <p class="rounded-[16px] bg-surface p-4 text-[13px] leading-relaxed text-notice">
+            <strong class="font-bold">Muéstrale esta pantalla al mesero.</strong>
+            Para pedir desde el celular, escanea el código QR de tu mesa.
+          </p>
+          <button
+            type="button"
+            class="btn min-h-12 rounded-full bg-ink px-5 text-[15px] font-bold text-on-ink"
+            (click)="showWaiter.emit()"
+          >
+            Mostrar al mesero
+          </button>
+        }
       </div>
     }
   `,
@@ -115,6 +150,12 @@ export class CartView {
   readonly idPrefix = input('pedido');
   readonly qty = output<{ key: string; qty: number }>();
   readonly showWaiter = output();
+  /** «Mesa 4» cuando se puede pedir desde aquí (QR de la mesa con pedidos encendidos). */
+  readonly table = input<string | null>(null);
+  readonly sending = input(false);
+  readonly waiting = input(false);
+  readonly error = input<string | null>(null);
+  readonly send = output();
 
   protected readonly maxQty = MAX_QTY;
   protected readonly cap = sentenceCase;

@@ -80,6 +80,7 @@ describe('mesero (carta y mesas)', () => {
     TestBed.tick();
     http.expectOne('/api/bootstrap/mesero').flush(BOOT);
     http.expectOne('/api/orders/open').flush({ orders: [] });
+    http.expectOne('/api/qr-requests').flush({ requests: [] });
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(text(el)).toContain('Carta al día');

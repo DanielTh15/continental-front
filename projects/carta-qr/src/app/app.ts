@@ -22,6 +22,8 @@ import { initials, sentenceCase } from './text';
 import type { CartaProduct, PublicCarta } from './types';
 import { Reveal } from './reveal';
 import { applyCartaTheme, type CartaTheme, rememberCartaTheme, themeFrom } from './theme';
+import { OrderStatus } from './order-status';
+import { mesaFromSearch, QrOrder } from './qr-order';
 import { WaiterView } from './waiter-view';
 
 /** Solo en desarrollo: la variante pedida por ?fondo=&color= (ver main.ts). */
@@ -40,7 +42,7 @@ const reducedMotion = () =>
  */
 @Component({
   selector: 'carta-root',
-  imports: [Featured, ProductCard, ProductDetail, CartView, WaiterView, Reveal],
+  imports: [Featured, ProductCard, ProductDetail, CartView, WaiterView, Reveal, OrderStatus],
   template: `
     @switch (state().kind) {
       @case ('loading') {
@@ -281,6 +283,11 @@ const reducedMotion = () =>
                     [totalCop]="cart.totalCop()"
                     (qty)="cart.setQty($event.key, $event.qty)"
                     (showWaiter)="waiter()?.show()"
+                    [table]="qr()?.canOrder() ? qr()!.table()!.label : null"
+                    [sending]="qr()?.sending() ?? false"
+                    [waiting]="qr()?.waiting() ?? false"
+                    [error]="qr()?.error() ?? null"
+                    (send)="sendOrder()"
                   />
                 </div>
               </aside>
@@ -288,31 +295,41 @@ const reducedMotion = () =>
           </div>
 
           <!-- Teléfono y tableta: barra flotante del pedido (la única sombra de la carta). -->
-          @if (cart.count() > 0 && !panelInView()) {
+          @if (qr()?.request() || (cart.count() > 0 && !panelInView())) {
             <div
-              class="fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 xl:hidden"
+              class="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6"
             >
-              <button
-                #bar
-                type="button"
-                class="btn mx-auto flex min-h-14 w-full max-w-xl items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-3 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
-                (click)="openCart()"
-              >
-                <span
-                  class="grid size-8 place-items-center rounded-full bg-primary text-[14px] font-extrabold text-on-primary tabular-nums"
-                  aria-hidden="true"
-                  >{{ cart.count() }}</span
+              @if (qr()?.request(); as r) {
+                <carta-order-status
+                  class="mx-auto w-full max-w-xl"
+                  [request]="r"
+                  (dismiss)="qr()?.dismiss()"
+                />
+              }
+              @if (cart.count() > 0 && !panelInView()) {
+                <button
+                  #bar
+                  type="button"
+                  class="btn mx-auto flex min-h-14 w-full max-w-xl xl:hidden items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-3 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
+                  (click)="openCart()"
                 >
-                <span class="text-[15px] font-bold"
-                  >Ver pedido<span class="sr-only">
-                    de {{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}</span
-                  ></span
-                >
-                <span
-                  class="ml-auto rounded-full bg-on-ink px-4 py-2 text-[15px] font-extrabold text-ink tabular-nums"
-                  >{{ money(cart.totalCop()) }}</span
-                >
-              </button>
+                  <span
+                    class="grid size-8 place-items-center rounded-full bg-primary text-[14px] font-extrabold text-on-primary tabular-nums"
+                    aria-hidden="true"
+                    >{{ cart.count() }}</span
+                  >
+                  <span class="text-[15px] font-bold"
+                    >Ver pedido<span class="sr-only">
+                      de {{ cart.count() }}
+                      {{ cart.count() === 1 ? 'producto' : 'productos' }}</span
+                    ></span
+                  >
+                  <span
+                    class="ml-auto rounded-full bg-on-ink px-4 py-2 text-[15px] font-extrabold text-ink tabular-nums"
+                    >{{ money(cart.totalCop()) }}</span
+                  >
+                </button>
+              }
             </div>
           }
 
@@ -331,6 +348,11 @@ const reducedMotion = () =>
               [totalCop]="cart.totalCop()"
               (qty)="cart.setQty($event.key, $event.qty)"
               (showWaiter)="waiter()?.show()"
+              [table]="qr()?.canOrder() ? qr()!.table()!.label : null"
+              [sending]="qr()?.sending() ?? false"
+              [waiting]="qr()?.waiting() ?? false"
+              [error]="qr()?.error() ?? null"
+              (send)="sendOrder()"
             >
               <button
                 type="button"
@@ -378,6 +400,8 @@ export class CartaApp {
   /** En tableta el pedido está bajo la carta: cuando ya se ve, la barra flotante sobra. */
   protected readonly panelInView = signal(false);
   protected readonly cart = new CartStore(this.carta);
+  /** Pedir desde la mesa (QR con ?mesa=): se crea al saber el restaurante. */
+  protected readonly qr = signal<QrOrder | null>(null);
 
   protected readonly cap = sentenceCase;
   protected readonly money = formatCop;
@@ -490,6 +514,12 @@ export class CartaApp {
     if (!this.devPreview) rememberCartaTheme(globalThis.localStorage, code, theme);
     this.carta.set(result.carta);
     this.state.set({ kind: 'ready' });
+    if (!this.qr()) {
+      const qr = new QrOrder(code, mesaFromSearch(globalThis.location?.search ?? ''));
+      this.qr.set(qr);
+      this.destroyRef.onDestroy(() => qr.stop());
+      void qr.init();
+    }
     document.title = `Carta de ${result.carta.restaurant.name}`;
   }
 
@@ -545,6 +575,17 @@ export class CartaApp {
   }
 
   /** Teléfono: el pedido en pantalla completa. Tableta: baja al panel que está bajo la carta. */
+  /** Envía el pedido al mesero; si llegó, el carrito se vacía y se ve el estado abajo. */
+  protected async sendOrder() {
+    const qr = this.qr();
+    if (!qr) return;
+    if (await qr.send(this.cart.lines())) {
+      this.cart.clear();
+      this.closeCart();
+      this.announcement.set('Pedido enviado. Esperando que el mesero lo confirme.');
+    }
+  }
+
   protected openCart() {
     const wide = globalThis.matchMedia?.('(min-width: 48rem)').matches ?? false;
     const panel = this.panel()?.nativeElement;

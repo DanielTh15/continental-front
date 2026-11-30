@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { a11yViolations } from '../../../testing/a11y';
 import { button, settle, text } from '../../../testing/dom';
 import type { OpenOrder, Order, WaiterBootstrap } from '../../core/api/types';
@@ -140,6 +140,7 @@ describe('pedidos del mesero (Fase 3)', () => {
     TestBed.tick();
     http.expectOne('/api/bootstrap/mesero').flush(BOOT as WaiterBootstrap);
     http.expectOne('/api/orders/open').flush({ orders: [OPEN] });
+    http.expectOne('/api/qr-requests').flush({ requests: [] });
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     const busy = el.querySelector<HTMLAnchorElement>(
@@ -149,6 +150,56 @@ describe('pedidos del mesero (Fase 3)', () => {
     expect(busy!.getAttribute('href')).toBe('/mesas/pedido/o1');
     expect(el.querySelector('[aria-label="Mesa 1, libre, 2 puestos"]')).not.toBeNull();
     expect(await a11yViolations(el)).toEqual([]);
+    fixture.destroy();
+  });
+
+  it('pedidos de la carta (QR): se ven arriba, se aprueban y llevan al pedido', async () => {
+    const fixture = TestBed.createComponent(TablesHomePage);
+    TestBed.tick();
+    http.expectOne('/api/bootstrap/mesero').flush(BOOT as WaiterBootstrap);
+    http.expectOne('/api/orders/open').flush({ orders: [] });
+    http.expectOne('/api/qr-requests').flush({
+      requests: [
+        {
+          id: 'q1',
+          table: { id: 't1', label: 'Mesa 1' },
+          openOrderNumber: null,
+          customerName: null,
+          totalCop: 7400,
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+          lines: [
+            {
+              productName: 'SENCILLO',
+              variantName: 'Único',
+              qty: 2,
+              modifiers: ['2× Queso'],
+              notes: 'sin cebolla',
+              lineTotalCop: 7400,
+            },
+          ],
+        },
+      ],
+    });
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    const t = text(el);
+    expect(t).toContain('1 pedido de la carta por aprobar');
+    expect(t).toContain('2× SENCILLO + 2× Queso');
+    expect(t).not.toContain('· Único');
+    expect(await a11yViolations(el)).toEqual([]);
+
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    button(el, 'Aprobar y enviar a cocina (Mesa 1)').click();
+    const req = http.expectOne('/api/qr-requests/q1/approve');
+    expect(req.request.method).toBe('POST');
+    req.flush(ORDER);
+    await settle(fixture);
+    http.expectOne('/api/orders/open').flush({ orders: [] });
+    http.expectOne('/api/qr-requests').flush({ requests: [] });
+    await settle(fixture);
+    expect(text(el)).not.toContain('por aprobar');
+    expect(nav).toHaveBeenCalledWith(['/mesas/pedido', 'o1']);
     fixture.destroy();
   });
 

@@ -1,12 +1,13 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { OpenOrder } from '../../core/api/types';
+import type { OpenOrder, QrRequest } from '../../core/api/types';
 import { formatCop } from '../../core/format/money';
 import { Button } from '../../ui/button';
 import { EmptyState } from '../../ui/empty-state';
 import { SyncStatus } from './sync-status';
 import { WaiterData } from './waiter-data';
 import { ORDER_POLL_MS, OrdersApi } from './orders.service';
+import { QrRequests } from './qr-requests';
 
 /**
  * Mesas del mesero (celular, una mano). Una mesa libre abre la carta para tomar el pedido; una
@@ -14,13 +15,17 @@ import { ORDER_POLL_MS, OrdersApi } from './orders.service';
  */
 @Component({
   selector: 'app-tables-home-page',
-  imports: [EmptyState, SyncStatus, RouterLink, Button],
+  imports: [EmptyState, SyncStatus, RouterLink, Button, QrRequests],
   template: `
     <div class="flex flex-col gap-4 pb-24 sm:pb-0">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-2xl font-bold">Mesas</h1>
         <app-sync-status />
       </div>
+
+      @if (qr().length) {
+        <app-qr-requests [requests]="qr()" (changed)="loadOrders()" />
+      }
 
       @if (!waiter.data()) {
         @if (waiter.state() === 'loading') {
@@ -161,6 +166,8 @@ export class TablesHomePage {
   private readonly orders = inject(OrdersApi);
   protected readonly money = formatCop;
   protected readonly open = signal<OpenOrder[]>([]);
+  /** Pedidos de los clientes desde la carta, por aprobar. */
+  protected readonly qr = signal<QrRequest[]>([]);
   /** Mesa → su pedido abierto (una mesa unida aparece en todas sus mesas). */
   protected readonly byTable = computed(() => {
     const m = new Map<string, OpenOrder>();
@@ -186,11 +193,10 @@ export class TablesHomePage {
 
   /** Sin red se queda con lo último que vio (el estado de conexión ya se muestra arriba). */
   async loadOrders() {
-    try {
-      this.open.set((await this.orders.open()).orders);
-    } catch {
-      /* se reintenta en el siguiente ciclo */
-    }
+    const [open, qr] = await Promise.allSettled([this.orders.open(), this.orders.qrRequests()]);
+    // Sin red se queda con lo último que vio; se reintenta en el siguiente ciclo.
+    if (open.status === 'fulfilled') this.open.set(open.value.orders);
+    if (qr.status === 'fulfilled') this.qr.set(qr.value.requests);
   }
 
   protected tableAria(label: string, o: OpenOrder) {

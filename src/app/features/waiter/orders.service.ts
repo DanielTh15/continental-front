@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { LineInput, OpenOrder, Order, WaiterProduct } from '../../core/api/types';
+import type { LineInput, OpenOrder, Order, QrRequest, WaiterProduct } from '../../core/api/types';
 
 /** Cada cuánto se refresca lo que marca la cocina (hasta que llegue el tiempo real). */
 export const ORDER_POLL_MS = 10_000;
@@ -46,6 +46,17 @@ export class OrdersApi {
     return firstValueFrom(
       this.http.post<Order>(`/api/orders/${orderId}/lines/${lineId}/deliver`, {}),
     );
+  }
+
+  // Pedidos que hicieron los clientes desde la carta (QR), por aprobar.
+  qrRequests() {
+    return firstValueFrom(this.http.get<{ requests: QrRequest[] }>('/api/qr-requests'));
+  }
+  approveQr(id: string) {
+    return firstValueFrom(this.http.post<Order>(`/api/qr-requests/${id}/approve`, {}));
+  }
+  rejectQr(id: string, reason: string) {
+    return firstValueFrom(this.http.post(`/api/qr-requests/${id}/reject`, { reason }));
   }
 }
 

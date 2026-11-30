@@ -307,3 +307,30 @@ export interface KitchenBoard {
   tickets: KitchenTicket[];
   stations: { id: string; name: string }[];
 }
+
+// ---- Pedidos desde la carta (QR) ------------------------------------------------------------
+
+export interface QrRequest {
+  id: string;
+  table: { id: string; label: string } | null;
+  /** Pedido abierto de la mesa: al aprobar, los platos se suman a ese pedido. */
+  openOrderNumber: number | null;
+  customerName: string | null;
+  totalCop: number;
+  createdAt: string;
+  expiresAt: string;
+  lines: {
+    productName: string;
+    variantName: string;
+    qty: number;
+    modifiers: string[];
+    notes: string | null;
+    lineTotalCop: number;
+  }[];
+}
+
+export interface QrSettings {
+  enabled: boolean;
+  ttlMin: number;
+  maxPending: number;
+}

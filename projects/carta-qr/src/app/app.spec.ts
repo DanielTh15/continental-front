@@ -273,7 +273,7 @@ describe('carta pública', () => {
     expect(sheet).toContain('Nota: Sin cebolla');
     expect(sheet).toContain('Total$35.000');
     expect(sheet).toContain(
-      'Pronto podrás pedir desde tu mesa. Por ahora, muéstrale esta pantalla al mesero.',
+      'Muéstrale esta pantalla al mesero. Para pedir desde el celular, escanea el código QR de tu mesa.',
     );
     expect(await a11yViolations(screen)).toEqual([]);
 
@@ -290,6 +290,67 @@ describe('carta pública', () => {
     await settle(fixture);
     expect(text(screen)).toContain('1 producto');
     expect(text(screen)).toContain('$17.500');
+  });
+
+  it('desde el QR de la mesa: envía el pedido, vacía el carrito y muestra cuando el mesero lo confirma', async () => {
+    history.replaceState(null, '', '/c/demo?mesa=abcdef123456');
+    let status = 'PENDIENTE';
+    const posted: unknown[] = [];
+    const { fixture, el } = await render(async () => ok());
+    const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith('/mesa/abcdef123456'))
+        return new Response(JSON.stringify({ label: 'Mesa 4', ordering: true }));
+      if (u.endsWith('/pedidos') && init?.method === 'POST') {
+        posted.push(JSON.parse(String(init.body)));
+        return new Response(JSON.stringify(req()), { status: 201 });
+      }
+      if (u.includes('/pedidos/r1')) return new Response(JSON.stringify(req()));
+      return ok();
+    });
+    const req = () => ({
+      id: 'r1',
+      status,
+      table: 'Mesa 4',
+      totalCop: 3700,
+      orderNumber: status === 'APROBADO' ? 12 : null,
+      rejectReason: null,
+      createdAt: '2026-11-30T12:00:00Z',
+      expiresAt: '2026-11-30T12:20:00Z',
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    // Recarga con la mesa en la dirección.
+    fixture.destroy();
+    const again = TestBed.createComponent(CartaApp);
+    await settle(again);
+    const root = again.nativeElement as HTMLElement;
+    buttonWith(root, 'Agregar Sencillo').click();
+    await settle(again);
+    const sheet = root.querySelector('aside#pedido')!;
+    expect(text(sheet)).toContain('Mesa 4. El mesero revisa tu pedido y lo pasa a la cocina.');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    buttonWith(sheet, 'Enviar pedido').click();
+    await settle(again);
+    expect(posted).toEqual([
+      {
+        key: expect.any(String),
+        mesa: 'abcdef123456',
+        lines: [{ variantId: expect.any(String), qty: 1, modifierIds: [], notes: null }],
+      },
+    ]);
+    expect(text(root.querySelector('carta-order-status'))).toContain('Pedido enviado');
+    expect(text(sheet)).toContain('Aún no has elegido nada');
+    expect(await a11yViolations(root.querySelector('carta-order-status')!)).toEqual([]);
+
+    status = 'APROBADO';
+    await vi.advanceTimersByTimeAsync(5_000);
+    await settle(again);
+    expect(text(root.querySelector('carta-order-status'))).toContain('Pedido confirmado · #12');
+    buttonWith(root, 'Entendido').click();
+    await settle(again);
+    expect(root.querySelector('carta-order-status')).toBeNull();
+    void el;
+    again.destroy();
   });
 
   it('un plato agotado se puede ver pero no agregar', async () => {
