@@ -1,10 +1,18 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import type { WaiterBootstrap, WaiterProduct } from '../../core/api/types';
+import { Dialog } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import type { ApiErrorBody, WaiterBootstrap, WaiterProduct } from '../../core/api/types';
 import { formatCop } from '../../core/format/money';
 import { matchesProduct } from '../../core/format/search';
+import { Button } from '../../ui/button';
+import { DIALOG_CONFIG } from '../../ui/dialog-frame';
 import { EmptyState } from '../../ui/empty-state';
 import { INPUT_CLASS } from '../../ui/field';
+import { ToastService } from '../../ui/toast';
+import { type DraftLine, newKey, OrderDraft, OrdersApi } from './orders.service';
+import { ProductDialog, type ProductDialogData } from './product.dialog';
+import { ReviewDialog, type ReviewDialogData } from './review.dialog';
 import { SyncStatus } from './sync-status';
 import { WaiterData } from './waiter-data';
 
@@ -18,20 +26,20 @@ export function priceLabel(p: WaiterProduct): string {
 
 /**
  * Carta del mesero: búsqueda tolerante (sin tildes, prefijos) sobre la carta en memoria, sin red.
- * Tomar pedidos llega en la Fase 3; aquí se consulta qué hay, a qué precio y qué está agotado.
+ * Con ?mesa, ?pedido o ?llevar arma un pedido: tocar un plato lo agrega y la barra de abajo lo envía.
  */
 @Component({
   selector: 'app-waiter-menu-page',
-  imports: [EmptyState, SyncStatus, RouterLink],
+  imports: [EmptyState, SyncStatus, RouterLink, Button],
   template: `
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4" [class.pb-28]="draft.count() > 0">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <a routerLink="/mesas" class="flex min-h-11 items-center gap-2 font-semibold">
-          <span aria-hidden="true">←</span> Mesas
+        <a [routerLink]="backLink()" class="flex min-h-11 items-center gap-2 font-semibold">
+          <span aria-hidden="true">←</span> {{ backLabel() }}
         </a>
         <app-sync-status />
       </div>
-      <h1 class="text-2xl font-bold">{{ tableLabel() ? 'Carta · ' + tableLabel() : 'Carta' }}</h1>
+      <h1 class="text-2xl font-bold">{{ heading() }}</h1>
 
       @if (!waiter.data()) {
         @if (waiter.state() === 'loading') {
@@ -44,10 +52,12 @@ export function priceLabel(p: WaiterProduct): string {
           />
         }
       } @else {
-        <p class="rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm" role="note">
-          <span aria-hidden="true">ℹ </span>Por ahora la carta es de consulta: tomar pedidos llega
-          en la siguiente fase.
-        </p>
+        @if (!ordering()) {
+          <p class="rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm" role="note">
+            <span aria-hidden="true">ℹ </span>Para tomar un pedido, entra desde una mesa o desde
+            «Para llevar».
+          </p>
+        }
 
         <div>
           <label for="carta-mesero-buscar" class="sr-only">Buscar en la carta</label>
@@ -98,10 +108,24 @@ export function priceLabel(p: WaiterProduct): string {
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           @for (p of shown(); track p.id) {
             <li
-              class="flex min-h-28 flex-col justify-between gap-2 rounded-2xl border-2 bg-surface p-3"
+              class="relative flex min-h-28 flex-col justify-between gap-2 rounded-2xl border-2 bg-surface p-3"
               [class.border-line]="!p.isSoldOut"
               [class.border-danger]="p.isSoldOut"
             >
+              @if (ordering() && !p.isSoldOut) {
+                <button
+                  type="button"
+                  class="absolute inset-0 rounded-2xl"
+                  [attr.aria-label]="'Agregar ' + p.name"
+                  (click)="pick(p)"
+                ></button>
+              }
+              @if (inDraft()[p.id]; as n) {
+                <span
+                  class="absolute top-2 right-2 rounded-full bg-primary px-2 text-sm font-bold text-on-primary"
+                  >{{ n }}<span class="sr-only"> en el pedido</span></span
+                >
+              }
               <div>
                 <p class="leading-tight font-bold">{{ p.name }}</p>
                 @if (p.description) {
@@ -136,13 +160,39 @@ export function priceLabel(p: WaiterProduct): string {
           }
         </ul>
       }
+
+      @if (draft.count() > 0) {
+        <div
+          class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface p-3"
+          style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))"
+        >
+          <div class="mx-auto flex max-w-5xl items-center gap-3">
+            <p class="shrink-0 font-bold tabular-nums" aria-live="polite">
+              {{ draft.count() }} {{ draft.count() === 1 ? 'plato' : 'platos' }} ·
+              {{ money(draft.total()) }}
+            </p>
+            <button appButton size="lg" class="grow" type="button" (click)="review()">
+              Revisar y enviar
+            </button>
+          </div>
+        </div>
+      }
     </div>
   `,
 })
 export class WaiterMenuPage {
   protected readonly waiter = inject(WaiterData);
-  /** ?mesa=<id> (desde la pantalla de mesas). */
+  private readonly api = inject(OrdersApi);
+  protected readonly draft = inject(OrderDraft);
+  private readonly dialog = inject(Dialog);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  /** ?mesa=<id> (mesa libre), ?pedido=<id> (agregar platos) o ?llevar=1. */
   readonly mesa = input<string | undefined>();
+  readonly pedido = input<string | undefined>();
+  readonly llevar = input<string | undefined>();
+  /** Etiqueta del pedido al que se agregan platos (?etiqueta=). */
+  readonly etiqueta = input<string | undefined>();
   protected readonly inputClass = INPUT_CLASS;
   protected readonly money = formatCop;
   protected readonly price = priceLabel;
@@ -153,6 +203,23 @@ export class WaiterMenuPage {
     const id = this.mesa();
     const zones: WaiterBootstrap['zones'] = this.waiter.data()?.zones ?? [];
     return id ? (zones.flatMap((z) => z.tables).find((t) => t.id === id)?.label ?? null) : null;
+  });
+
+  protected readonly ordering = computed(() => !!(this.mesa() || this.pedido() || this.llevar()));
+  protected readonly heading = computed(() => {
+    if (this.pedido()) return `Agregar platos · ${this.etiqueta() ?? 'pedido'}`;
+    if (this.llevar()) return 'Pedido para llevar';
+    return this.tableLabel() ? `Pedido · ${this.tableLabel()}` : 'Carta';
+  });
+  protected readonly backLink = computed(() =>
+    this.pedido() ? ['/mesas/pedido', this.pedido()] : ['/mesas'],
+  );
+  protected readonly backLabel = computed(() => (this.pedido() ? 'Pedido' : 'Mesas'));
+  /** Cuántos de cada producto van en el borrador (la insignia de la tarjeta). */
+  protected readonly inDraft = computed(() => {
+    const out: Record<string, number> = {};
+    for (const l of this.draft.lines()) out[l.product.id] = (out[l.product.id] ?? 0) + l.qty;
+    return out;
   });
 
   private readonly frequent = computed(() => {
@@ -187,5 +254,88 @@ export class WaiterMenuPage {
 
   constructor() {
     if (!this.waiter.data() || this.waiter.state() !== 'fresh') void this.waiter.refresh();
+    // El destino sale de la URL; al cambiar de mesa lo armado para la anterior se descarta.
+    effect(() => {
+      const pedido = this.pedido();
+      const mesa = this.mesa();
+      if (pedido)
+        this.draft.start({ kind: 'pedido', orderId: pedido, label: this.etiqueta() ?? '' });
+      else if (mesa) this.draft.start({ kind: 'mesa', tableId: mesa, label: '' });
+      else if (this.llevar()) this.draft.start({ kind: 'llevar' });
+    });
+  }
+
+  protected pick(product: WaiterProduct) {
+    const all = this.menu()?.modifierGroups ?? [];
+    const groups = product.modifierGroupIds.flatMap((id) => all.find((g) => g.id === id) ?? []);
+    // Un plato sin tamaños ni adiciones se agrega de una vez.
+    if (product.variants.length === 1 && groups.length === 0) {
+      this.draft.add({ product, variant: product.variants[0]!, modifiers: [], qty: 1, notes: '' });
+      return;
+    }
+    this.dialog
+      .open<Omit<DraftLine, 'key'>, ProductDialogData>(ProductDialog, {
+        ...DIALOG_CONFIG,
+        data: { product, groups },
+      })
+      .closed.subscribe((line) => line && this.draft.add(line));
+  }
+
+  protected review() {
+    this.dialog
+      .open<boolean, ReviewDialogData>(ReviewDialog, {
+        ...DIALOG_CONFIG,
+        data: { title: this.heading(), send: () => this.send() },
+      })
+      .closed.subscribe((sent) => {
+        if (!sent) return;
+        const id = this.sentId;
+        this.toast.show('Pedido enviado a cocina');
+        if (id) void this.router.navigate(['/mesas/pedido', id]);
+      });
+  }
+
+  private sentId: string | null = null;
+
+  /** Envía con la misma clave en cada reintento: si la API ya lo guardó, no se duplica. */
+  private async send() {
+    const target = this.draft.target();
+    if (!target) throw new Error('Sin destino');
+    const key = this.draft.sendKey() ?? newKey();
+    this.draft.sendKey.set(key);
+    const lines = this.draft.toInput();
+    try {
+      const order =
+        target.kind === 'pedido'
+          ? await this.api.addLines(target.orderId, key, lines)
+          : await this.api.create(key, {
+              type: target.kind === 'mesa' ? 'MESA' : 'LLEVAR',
+              ...(target.kind === 'mesa' ? { tableId: target.tableId } : {}),
+              ...(target.kind === 'llevar' && this.draft.customerName().trim()
+                ? { customerName: this.draft.customerName().trim() }
+                : {}),
+              lines,
+            });
+      this.sentId = order.id;
+      this.draft.clear();
+    } catch (e) {
+      const body = e instanceof HttpErrorResponse ? (e.error as ApiErrorBody | null) : null;
+      // Otro mesero abrió la mesa mientras tanto: lo armado pasa a ese pedido y se reintenta.
+      if (body?.code === 'MESA_OCUPADA') {
+        const details = body.details as { orderId?: string; number?: number } | undefined;
+        if (details?.orderId) {
+          this.draft.target.set({
+            kind: 'pedido',
+            orderId: details.orderId,
+            label: `#${details.number ?? ''}`,
+          });
+          this.draft.sendKey.set(null);
+          throw new Error(
+            `La mesa ya tiene el pedido #${details.number ?? ''}. Toca «Reintentar envío» para agregar estos platos a ese pedido.`,
+          );
+        }
+      }
+      throw e;
+    }
   }
 }

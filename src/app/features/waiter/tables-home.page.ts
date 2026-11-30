@@ -1,13 +1,16 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { OpenOrder } from '../../core/api/types';
+import { formatCop } from '../../core/format/money';
 import { Button } from '../../ui/button';
 import { EmptyState } from '../../ui/empty-state';
 import { SyncStatus } from './sync-status';
 import { WaiterData } from './waiter-data';
+import { ORDER_POLL_MS, OrdersApi } from './orders.service';
 
 /**
- * Mesas del mesero (celular, una mano). En la Fase 2 solo se ven (todas libres): el estado sale de
- * los pedidos abiertos desde la Fase 3.
+ * Mesas del mesero (celular, una mano). Una mesa libre abre la carta para tomar el pedido; una
+ * ocupada abre su pedido (total, platos listos para llevar, cuenta pedida).
  */
 @Component({
   selector: 'app-tables-home-page',
@@ -71,17 +74,39 @@ import { WaiterData } from './waiter-data';
             <ul class="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
               @for (t of z.tables; track t.id) {
                 <li>
-                  <a
-                    class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 text-center hover:border-primary"
-                    [routerLink]="['/mesas/carta']"
-                    [queryParams]="{ mesa: t.id }"
-                    [attr.aria-label]="t.label + ', libre, ' + t.seats + ' puestos'"
-                  >
-                    <span class="text-xl leading-tight font-bold">{{ short(t.label) }}</span>
-                    <span class="text-sm text-muted"
-                      ><span aria-hidden="true">○ </span>Libre · {{ t.seats }}</span
+                  @if (byTable().get(t.id); as o) {
+                    <a
+                      class="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-primary bg-primary-soft p-2 text-center"
+                      [routerLink]="['/mesas/pedido', o.id]"
+                      [attr.aria-label]="tableAria(t.label, o)"
                     >
-                  </a>
+                      <span class="text-xl leading-tight font-bold">{{ short(t.label) }}</span>
+                      <span class="text-sm font-semibold tabular-nums">{{
+                        money(o.totalCop)
+                      }}</span>
+                      @if (o.readyCount > 0) {
+                        <span class="text-sm font-bold"
+                          ><span aria-hidden="true">● </span>{{ o.readyCount }} listo{{
+                            o.readyCount === 1 ? '' : 's'
+                          }}</span
+                        >
+                      } @else if (o.billRequestedAt) {
+                        <span class="text-sm"><span aria-hidden="true">🧾 </span>Cuenta</span>
+                      }
+                    </a>
+                  } @else {
+                    <a
+                      class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 text-center hover:border-primary"
+                      [routerLink]="['/mesas/carta']"
+                      [queryParams]="{ mesa: t.id }"
+                      [attr.aria-label]="t.label + ', libre, ' + t.seats + ' puestos'"
+                    >
+                      <span class="text-xl leading-tight font-bold">{{ short(t.label) }}</span>
+                      <span class="text-sm text-muted"
+                        ><span aria-hidden="true">○ </span>Libre · {{ t.seats }}</span
+                      >
+                    </a>
+                  }
                 </li>
               }
             </ul>
@@ -89,16 +114,60 @@ import { WaiterData } from './waiter-data';
         }
       }
 
+      @if (takeaway().length) {
+        <section aria-labelledby="para-llevar">
+          <h2 id="para-llevar" class="mb-2 text-lg font-bold">Para llevar</h2>
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            @for (o of takeaway(); track o.id) {
+              <li>
+                <a
+                  class="flex min-h-20 flex-col justify-center gap-1 rounded-2xl border-2 border-primary bg-primary-soft p-3"
+                  [routerLink]="['/mesas/pedido', o.id]"
+                >
+                  <span class="font-bold">#{{ o.number }} {{ o.customerName ?? '' }}</span>
+                  <span class="text-sm tabular-nums"
+                    >{{ money(o.totalCop)
+                    }}{{ o.readyCount ? ' · ' + o.readyCount + ' listo' : '' }}</span
+                  >
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <div
         class="fixed inset-x-0 bottom-0 border-t border-line bg-surface p-3 sm:static sm:border-0 sm:bg-transparent sm:p-0"
       >
-        <a appButton size="lg" [block]="true" routerLink="/mesas/carta">Ver la carta</a>
+        <div class="flex gap-3">
+          <a appButton size="lg" variant="secondary" class="grow" routerLink="/mesas/carta"
+            >Ver la carta</a
+          >
+          <a
+            appButton
+            size="lg"
+            class="grow"
+            routerLink="/mesas/carta"
+            [queryParams]="{ llevar: 1 }"
+            >Para llevar</a
+          >
+        </div>
       </div>
     </div>
   `,
 })
 export class TablesHomePage {
   protected readonly waiter = inject(WaiterData);
+  private readonly orders = inject(OrdersApi);
+  protected readonly money = formatCop;
+  protected readonly open = signal<OpenOrder[]>([]);
+  /** Mesa → su pedido abierto (una mesa unida aparece en todas sus mesas). */
+  protected readonly byTable = computed(() => {
+    const m = new Map<string, OpenOrder>();
+    for (const o of this.open()) for (const t of o.tables) m.set(t.id, o);
+    return m;
+  });
+  protected readonly takeaway = computed(() => this.open().filter((o) => o.type === 'LLEVAR'));
   protected readonly zone = signal<string | null>(null);
   protected readonly zones = computed(() =>
     (this.waiter.data()?.zones ?? []).filter((z) => z.tables.length > 0),
@@ -110,6 +179,23 @@ export class TablesHomePage {
 
   constructor() {
     void this.waiter.refresh();
+    void this.loadOrders();
+    const timer = setInterval(() => void this.loadOrders(), ORDER_POLL_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** Sin red se queda con lo último que vio (el estado de conexión ya se muestra arriba). */
+  async loadOrders() {
+    try {
+      this.open.set((await this.orders.open()).orders);
+    } catch {
+      /* se reintenta en el siguiente ciclo */
+    }
+  }
+
+  protected tableAria(label: string, o: OpenOrder) {
+    const ready = o.readyCount ? `, ${o.readyCount} para llevar a la mesa` : '';
+    return `${label}, ocupada, ${formatCop(o.totalCop)}${ready}`;
   }
 
   /** "Mesa 12" → "12" (el número grande se lee de lejos); otros nombres quedan igual. */

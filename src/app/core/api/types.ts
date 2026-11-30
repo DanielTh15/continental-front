@@ -222,3 +222,87 @@ export interface WaiterBootstrap {
   zones: { id: string; name: string; tables: { id: string; label: string; seats: number }[] }[];
   frequentProductIds: string[];
 }
+
+// ---- Pedidos (Fase 3) ---------------------------------------------------------------------------
+
+export type OrderType = 'MESA' | 'LLEVAR';
+export type OrderStatus = 'OPEN' | 'CLOSED' | 'VOIDED';
+export type LineStatus = 'PENDIENTE' | 'PREPARANDO' | 'LISTO' | 'ENTREGADO' | 'ANULADO';
+
+export interface OrderLine {
+  id: string;
+  batch: number;
+  productName: string;
+  variantName: string;
+  qty: number;
+  unitPriceCop: number;
+  modifiersCop: number;
+  lineTotalCop: number;
+  notes: string | null;
+  status: LineStatus;
+  modifiers: { id: string; name: string; priceDeltaCop: number }[];
+  firedAt: string;
+  voidReason: string | null;
+}
+
+export interface Order {
+  id: string;
+  number: number;
+  type: OrderType;
+  status: OrderStatus;
+  tables: { id: string; label: string }[];
+  waiter: { id: string; name: string };
+  customerName: string | null;
+  notes: string | null;
+  totalCop: number;
+  billRequestedAt: string | null;
+  openedAt: string;
+  lines: OrderLine[];
+}
+
+export interface OpenOrder {
+  id: string;
+  number: number;
+  type: OrderType;
+  tables: { id: string; label: string }[];
+  waiter: { id: string; name: string };
+  customerName: string | null;
+  totalCop: number;
+  billRequestedAt: string | null;
+  openedAt: string;
+  lineCount: number;
+  readyCount: number;
+}
+
+/** Plato que manda el mesero: sin precios (los pone la API). */
+export interface LineInput {
+  variantId: string;
+  qty: number;
+  modifierIds: string[];
+  notes?: string | null;
+}
+
+export interface KitchenTicket {
+  orderId: string;
+  number: number;
+  type: OrderType;
+  tables: string[];
+  customerName: string | null;
+  station: { id: string; name: string } | null;
+  batch: number;
+  firedAt: string;
+  lines: {
+    id: string;
+    productName: string;
+    variantName: string;
+    qty: number;
+    notes: string | null;
+    modifiers: string[];
+    status: 'PENDIENTE' | 'PREPARANDO' | 'LISTO';
+  }[];
+}
+
+export interface KitchenBoard {
+  tickets: KitchenTicket[];
+  stations: { id: string; name: string }[];
+}

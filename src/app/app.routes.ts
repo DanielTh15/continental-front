@@ -85,6 +85,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/waiter/waiter-menu.page').then((m) => m.WaiterMenuPage),
       },
+      {
+        path: 'mesas/pedido/:id',
+        title: 'Pedido · POS Restaurante',
+        canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
+        loadComponent: () =>
+          import('./features/waiter/order-detail.page').then((m) => m.OrderDetailPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
