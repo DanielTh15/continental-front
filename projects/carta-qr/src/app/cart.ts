@@ -7,6 +7,8 @@ export interface CartItem {
   variantId: string;
   modifierIds: string[];
   qty: number;
+  /** Nota para la cocina ("sin cebolla"). Dos platos iguales con notas distintas van aparte. */
+  note: string;
 }
 
 export interface CartLine extends CartItem {
@@ -19,9 +21,14 @@ export interface CartLine extends CartItem {
 }
 
 export const MAX_QTY = 20;
+export const MAX_NOTE = 140;
 
-export function lineKey(item: Pick<CartItem, 'productId' | 'variantId' | 'modifierIds'>): string {
-  return [item.productId, item.variantId, ...[...item.modifierIds].sort()].join('|');
+export function lineKey(
+  item: Pick<CartItem, 'productId' | 'variantId' | 'modifierIds' | 'note'>,
+): string {
+  return [item.productId, item.variantId, ...[...item.modifierIds].sort(), item.note.trim()].join(
+    '|',
+  );
 }
 
 /** Índices de la carta para armar las líneas sin recorrerla cada vez. */
@@ -67,7 +74,15 @@ export function cartLines(items: readonly CartItem[], carta: PublicCarta): CartL
 export function addItem(items: readonly CartItem[], item: CartItem): CartItem[] {
   const key = lineKey(item);
   const found = items.find((i) => lineKey(i) === key);
-  if (!found) return [...items, { ...item, modifierIds: [...item.modifierIds].sort() }];
+  if (!found)
+    return [
+      ...items,
+      {
+        ...item,
+        modifierIds: [...item.modifierIds].sort(),
+        note: item.note.trim().slice(0, MAX_NOTE),
+      },
+    ];
   return items.map((i) => (i === found ? { ...i, qty: Math.min(i.qty + item.qty, MAX_QTY) } : i));
 }
 
@@ -81,6 +96,7 @@ const STORAGE_VERSION = 1;
 
 function isItem(x: unknown): x is CartItem {
   const i = x as CartItem;
+  if (typeof i === 'object' && i !== null && i.note === undefined) i.note = '';
   return (
     typeof i === 'object' &&
     i !== null &&
@@ -88,6 +104,7 @@ function isItem(x: unknown): x is CartItem {
     typeof i.variantId === 'string' &&
     Array.isArray(i.modifierIds) &&
     i.modifierIds.every((m) => typeof m === 'string') &&
+    typeof i.note === 'string' &&
     Number.isInteger(i.qty) &&
     i.qty > 0
   );
@@ -135,11 +152,12 @@ export class CartStore {
     effect(() => {
       const code = loadedFor();
       if (!code) return;
-      const items = this.lines().map(({ productId, variantId, modifierIds, qty }) => ({
+      const items = this.lines().map(({ productId, variantId, modifierIds, qty, note }) => ({
         productId,
         variantId,
         modifierIds,
         qty,
+        note,
       }));
       try {
         this.storage?.setItem(
@@ -163,4 +181,23 @@ export class CartStore {
   clear() {
     this.items.set([]);
   }
+}
+
+/**
+ * El "+" de una tarjeta agrega directo solo si no hay nada que elegir: un único tamaño y ningún
+ * adicional obligatorio. Si no, devuelve null y la carta abre el detalle.
+ */
+export function quickItem(
+  product: CartaProduct,
+  groups: ReadonlyMap<string, { minSelect: number }>,
+): CartItem | null {
+  if (product.isSoldOut || product.variants.length !== 1) return null;
+  if (product.modifierGroupIds.some((id) => (groups.get(id)?.minSelect ?? 0) > 0)) return null;
+  return {
+    productId: product.id,
+    variantId: product.variants[0]!.id,
+    modifierIds: [],
+    qty: 1,
+    note: '',
+  };
 }

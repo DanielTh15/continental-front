@@ -1,86 +1,133 @@
 /**
- * Temas de la carta pública (la que ve el cliente). Son aparte de los del personal
- * (src/app/core/theme/presets.ts): la carta vende, el POS trabaja.
+ * Tema de la carta pública ("Carta clara"), aparte de los temas del personal
+ * (src/app/core/theme/presets.ts).
  *
- * La API dice qué tema usa cada restaurante (`theme.preset`, ver pos-api governance.ts).
- * projects/carta-qr/src/tokens.css lleva los mismos valores como variables CSS (así la carta no
- * espera a JavaScript para tener color); una prueba verifica que ambos coincidan y que todos los
- * pares cumplan contraste WCAG AA.
+ * El diseño es uno solo y la carta usa SOLO estos tokens: una variante es únicamente otro juego de
+ * valores. El administrador elegirá un FONDO y un COLOR (botones y precios); `cartaPalette()` los
+ * combina. projects/carta-qr/src/tokens.css lleva la combinación por defecto (Clara + Rojo tomate)
+ * para pintar sin esperar a JavaScript; una prueba verifica que coincidan y que las 16
+ * combinaciones cumplan contraste WCAG AA.
  */
 
 export const CARTA_TOKEN_KEYS = [
-  'primary',
-  'onPrimary',
-  'tag',
-  'onTag',
-  'accent',
-  'onAccent',
   'background',
   'surface',
-  'surfaceMuted',
+  'line',
+  /** Borde de chips y buscador (el texto los identifica; no es el contorno de una casilla). */
+  'control',
+  'placeholder',
   'text',
   'textMuted',
-  'line',
-  /** Velo oscuro detrás de las hojas (detalle y pedido). */
+  'noticeText',
+  'primary',
+  'onPrimary',
+  /** Botones "+" y barra "Ver pedido": oscuros en fondos claros, claros en el fondo oscuro. */
+  'ink',
+  'onInk',
+  /** Velo detrás de los paneles en pantalla grande. */
   'scrim',
 ] as const;
 export type CartaTokenKey = (typeof CARTA_TOKEN_KEYS)[number];
 export type CartaPalette = Record<CartaTokenKey, string>;
 
-export const CARTA_PRESET_IDS = ['aji'] as const;
-export type CartaPresetId = (typeof CARTA_PRESET_IDS)[number];
+type Fondo = Omit<CartaPalette, 'primary' | 'onPrimary'> & { dark: boolean };
 
-export interface CartaPreset {
-  id: CartaPresetId;
-  name: string;
-  light: CartaPalette;
-  dark: CartaPalette;
+export const CARTA_FONDOS = {
+  clara: {
+    dark: false,
+    background: '#ffffff',
+    surface: '#f6f3f1',
+    line: '#ece6e2',
+    control: '#e2dad5',
+    placeholder: '#efe9e5',
+    text: '#1c1917',
+    textMuted: '#6b625c',
+    noticeText: '#3a322e',
+    ink: '#1c1917',
+    onInk: '#ffffff',
+    scrim: '#1c1917',
+  },
+  gris: {
+    dark: false,
+    background: '#f4f4f5',
+    surface: '#ffffff',
+    line: '#e4e4e7',
+    control: '#d4d4d8',
+    placeholder: '#e9e9ec',
+    text: '#18181b',
+    textMuted: '#5f5f66',
+    noticeText: '#3f3f46',
+    ink: '#18181b',
+    onInk: '#ffffff',
+    scrim: '#18181b',
+  },
+  vainilla: {
+    dark: false,
+    background: '#fffcf2',
+    surface: '#fbf4df',
+    line: '#f0e6c8',
+    control: '#e6d9b4',
+    placeholder: '#f3ead2',
+    text: '#1f1a12',
+    textMuted: '#6a5f4b',
+    noticeText: '#3d3424',
+    ink: '#1f1a12',
+    onInk: '#ffffff',
+    scrim: '#1f1a12',
+  },
+  oscura: {
+    dark: true,
+    background: '#141211',
+    surface: '#1f1c1a',
+    line: '#2e2a27',
+    control: '#3a3532',
+    placeholder: '#2a2623',
+    text: '#f5f1ee',
+    textMuted: '#ada39c',
+    noticeText: '#ddd5cf',
+    ink: '#f5f1ee',
+    onInk: '#141211',
+    scrim: '#000000',
+  },
+} as const satisfies Record<string, Fondo>;
+export type CartaFondo = keyof typeof CARTA_FONDOS;
+export const CARTA_FONDO_IDS = Object.keys(CARTA_FONDOS) as CartaFondo[];
+
+/** Color de botones y precios: versión para fondos claros (texto blanco) y para el oscuro. */
+export const CARTA_COLORES = {
+  tomate: { light: '#c4341a', dark: '#ff7a5c' },
+  naranja: { light: '#c2410c', dark: '#fb923c' },
+  verde: { light: '#15803d', dark: '#4ade80' },
+  azul: { light: '#1d4ed8', dark: '#7aa2ff' },
+} as const;
+export type CartaColor = keyof typeof CARTA_COLORES;
+export const CARTA_COLOR_IDS = Object.keys(CARTA_COLORES) as CartaColor[];
+
+export const CARTA_DEFAULT = { fondo: 'clara', color: 'tomate' } as const;
+
+export function cartaPalette(
+  fondo: CartaFondo = CARTA_DEFAULT.fondo,
+  color: CartaColor = CARTA_DEFAULT.color,
+): CartaPalette {
+  const { dark, ...base } = CARTA_FONDOS[fondo];
+  const c = CARTA_COLORES[color];
+  return {
+    ...base,
+    primary: dark ? c.dark : c.light,
+    onPrimary: dark ? '#141211' : '#ffffff',
+  };
 }
 
-export const CARTA_PRESETS: Record<CartaPresetId, CartaPreset> = {
-  aji: {
-    id: 'aji',
-    name: 'Ají',
-    // Rojo ají y mostaza, sobre blanco cálido: lo que se ve en un puesto de comida rápida.
-    light: {
-      primary: '#cc3a1e',
-      onPrimary: '#ffffff',
-      tag: '#f2b705',
-      onTag: '#3b1410',
-      accent: '#ff8a70',
-      onAccent: '#3b1410',
-      background: '#fff8f5',
-      surface: '#ffffff',
-      surfaceMuted: '#fce6df',
-      text: '#3b1410',
-      textMuted: '#7a4a42',
-      line: '#efd3ca',
-      scrim: '#3b1410',
-    },
-    dark: {
-      primary: '#ff8a70',
-      onPrimary: '#2a0f0c',
-      tag: '#ffc93c',
-      onTag: '#2a0f0c',
-      accent: '#ff8a70',
-      onAccent: '#2a0f0c',
-      background: '#1e0d0b',
-      surface: '#2b1512',
-      surfaceMuted: '#3a1d19',
-      text: '#f8e6e1',
-      textMuted: '#c9a49c',
-      line: '#4a2621',
-      scrim: '#000000',
-    },
-  },
-};
+export function isDarkFondo(fondo: CartaFondo): boolean {
+  return CARTA_FONDOS[fondo].dark;
+}
 
 /** primary → --carta-primary, onPrimary → --carta-on-primary. */
 export function cartaCssVar(key: CartaTokenKey): string {
   return `--carta-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 }
 
-/** Pares que la carta usa (4,5 texto; 3 elementos gráficos). */
+/** Pares que la carta usa (4,5 texto; 3 bordes y gráficos que identifican un control). */
 export const CARTA_CONTRAST_PAIRS: {
   label: string;
   fg: CartaTokenKey;
@@ -89,14 +136,14 @@ export const CARTA_CONTRAST_PAIRS: {
 }[] = [
   { label: 'Texto sobre el fondo', fg: 'text', bg: 'background', min: 4.5 },
   { label: 'Texto sobre las tarjetas', fg: 'text', bg: 'surface', min: 4.5 },
-  { label: 'Texto sobre zonas suaves', fg: 'text', bg: 'surfaceMuted', min: 4.5 },
-  { label: 'Texto secundario sobre las tarjetas', fg: 'textMuted', bg: 'surface', min: 4.5 },
   { label: 'Texto secundario sobre el fondo', fg: 'textMuted', bg: 'background', min: 4.5 },
-  { label: 'Texto secundario sobre zonas suaves', fg: 'textMuted', bg: 'surfaceMuted', min: 4.5 },
+  { label: 'Texto secundario sobre las tarjetas', fg: 'textMuted', bg: 'surface', min: 4.5 },
+  { label: 'Texto del aviso', fg: 'noticeText', bg: 'surface', min: 4.5 },
+  { label: 'Precio sobre el fondo', fg: 'primary', bg: 'background', min: 4.5 },
+  { label: 'Precio sobre las tarjetas', fg: 'primary', bg: 'surface', min: 4.5 },
   { label: 'Texto de los botones principales', fg: 'onPrimary', bg: 'primary', min: 4.5 },
-  { label: 'Rojo como texto sobre las tarjetas', fg: 'primary', bg: 'surface', min: 4.5 },
-  { label: 'Rojo como texto sobre el fondo', fg: 'primary', bg: 'background', min: 4.5 },
-  { label: 'Precio sobre la etiqueta mostaza', fg: 'onTag', bg: 'tag', min: 4.5 },
-  { label: 'Texto sobre el coral', fg: 'onAccent', bg: 'accent', min: 4.5 },
-  { label: 'Bordes de los controles sobre las tarjetas', fg: 'textMuted', bg: 'surface', min: 3 },
+  { label: 'Botón "+" y barra del pedido', fg: 'onInk', bg: 'ink', min: 4.5 },
+  { label: 'Botón "+" sobre las tarjetas', fg: 'ink', bg: 'surface', min: 3 },
+  { label: 'Contorno de las casillas', fg: 'textMuted', bg: 'surface', min: 3 },
+  { label: 'Ícono de cámara del placeholder', fg: 'textMuted', bg: 'placeholder', min: 3 },
 ];

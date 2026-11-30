@@ -1,6 +1,5 @@
-import { codeFromPath, coverPhoto, fetchCarta, priceFrom } from './carta-source';
-import { categoryIcon } from './photo';
-import { fakeCarta, photo, product } from './testing';
+import { codeFromPath, featuredProduct, fetchCarta, matches, priceFrom } from './carta-source';
+import { fakeCarta, product } from './testing';
 
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -40,30 +39,33 @@ describe('de dónde sale la carta', () => {
     expect(down.ok === false && down.kind).toBe('network');
   });
 
-  it('la portada usa la foto del restaurante, si no la de un plato con descripción', () => {
+  it('el destacado prefiere un plato con foto y descripción, y nunca uno agotado', () => {
     const carta = fakeCarta();
     // Suizo tiene foto sin descripción, Especial tiene ambas; Gemelo está agotado.
-    expect(coverPhoto(carta)?.product?.id).toBe('p-especial');
-    carta.restaurant.cover = photo('portada');
-    expect(coverPhoto(carta)).toEqual({ photo: photo('portada'), product: null });
+    expect(featuredProduct(carta)?.id).toBe('p-especial');
+    carta.categories[1]!.products = [];
+    expect(featuredProduct(carta)?.id).toBe('p-suizo');
     const plain = fakeCarta();
     plain.categories = [{ ...plain.categories[0]!, products: [product({ id: 'x', name: 'X' })] }];
-    expect(coverPhoto(plain)).toBeNull();
+    expect(featuredProduct(plain)?.id).toBe('x');
+    plain.categories = [];
+    expect(featuredProduct(plain)).toBeNull();
+  });
+
+  it('el buscador encuentra por nombre, descripción o categoría, sin tildes ni mayúsculas', () => {
+    const p = product({
+      id: 'a',
+      name: 'LOMITO ENCEBOLLADO',
+      description: 'Con papas a la francesa',
+    });
+    for (const q of ['lomito', 'ENCEBOLLADO', 'papas', 'carnes', 'francésa', '  '])
+      expect(matches(p, 'CARNES', q), q).toBe(true);
+    expect(matches(p, 'CARNES', 'pollo')).toBe(false);
   });
 
   it('el precio de la tarjeta es el más bajo y avisa si varía', () => {
     const [, burgers] = fakeCarta().categories;
     expect(priceFrom(burgers!.products[0]!)).toEqual({ cop: 10000, varies: true });
     expect(priceFrom(product({ id: 'a', name: 'A' }))).toEqual({ cop: 3700, varies: false });
-  });
-
-  it('cada categoría tiene su dibujo de respaldo', () => {
-    expect(categoryIcon('PERROS')).toBe('perro');
-    expect(categoryIcon('HAMBURGUESAS')).toBe('hamburguesa');
-    expect(categoryIcon('JUGOS NATURALES')).toBe('jugo');
-    expect(categoryIcon('PATACONES')).toBe('patacon');
-    expect(categoryIcon('Patacón')).toBe('patacon');
-    expect(categoryIcon('SALCHIPAPAS')).toBe('papas');
-    expect(categoryIcon('POSTRES')).toBe('plato');
   });
 });

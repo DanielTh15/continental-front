@@ -1,41 +1,22 @@
 /*
- * Colores de la carta pública: tema "Ají" (src/shared/theme/carta-presets.ts).
+ * Colores de la carta pública: "Carta clara" con Rojo tomate (src/shared/theme/carta-presets.ts).
  * Junto con ese archivo, el ÚNICO lugar con colores literales de la carta; una prueba verifica que
- * los dos coincidan. El cliente ve el modo claro u oscuro según su teléfono.
+ * coincidan. Las otras variantes (fondo y color) reemplazan estas variables al cargar.
  */
 
 :root {
   color-scheme: light;
-  --carta-primary: #cc3a1e;
+  --carta-background: #ffffff;
+  --carta-surface: #f6f3f1;
+  --carta-line: #ece6e2;
+  --carta-control: #e2dad5;
+  --carta-placeholder: #efe9e5;
+  --carta-text: #1c1917;
+  --carta-text-muted: #6b625c;
+  --carta-notice-text: #3a322e;
+  --carta-primary: #c4341a;
   --carta-on-primary: #ffffff;
-  --carta-tag: #f2b705;
-  --carta-on-tag: #3b1410;
-  --carta-accent: #ff8a70;
-  --carta-on-accent: #3b1410;
-  --carta-background: #fff8f5;
-  --carta-surface: #ffffff;
-  --carta-surface-muted: #fce6df;
-  --carta-text: #3b1410;
-  --carta-text-muted: #7a4a42;
-  --carta-line: #efd3ca;
-  --carta-scrim: #3b1410;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --carta-primary: #ff8a70;
-    --carta-on-primary: #2a0f0c;
-    --carta-tag: #ffc93c;
-    --carta-on-tag: #2a0f0c;
-    --carta-accent: #ff8a70;
-    --carta-on-accent: #2a0f0c;
-    --carta-background: #1e0d0b;
-    --carta-surface: #2b1512;
-    --carta-surface-muted: #3a1d19;
-    --carta-text: #f8e6e1;
-    --carta-text-muted: #c9a49c;
-    --carta-line: #4a2621;
-    --carta-scrim: #000000;
-  }
+  --carta-ink: #1c1917;
+  --carta-on-ink: #ffffff;
+  --carta-scrim: #1c1917;
 }

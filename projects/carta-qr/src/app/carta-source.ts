@@ -1,4 +1,4 @@
-import type { CartaProduct, ImageUrls, PublicCarta } from './types';
+import type { CartaProduct, PublicCarta } from './types';
 
 /** "/c/demo" → "demo". La carta vive en /c/<código del restaurante> (el QR de la mesa llevará ahí). */
 export function codeFromPath(pathname: string): string | null {
@@ -45,18 +45,33 @@ export async function fetchCarta(
 }
 
 /**
- * La foto grande de la portada: la que el restaurante eligió y, si no hay, la de un plato con foto
- * (primero los que tienen descripción, que suelen ser los de la casa). null si no hay ninguna.
+ * El plato destacado ("El favorito de la casa"): uno con foto y descripción, si no uno con foto,
+ * si no uno con descripción; nunca uno agotado. La API aún no tiene un campo para elegirlo.
  */
-export function coverPhoto(
-  carta: PublicCarta,
-): { photo: ImageUrls; product: CartaProduct | null } | null {
-  if (carta.restaurant.cover) return { photo: carta.restaurant.cover, product: null };
-  const withPhoto = carta.categories
-    .flatMap((c) => c.products)
-    .filter((p): p is CartaProduct & { photo: ImageUrls } => !!p.photo && !p.isSoldOut);
-  const best = withPhoto.find((p) => p.description) ?? withPhoto[0];
-  return best ? { photo: best.photo, product: best } : null;
+export function featuredProduct(carta: PublicCarta): CartaProduct | null {
+  const all = carta.categories.flatMap((c) => c.products).filter((p) => !p.isSoldOut);
+  return (
+    all.find((p) => p.photo && p.description) ??
+    all.find((p) => p.photo) ??
+    all.find((p) => p.description) ??
+    all[0] ??
+    null
+  );
+}
+
+export function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}
+
+/** El buscador: por nombre, descripción o categoría, sin importar tildes ni mayúsculas. */
+export function matches(product: CartaProduct, category: string, query: string): boolean {
+  const q = normalize(query);
+  if (!q) return true;
+  return [product.name, product.description ?? '', category].some((t) => normalize(t).includes(q));
 }
 
 /** Precio que se muestra en la tarjeta: el de la variante más barata, y si varía, "desde". */

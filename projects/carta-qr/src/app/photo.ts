@@ -1,37 +1,13 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import type { ImageUrls } from './types';
 
-/** Ícono de respaldo según la categoría (dibujos en public/iconos.svg). */
-const ICONS: [RegExp, string][] = [
-  [/perro/, 'perro'],
-  [/hambur/, 'hamburguesa'],
-  [/jugo|limonada|batido/, 'jugo'],
-  [/bebida|gaseosa|refresco/, 'bebida'],
-  [/maicito|maiz|mazorca/, 'maiz'],
-  [/salchipapa|papa/, 'papas'],
-  [/patacon/, 'patacon'],
-  [/chuzo|pincho/, 'chuzo'],
-  [/picada/, 'picada'],
-  [/carne|lomito|pechuga|parrilla/, 'carne'],
-  [/suizo|salchicha|chorizo/, 'salchicha'],
-];
-
-export function categoryIcon(categoryName: string): string {
-  const name = categoryName
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-  return ICONS.find(([re]) => re.test(name))?.[1] ?? 'plato';
-}
-
 /**
- * Foto de un producto (o de la portada), liviana y diferida: el navegador elige la versión
- * pequeña (480 px) o grande (1200 px) según el espacio. Sin foto, un respaldo con el color de su
- * categoría y un dibujo de lo que es.
+ * Foto de un plato, liviana y diferida: el navegador elige la versión pequeña (480 px) o grande
+ * (1200 px) según el espacio. Sin foto, un recuadro con un ícono de cámara (sin texto).
  */
 @Component({
   selector: 'carta-photo',
-  host: { class: 'block overflow-hidden' },
+  host: { class: 'block overflow-hidden bg-placeholder' },
   template: `
     @if (photo(); as p) {
       <img
@@ -47,12 +23,21 @@ export function categoryIcon(categoryName: string): string {
         class="size-full object-cover"
       />
     } @else {
-      <span
-        class="grid size-full place-items-center bg-[color-mix(in_oklab,var(--cat)_16%,var(--color-surface))] text-[color-mix(in_oklab,var(--cat)_75%,var(--color-text))]"
-        [style.--cat]="color()"
-      >
-        <svg aria-hidden="true" class="w-[38%] max-w-28" viewBox="0 0 24 24">
-          <use [attr.href]="'iconos.svg#' + icon()" />
+      <span class="grid size-full place-items-center text-muted">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          class="size-7"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.4-2h6.2L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
+          />
+          <circle cx="12" cy="12.8" r="3.3" />
         </svg>
       </span>
     }
@@ -60,12 +45,7 @@ export function categoryIcon(categoryName: string): string {
 })
 export class Photo {
   readonly photo = input<ImageUrls | null>(null);
-  /** Color de la categoría (dato del restaurante) para el respaldo. */
-  readonly color = input('');
-  readonly category = input('');
-  /** La foto de la portada se pide primero; las demás, al acercarse a la pantalla. */
+  /** El plato destacado se pide primero; los demás, al acercarse a la pantalla. */
   readonly priority = input(false);
-  readonly sizes = input('(min-width: 75rem) 22rem, (min-width: 48rem) 45vw, 50vw');
-
-  protected readonly icon = computed(() => categoryIcon(this.category()));
+  readonly sizes = input('(min-width: 75rem) 16rem, (min-width: 48rem) 33vw, 50vw');
 }

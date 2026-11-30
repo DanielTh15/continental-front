@@ -56,116 +56,159 @@ async function render(response: () => Promise<Response>) {
 }
 
 const ok = () => Promise.resolve(new Response(JSON.stringify(fakeCarta()), { status: 200 }));
+const sections = (el: HTMLElement) =>
+  [...el.querySelectorAll('section[data-category] h2')].map(text);
 
 describe('carta pública', () => {
   beforeEach(() => history.replaceState(null, '', '/c/demo'));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('muestra la portada, las categorías y los platos con su precio', async () => {
+  it('muestra el encabezado, el destacado, las categorías y los platos', async () => {
     const { el, fetchMock } = await render(ok);
     expect(fetchMock).toHaveBeenCalledWith('/api/public/carta/demo', expect.anything());
-    expect(text(el.querySelector('h1'))).toBe('FAST FOOD DEMO');
-    expect([...el.querySelectorAll('section h2')].map(text)).toEqual(['Perros', 'Hamburguesas']);
+    expect(text(el.querySelector('header h1'))).toBe('FAST FOOD DEMO');
+    expect(text(el.querySelector('header'))).toContain('Mira la carta y arma tu pedido');
+    expect(el.querySelector('header input[type="search"]')).not.toBeNull();
+    // Destacado: el plato con foto y descripción.
+    const featured = text(el.querySelector('carta-featured'));
+    expect(featured).toContain('EL FAVORITO DE LA CASA');
+    expect(featured).toContain('Especial Fast Food');
+    expect(featured).toContain('$10.000');
+    expect(sections(el)).toEqual(['Perros', 'Hamburguesas']);
+    expect(text(el.querySelector('section[data-category] p'))).toBe('3 platos');
+    // Los chips llevan la ruta de la carta: con <base href="/">, '#cat-x' saldría de ella.
+    for (const link of el.querySelectorAll('nav a'))
+      expect(link.getAttribute('href')).toMatch(/^\/c\/demo#cat-/);
     const cards = [...el.querySelectorAll('carta-product-card')].map(text);
-    expect(cards[0]).toBe('SencilloEl clásico de la calle.$3.700');
-    expect(cards[2]).toContain('Agotado');
-    expect(cards[3]).toBe('Especial Fast FoodDoble carne y tocineta.desde $10.000');
-    // La portada usa la foto del plato con descripción y deja abrirlo.
-    expect(text(el.querySelector('header'))).toContain('En la foto: Especial Fast Food $10.000');
-    // Sin foto: respaldo con el dibujo de la categoría.
-    expect(el.querySelector('carta-product-card use')?.getAttribute('href')).toBe(
-      'iconos.svg#perro',
-    );
-    // Las fotos de los platos se cargan cuando se acercan a la pantalla.
-    const img = el.querySelector<HTMLImageElement>('carta-product-card img')!;
+    expect(cards[0]).toBe('Sencillo El clásico de la calle.$3.700');
+    expect(cards[2]).toBe('Gemelo Agotado');
+    // Sin foto: recuadro con la cámara, sin texto. Con foto: carga diferida.
+    expect(el.querySelector('carta-product-card carta-photo svg')).not.toBeNull();
+    const img = el.querySelectorAll<HTMLImageElement>('carta-product-card img')[0]!;
     expect(img.getAttribute('loading')).toBe('lazy');
     expect(img.getAttribute('srcset')).toContain('suizo-l.webp 1200w');
     expect(await a11yViolations(el)).toEqual([]);
   });
 
-  it('el detalle exige lo obligatorio, suma adicionales y arma el pedido', async () => {
+  it('el buscador filtra platos y categorías, y avisa si no hay nada', async () => {
     const { fixture, el } = await render(ok);
-    const card = [...el.querySelectorAll<HTMLButtonElement>('carta-product-card button')].find(
-      (b) => text(b).startsWith('Especial'),
-    )!;
-    card.click();
+    const search = el.querySelector<HTMLInputElement>('input[type="search"]')!;
+    search.value = 'tocineta';
+    search.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(sections(el)).toEqual(['Hamburguesas']);
+    expect(el.querySelector('carta-featured')).toBeNull();
+    expect(text(el.querySelector('main [aria-live]'))).toBe('1 plato encontrado');
+    search.value = 'pizza';
+    search.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(text(el.querySelector('main'))).toContain('No encontramos “pizza” en la carta.');
+  });
+
+  it('el + agrega directo lo que no tiene opciones y abre el detalle de lo que sí', async () => {
+    const { fixture, el } = await render(ok);
+    buttonWith(el, 'Agregar Sencillo').click();
+    await settle(fixture);
+    expect(text(el.querySelector(':scope > p.sr-only[aria-live]'))).toBe(
+      'Agregado: 1 Sencillo. Tu pedido va en $3.700.',
+    );
+    expect(text(buttonWith(el, '1'))).toBe('1Ver pedido de 1 producto$3.700');
+
+    buttonWith(el, 'Agregar Especial Fast Food').click();
+    await settle(fixture);
+    expect(el.querySelector<HTMLDialogElement>('carta-product-detail dialog')!.open).toBe(true);
+  });
+
+  it('el detalle exige lo obligatorio, suma adicionales, guarda la nota y arma el pedido', async () => {
+    const { fixture, el } = await render(ok);
+    [...el.querySelectorAll<HTMLButtonElement>('carta-product-card h3 button')]
+      .find((b) => text(b) === 'Especial Fast Food')!
+      .click();
     await settle(fixture);
     const dialog = el.querySelector<HTMLDialogElement>('carta-product-detail dialog')!;
     expect(dialog.open).toBe(true);
     expect(text(dialog.querySelector('h2'))).toBe('Especial Fast Food');
-    expect(text(dialog)).toContain('Elige 1');
+    expect(text(dialog)).toContain('AdicionalesOpcional');
 
-    // Sin salsa no se puede agregar: dice qué falta.
     buttonWith(dialog, 'Agregar').click();
     await settle(fixture);
     expect(text(dialog.querySelector('[role="alert"]'))).toBe('Te falta elegir: Salsa.');
-    expect(dialog.open).toBe(true);
 
-    const pick = (label: string) => {
-      const l = [...dialog.querySelectorAll('label')].find((x) => text(x).startsWith(label))!;
-      l.querySelector('input')!.click();
-    };
+    const pick = (label: string) =>
+      [...dialog.querySelectorAll('label')]
+        .find((x) => text(x).startsWith(label))!
+        .querySelector('input')!
+        .click();
     pick('Doble');
     pick('BBQ');
     pick('Queso');
     pick('Tocineta');
     await settle(fixture);
-    // Hasta 2 adicionales: el tercero queda deshabilitado.
     const huevo = [...dialog.querySelectorAll('label')].find((x) => text(x).startsWith('Huevo'))!;
-    expect(huevo.querySelector('input')!.disabled).toBe(true);
+    expect(huevo.querySelector('input')!.disabled).toBe(true); // hasta 2 adicionales
+    const note = dialog.querySelector<HTMLTextAreaElement>('textarea')!;
+    note.value = 'Sin cebolla';
+    note.dispatchEvent(new Event('input'));
     buttonWith(dialog, 'Uno más').click();
     await settle(fixture);
-    expect(text(buttonWith(dialog, 'Agregar'))).toBe('Agregar $35.000'); // (14.000 + 1.500 + 2.000) × 2
+    // (14.000 + 1.500 + 2.000) × 2
+    expect(text(buttonWith(dialog, 'Agregar'))).toBe('Agregar · $35.000');
     expect(await a11yViolations(dialog)).toEqual([]);
 
     buttonWith(dialog, 'Agregar').click();
     await settle(fixture);
     expect(dialog.open).toBe(false);
-    expect(text(el.querySelector('[aria-live="polite"].sr-only'))).toBe(
-      'Agregado: 2 Especial Fast Food. Tu pedido va en $35.000.',
-    );
-    expect(text(buttonWith(el, '2'))).toContain('Ver pedido de 2 platos');
-
-    // El pedido queda guardado en este teléfono.
-    const saved = JSON.parse(localStorage.getItem('carta:demo:pedido')!);
-    expect(saved.items).toEqual([
+    expect(JSON.parse(localStorage.getItem('carta:demo:pedido')!).items).toEqual([
       {
         productId: 'p-especial',
         variantId: 'v-doble',
         modifierIds: ['m-bbq', 'm-queso', 'm-tocineta'],
         qty: 2,
+        note: 'Sin cebolla',
       },
     ]);
 
-    // Hoja del pedido: detalle de la línea, total y el aviso de que pronto se pedirá desde la mesa.
+    // Tu pedido (teléfono): detalle, nota, total, aviso y "Mostrar al mesero".
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     buttonWith(el, '2').click();
     await settle(fixture);
-    const sheet = el.querySelector<HTMLDialogElement>('dialog[aria-labelledby="hoja-titulo"]')!;
-    expect(sheet.open).toBe(true);
-    expect(text(sheet)).toContain('Especial Fast FoodDoble. BBQ, Queso, Tocineta$35.000');
-    buttonWith(sheet, 'Hacer el pedido').click();
-    await settle(fixture);
-    expect(text(sheet)).toContain(
+    const screen = el.querySelector<HTMLDialogElement>('dialog[aria-labelledby="hoja-titulo"]')!;
+    expect(screen.open).toBe(true);
+    const sheet = text(screen);
+    expect(sheet).toContain('Tu pedido2 productos');
+    expect(sheet).toContain('Doble. BBQ, Queso, Tocineta');
+    expect(sheet).toContain('Nota: Sin cebolla');
+    expect(sheet).toContain('Total$35.000');
+    expect(sheet).toContain(
       'Pronto podrás pedir desde tu mesa. Por ahora, muéstrale esta pantalla al mesero.',
     );
-    expect(await a11yViolations(sheet)).toEqual([]);
+    expect(await a11yViolations(screen)).toEqual([]);
 
-    buttonWith(sheet, 'Uno menos').click();
+    buttonWith(screen, 'Mostrar al mesero').click();
     await settle(fixture);
-    expect(text(sheet)).toContain('$17.500');
+    const waiter = el.querySelector<HTMLDialogElement>('carta-waiter-view dialog')!;
+    expect(waiter.open).toBe(true);
+    expect(text(waiter)).toContain(
+      '2 × Especial Fast Food Doble. BBQ, Queso, TocinetaNota: Sin cebolla',
+    );
+    expect(await a11yViolations(waiter)).toEqual([]);
+
+    buttonWith(screen, 'Uno menos').click();
+    await settle(fixture);
+    expect(text(screen)).toContain('1 producto');
+    expect(text(screen)).toContain('$17.500');
   });
 
   it('un plato agotado se puede ver pero no agregar', async () => {
     const { fixture, el } = await render(ok);
-    [...el.querySelectorAll<HTMLButtonElement>('carta-product-card button')]
-      .find((b) => text(b).includes('Gemelo'))!
+    expect(() => buttonWith(el, 'Agregar Gemelo')).toThrow();
+    [...el.querySelectorAll<HTMLButtonElement>('carta-product-card h3 button')]
+      .find((b) => text(b) === 'Gemelo')!
       .click();
     await settle(fixture);
     const dialog = el.querySelector<HTMLDialogElement>('carta-product-detail dialog')!;
     expect(text(dialog)).toContain('Agotado por hoy');
-    expect([...dialog.querySelectorAll('button')].some((b) => text(b).startsWith('Agregar'))).toBe(
-      false,
-    );
+    expect(dialog.querySelector('textarea')).toBeNull();
   });
 
   it('recupera el pedido guardado al volver a abrir la carta', async () => {
@@ -177,7 +220,7 @@ describe('carta pública', () => {
         v: 1,
         items: [
           { productId: 'p-sencillo', variantId: 'p-sencillo-v', modifierIds: [], qty: 3 },
-          { productId: 'p-borrado', variantId: 'x', modifierIds: [], qty: 1 },
+          { productId: 'p-borrado', variantId: 'x', modifierIds: [], qty: 1, note: '' },
         ],
       }),
     );
@@ -193,9 +236,7 @@ describe('carta pública', () => {
       Promise.resolve(
         new Response(
           JSON.stringify({ message: 'No encontramos esta carta. Revisa la dirección.' }),
-          {
-            status: 404,
-          },
+          { status: 404 },
         ),
       ),
     );

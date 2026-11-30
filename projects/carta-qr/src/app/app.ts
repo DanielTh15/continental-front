@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   type ElementRef,
   effect,
@@ -9,47 +10,51 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CartStore } from './cart';
+import { CartStore, quickItem } from './cart';
 import { CartView } from './cart-view';
-import { codeFromPath, fetchCarta } from './carta-source';
-import { Cover } from './cover';
+import { codeFromPath, featuredProduct, fetchCarta, matches } from './carta-source';
+import { Featured } from './featured';
 import { formatCop } from './money';
-import { flyToCart } from './motion';
 import { type Added, ProductDetail } from './product-detail';
 import { ProductCard } from './product-card';
-import { sentenceCase } from './text';
-import type { CartaCategory, CartaProduct, PublicCarta } from './types';
+import { initials, sentenceCase } from './text';
+import type { CartaProduct, PublicCarta } from './types';
+import { WaiterView } from './waiter-view';
 
 type State =
   { kind: 'loading' } | { kind: 'ready' } | { kind: 'error'; message: string; retry: boolean };
 
+const reducedMotion = () =>
+  globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+
 /**
- * La carta pública del restaurante (/c/<código>): portada, categorías, platos, detalle y pedido.
- * Sin router, sin HttpClient y sin formularios de Angular: la carta debe cargar rápido en el
- * teléfono del cliente con cualquier señal.
+ * La carta pública del restaurante (/c/<código>): encabezado, buscador, plato destacado,
+ * categorías, platos, detalle y pedido. Sin router, sin HttpClient y sin formularios de Angular:
+ * debe cargar rápido en el teléfono del cliente con cualquier señal.
  */
 @Component({
   selector: 'carta-root',
-  imports: [Cover, ProductCard, ProductDetail, CartView],
+  imports: [Featured, ProductCard, ProductDetail, CartView, WaiterView],
   template: `
     @switch (state().kind) {
       @case ('loading') {
-        <div class="mx-auto max-w-[90rem] xl:px-8 xl:pt-6" aria-busy="true">
-          <div
-            class="h-[min(58svh,32rem)] rounded-b-[2.5rem] bg-surface-muted xl:rounded-[2.5rem]"
-          ></div>
-          <p class="px-5 py-8 text-lg text-muted">Cargando la carta…</p>
+        <div class="mx-auto max-w-[90rem] px-4 pt-4 xl:px-8" aria-busy="true">
+          <div class="flex items-center gap-3">
+            <div class="size-11 rounded-full bg-placeholder"></div>
+            <p class="text-[15px] text-muted">Cargando la carta…</p>
+          </div>
+          <div class="mt-4 h-11 rounded-full bg-surface"></div>
+          <div class="mt-4 h-[210px] rounded-[24px] bg-placeholder xl:h-[360px]"></div>
         </div>
       }
       @case ('error') {
-        <main class="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-6">
-          <span class="price-tag self-start text-2xl" aria-hidden="true">¡Uy!</span>
-          <h1 class="display text-4xl">{{ errorTitle() }}</h1>
-          <p class="text-lg leading-relaxed text-muted">{{ errorMessage() }}</p>
+        <main class="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6">
+          <h1 class="title text-[28px] leading-tight">{{ errorTitle() }}</h1>
+          <p class="text-[15px] leading-relaxed text-muted">{{ errorMessage() }}</p>
           @if (canRetry()) {
             <button
               type="button"
-              class="min-h-14 self-start rounded-full bg-primary px-7 text-lg font-bold text-on-primary"
+              class="min-h-12 self-start rounded-full bg-primary px-6 text-[15px] font-bold text-on-primary"
               (click)="load()"
             >
               Intentar de nuevo
@@ -59,46 +64,76 @@ type State =
       }
       @case ('ready') {
         @if (carta(); as c) {
-          <div
-            class="mx-auto max-w-[90rem] pb-28 xl:grid xl:grid-cols-[12.5rem_minmax(0,1fr)_23rem] xl:gap-8 xl:px-8 xl:pb-12"
-          >
-            <!-- Pantalla grande: categorías en una columna fija a la izquierda. -->
-            <nav aria-label="Categorías" class="hidden xl:block">
-              <ul class="sticky top-6 flex flex-col gap-1 pt-6">
-                @for (cat of c.categories; track cat.id) {
-                  <li>
-                    <a
-                      [href]="'#cat-' + cat.id"
-                      class="flex min-h-11 items-center gap-3 rounded-full px-4 font-semibold hover:bg-surface-muted aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
-                      [attr.aria-current]="active() === cat.id ? 'true' : null"
-                    >
-                      <span
-                        class="size-2.5 shrink-0 rounded-full bg-[var(--cat)]"
-                        [style.--cat]="cat.color"
-                        aria-hidden="true"
-                      ></span>
-                      {{ cap(cat.name) }}
-                    </a>
-                  </li>
+          <div class="mx-auto max-w-[90rem] pb-28 xl:pb-12">
+            <header
+              class="flex flex-col gap-3 px-4 pt-4 md:px-6 xl:flex-row xl:items-center xl:justify-between xl:gap-8 xl:px-8 xl:pt-6"
+            >
+              <div class="flex items-center gap-3">
+                @if (c.restaurant.logo; as logo) {
+                  <img
+                    [src]="logo.small"
+                    width="192"
+                    height="192"
+                    [alt]="'Logo de ' + c.restaurant.name"
+                    class="size-11 shrink-0 rounded-full border border-line object-cover xl:size-13"
+                  />
+                } @else {
+                  <span
+                    class="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-[15px] font-extrabold text-on-primary xl:size-13"
+                    aria-hidden="true"
+                    >{{ monogram() }}</span
+                  >
                 }
-              </ul>
-            </nav>
+                <div class="min-w-0">
+                  <h1 class="title truncate text-[18px] leading-tight">{{ c.restaurant.name }}</h1>
+                  <p class="text-[13px] text-muted">Mira la carta y arma tu pedido</p>
+                </div>
+              </div>
+              <div role="search" class="relative xl:w-[360px]">
+                <label for="buscar" class="sr-only">Buscar en la carta</label>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  class="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
+                <input
+                  id="buscar"
+                  type="search"
+                  autocomplete="off"
+                  placeholder="Buscar platos"
+                  class="h-11 w-full rounded-full border border-control bg-surface pr-4 pl-11 text-[14px] placeholder:text-muted"
+                  [value]="query()"
+                  (input)="query.set($any($event.target).value)"
+                />
+              </div>
+            </header>
 
-            <main class="min-w-0">
-              <carta-cover [carta]="c" (open)="openProduct($event)" />
+            @if (!query() && featured(); as f) {
+              <carta-featured
+                class="mx-4 mt-4 md:mx-6 xl:mx-8 xl:mt-6"
+                [product]="f"
+                (add)="quickAdd(f)"
+              />
+            }
 
-              <!-- Teléfono y tableta: categorías en una tira que se queda arriba. -->
-              <nav
-                aria-label="Ir a una categoría"
-                class="sticky top-0 z-10 -mb-2 bg-background/95 pt-3 pb-3 backdrop-blur xl:hidden"
-              >
-                <ul #chips class="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:px-8">
-                  @for (cat of c.categories; track cat.id) {
-                    <li class="shrink-0">
+            <div
+              class="xl:grid xl:grid-cols-[200px_minmax(0,1fr)_340px] xl:items-start xl:gap-8 xl:px-8 xl:pt-4"
+            >
+              <!-- Escritorio: categorías en una lista vertical. -->
+              <nav aria-label="Categorías" class="sticky top-6 hidden pt-6 xl:block">
+                <ul class="flex flex-col gap-1">
+                  @for (cat of visible(); track cat.id) {
+                    <li>
                       <a
-                        [href]="'#cat-' + cat.id"
-                        [attr.data-chip]="cat.id"
-                        class="inline-flex min-h-11 items-center rounded-full border-2 border-line bg-surface px-4 font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                        [href]="path + '#cat-' + cat.id"
+                        class="flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold hover:bg-surface aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
                         [attr.aria-current]="active() === cat.id ? 'true' : null"
                         >{{ cap(cat.name) }}</a
                       >
@@ -107,126 +142,169 @@ type State =
                 </ul>
               </nav>
 
-              @for (cat of c.categories; track cat.id) {
-                <section
-                  [id]="'cat-' + cat.id"
-                  [attr.data-category]="cat.id"
-                  class="px-4 pt-8 [contain-intrinsic-size:auto_40rem] [content-visibility:auto] sm:px-8 xl:px-0"
-                  [attr.aria-labelledby]="'cat-titulo-' + cat.id"
+              <main class="min-w-0">
+                <!-- Teléfono y tableta: chips con desplazamiento horizontal. -->
+                <nav
+                  aria-label="Ir a una categoría"
+                  class="sticky top-0 z-10 bg-background pt-4 pb-3 xl:hidden"
                 >
-                  <h2
-                    [id]="'cat-titulo-' + cat.id"
-                    class="display mb-4 flex items-center gap-3 text-3xl"
-                  >
-                    <span
-                      class="h-7 w-2 shrink-0 rounded-full bg-[var(--cat)]"
-                      [style.--cat]="cat.color"
-                      aria-hidden="true"
-                    ></span>
-                    {{ cap(cat.name) }}
-                  </h2>
-                  <ul class="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-                    @for (p of cat.products; track p.id) {
-                      <li>
-                        <carta-product-card
-                          class="h-full"
-                          [product]="p"
-                          [category]="cat"
-                          (open)="openProduct(p, cat)"
-                        />
+                  <ul #chips class="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:px-6">
+                    @for (cat of visible(); track cat.id) {
+                      <li class="shrink-0">
+                        <a
+                          [href]="path + '#cat-' + cat.id"
+                          [attr.data-chip]="cat.id"
+                          class="inline-flex min-h-11 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                          [attr.aria-current]="active() === cat.id ? 'true' : null"
+                          >{{ cap(cat.name) }}</a
+                        >
                       </li>
                     }
                   </ul>
-                </section>
-              }
+                </nav>
 
-              <p class="px-4 pt-12 text-sm text-muted sm:px-8 xl:px-0">
-                Precios en pesos colombianos. Las fotos son de referencia.
-              </p>
-            </main>
+                <p class="sr-only" aria-live="polite">{{ searchStatus() }}</p>
+                @if (query() && visible().length === 0) {
+                  <p class="px-4 pt-6 text-[15px] text-muted md:px-6 xl:px-0">
+                    No encontramos “{{ query() }}” en la carta. Prueba con otra palabra.
+                  </p>
+                }
 
-            <!-- Pantalla grande: el pedido siempre a la vista. -->
-            <aside class="hidden xl:block" aria-labelledby="panel-titulo">
-              <div
-                class="sticky top-6 mt-6 flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden rounded-[2rem] bg-surface shadow-[0_18px_40px_-28px_var(--color-text)]"
-                data-cart-target
+                @for (cat of visible(); track cat.id) {
+                  <section
+                    [id]="'cat-' + cat.id"
+                    [attr.data-category]="cat.id"
+                    class="px-4 pt-6 md:px-6 xl:px-0"
+                    [attr.aria-labelledby]="'cat-titulo-' + cat.id"
+                  >
+                    <div class="mb-3 flex items-baseline justify-between gap-3">
+                      <h2 [id]="'cat-titulo-' + cat.id" class="title text-[22px] xl:text-[28px]">
+                        {{ cap(cat.name) }}
+                      </h2>
+                      <p class="text-[13px] text-muted">
+                        {{
+                          cat.products.length === 1 ? '1 plato' : cat.products.length + ' platos'
+                        }}
+                      </p>
+                    </div>
+                    <ul
+                      class="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] md:gap-4"
+                    >
+                      @for (p of cat.products; track p.id) {
+                        <li>
+                          <carta-product-card
+                            class="h-full"
+                            [product]="p"
+                            (open)="openProduct(p)"
+                            (add)="quickAdd(p)"
+                          />
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+
+                <p class="px-4 pt-10 text-[12px] text-muted md:px-6 xl:px-0">
+                  Precios en pesos colombianos. Las fotos son de referencia.
+                </p>
+              </main>
+
+              <!-- Tableta: el pedido debajo de la carta. Escritorio: columna derecha fija. -->
+              <aside
+                #panel
+                id="pedido"
+                class="hidden px-6 pt-10 md:block xl:sticky xl:top-6 xl:px-0 xl:pt-6"
+                aria-labelledby="panel-titulo"
               >
-                <carta-cart-view
-                  idPrefix="panel"
-                  [lines]="cart.lines()"
-                  [totalCop]="cart.totalCop()"
-                  (qty)="cart.setQty($event.key, $event.qty)"
-                  (clear)="cart.clear()"
-                />
-              </div>
-            </aside>
+                <div
+                  class="flex flex-col overflow-hidden rounded-[22px] border border-line bg-background xl:max-h-[calc(100dvh-3rem)]"
+                >
+                  <carta-cart-view
+                    idPrefix="panel"
+                    [lines]="cart.lines()"
+                    [count]="cart.count()"
+                    [totalCop]="cart.totalCop()"
+                    (qty)="cart.setQty($event.key, $event.qty)"
+                    (showWaiter)="waiter()?.show()"
+                  />
+                </div>
+              </aside>
+            </div>
           </div>
 
-          <!-- Teléfono y tableta: barra del pedido abajo, abre la hoja del pedido. -->
-          @if (cart.count() > 0) {
+          <!-- Teléfono y tableta: barra flotante del pedido (la única sombra de la carta). -->
+          @if (cart.count() > 0 && !panelInView()) {
             <div
-              class="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 xl:hidden"
+              class="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 xl:hidden"
             >
               <button
+                #bar
                 type="button"
-                data-cart-target
-                class="mx-auto flex min-h-16 w-full max-w-xl items-center gap-3 rounded-full bg-primary py-2 pr-2 pl-6 text-on-primary shadow-[0_14px_30px_-14px_var(--color-text)]"
+                class="mx-auto flex min-h-14 w-full max-w-xl items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-3 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
                 (click)="openCart()"
               >
                 <span
-                  class="grid size-8 place-items-center rounded-full bg-on-primary font-bold text-primary tabular-nums"
+                  class="grid size-8 place-items-center rounded-full bg-primary text-[14px] font-extrabold text-on-primary tabular-nums"
                   aria-hidden="true"
                   >{{ cart.count() }}</span
                 >
-                <span class="text-lg font-bold"
+                <span class="text-[15px] font-bold"
                   >Ver pedido<span class="sr-only">
-                    de {{ cart.count() }} {{ cart.count() === 1 ? 'plato' : 'platos' }}</span
+                    de {{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}</span
                   ></span
                 >
-                <span class="price-tag ml-auto px-4 py-2 text-xl">{{
-                  money(cart.totalCop())
-                }}</span>
+                <span
+                  class="ml-auto rounded-full bg-on-ink px-4 py-2 text-[15px] font-extrabold text-ink tabular-nums"
+                  >{{ money(cart.totalCop()) }}</span
+                >
               </button>
             </div>
           }
 
+          <!-- Teléfono: el pedido en pantalla completa. -->
           <dialog
-            #cartSheet
-            class="sheet xl:hidden"
+            #cartScreen
+            class="screen"
             aria-labelledby="hoja-titulo"
-            (click)="sheetBackdrop($event)"
+            (click)="screenBackdrop($event)"
           >
-            <div class="flex max-h-[inherit] flex-col">
-              <carta-cart-view
-                idPrefix="hoja"
-                [lines]="cart.lines()"
-                [totalCop]="cart.totalCop()"
-                (qty)="cart.setQty($event.key, $event.qty)"
-                (clear)="cart.clear()"
+            <carta-cart-view
+              class="h-full max-h-[inherit]"
+              idPrefix="hoja"
+              [lines]="cart.lines()"
+              [count]="cart.count()"
+              [totalCop]="cart.totalCop()"
+              (qty)="cart.setQty($event.key, $event.qty)"
+              (showWaiter)="waiter()?.show()"
+            >
+              <button
+                type="button"
+                class="grid size-11 shrink-0 place-items-center rounded-full border border-control"
+                aria-label="Volver a la carta"
+                (click)="closeCart()"
               >
-                <button
-                  type="button"
-                  class="grid shrink-0 size-11 place-items-center rounded-full bg-surface-muted"
-                  aria-label="Cerrar"
-                  (click)="closeCart()"
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  class="size-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
                 >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    class="size-5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                  >
-                    <path d="M6 6l12 12M18 6 6 18" />
-                  </svg>
-                </button>
-              </carta-cart-view>
-            </div>
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+              </button>
+            </carta-cart-view>
           </dialog>
 
           <carta-product-detail [modifierGroups]="c.modifierGroups" (added)="onAdded($event)" />
+          <carta-waiter-view
+            [lines]="cart.lines()"
+            [totalCop]="cart.totalCop()"
+            [restaurant]="c.restaurant.name"
+          />
         }
       }
     }
@@ -239,22 +317,73 @@ export class CartaApp {
 
   protected readonly state = signal<State>({ kind: 'loading' });
   protected readonly carta = signal<PublicCarta | null>(null);
+  protected readonly query = signal('');
   protected readonly active = signal<string | null>(null);
   protected readonly announcement = signal('');
+  /** En tableta el pedido está bajo la carta: cuando ya se ve, la barra flotante sobra. */
+  protected readonly panelInView = signal(false);
   protected readonly cart = new CartStore(this.carta);
 
   protected readonly cap = sentenceCase;
   protected readonly money = formatCop;
+  /** Los enlaces a las categorías llevan la ruta: con <base href="/">, "#cat-x" saldría de la carta. */
+  protected readonly path = globalThis.location?.pathname ?? '';
+
+  protected readonly featured = computed(() => {
+    const c = this.carta();
+    return c ? featuredProduct(c) : null;
+  });
+  protected readonly monogram = computed(() => initials(this.carta()?.restaurant.name ?? ''));
+  /** Categorías con los platos que coinciden con la búsqueda (las vacías no se muestran). */
+  protected readonly visible = computed(() => {
+    const q = this.query();
+    return (this.carta()?.categories ?? [])
+      .map((c) => ({ ...c, products: c.products.filter((p) => matches(p, c.name, q)) }))
+      .filter((c) => c.products.length > 0);
+  });
+  protected readonly searchStatus = computed(() => {
+    if (!this.query().trim()) return '';
+    const n = this.visible().reduce((s, c) => s + c.products.length, 0);
+    if (n === 0) return 'Sin resultados';
+    return n === 1 ? '1 plato encontrado' : `${n} platos encontrados`;
+  });
+  private readonly groups = computed(
+    () => new Map((this.carta()?.modifierGroups ?? []).map((g) => [g.id, g])),
+  );
 
   private readonly detail = viewChild(ProductDetail);
-  private readonly cartSheet = viewChild<ElementRef<HTMLDialogElement>>('cartSheet');
+  protected readonly waiter = viewChild(WaiterView);
+  private readonly cartScreen = viewChild<ElementRef<HTMLDialogElement>>('cartScreen');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly chips = viewChild<ElementRef<HTMLElement>>('chips');
   private observer: IntersectionObserver | null = null;
+  private panelObserver: IntersectionObserver | null = null;
 
   constructor() {
     void this.load();
-    this.destroyRef.onDestroy(() => this.observer?.disconnect());
-    // Mantiene a la vista la categoría activa en la tira de arriba.
+    this.destroyRef.onDestroy(() => {
+      this.observer?.disconnect();
+      this.panelObserver?.disconnect();
+    });
+    effect(() => {
+      const panel = this.panel()?.nativeElement;
+      this.panelObserver?.disconnect();
+      if (!panel || typeof IntersectionObserver === 'undefined') return;
+      this.panelObserver = new IntersectionObserver(
+        ([e]) => this.panelInView.set(!!e?.isIntersecting),
+        {
+          threshold: 0.25,
+        },
+      );
+      this.panelObserver.observe(panel);
+    });
+    // Cada vez que cambian las secciones visibles (al buscar), se vuelven a observar.
+    effect(() => {
+      this.visible();
+      afterNextRender(() => this.watchSections(), { injector: this.injector });
+    });
+    // Mantiene a la vista la categoría activa en la tira de chips.
     effect(() => {
       const id = this.active();
       const strip = this.chips()?.nativeElement;
@@ -299,10 +428,9 @@ export class CartaApp {
     this.carta.set(result.carta);
     this.state.set({ kind: 'ready' });
     document.title = `Carta de ${result.carta.restaurant.name}`;
-    afterNextRender(() => this.watchSections(), { injector: this.injector });
   }
 
-  /** Marca la categoría que se está viendo (la tira y la columna la resaltan). */
+  /** Marca la categoría que se está viendo (los chips y la lista la resaltan). */
   private watchSections() {
     this.observer?.disconnect();
     const sections = document.querySelectorAll<HTMLElement>('[data-category]');
@@ -320,35 +448,56 @@ export class CartaApp {
     sections.forEach((s) => this.observer!.observe(s));
   }
 
-  protected openProduct(product: CartaProduct, category?: CartaCategory) {
-    const cat =
-      category ?? this.carta()?.categories.find((c) => c.products.some((p) => p.id === product.id));
-    if (cat) this.detail()?.show(product, cat);
+  protected openProduct(product: CartaProduct) {
+    this.detail()?.show(product);
+  }
+
+  /** "+" y "Agregar": directo si no hay nada que elegir; si no, abre el detalle. */
+  protected quickAdd(product: CartaProduct) {
+    const item = quickItem(product, this.groups());
+    if (!item) {
+      this.openProduct(product);
+      return;
+    }
+    this.onAdded({ item, name: sentenceCase(product.name) });
   }
 
   protected onAdded(event: Added) {
-    const before = this.cart.totalCop();
     this.cart.add(event.item);
-    const added = this.cart.totalCop() - before;
     this.announcement.set(
       `Agregado: ${event.item.qty} ${event.name}. Tu pedido va en ${formatCop(this.cart.totalCop())}.`,
     );
-    // La barra del pedido aparece con el primer plato: se anima cuando ya está pintada.
-    afterNextRender(() => flyToCart(event.from, `+${formatCop(added)}`), {
-      injector: this.injector,
-    });
+    // La barra aparece con el primer plato: el latido va cuando ya está pintada.
+    afterNextRender(
+      () => {
+        const bar = this.bar()?.nativeElement;
+        if (!bar || reducedMotion() || typeof bar.animate !== 'function') return;
+        bar.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }],
+          { duration: 260, easing: 'ease-out' },
+        );
+      },
+      { injector: this.injector },
+    );
   }
 
+  /** Teléfono: el pedido en pantalla completa. Tableta: baja al panel que está bajo la carta. */
   protected openCart() {
-    const d = this.cartSheet()?.nativeElement;
+    const wide = globalThis.matchMedia?.('(min-width: 48rem)').matches ?? false;
+    const panel = this.panel()?.nativeElement;
+    if (wide && panel) {
+      panel.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      return;
+    }
+    const d = this.cartScreen()?.nativeElement;
     if (d && !d.open) d.showModal?.();
   }
 
   protected closeCart() {
-    this.cartSheet()?.nativeElement.close?.();
+    this.cartScreen()?.nativeElement.close?.();
   }
 
-  protected sheetBackdrop(event: MouseEvent) {
-    if (event.target === this.cartSheet()?.nativeElement) this.closeCart();
+  protected screenBackdrop(event: MouseEvent) {
+    if (event.target === this.cartScreen()?.nativeElement) this.closeCart();
   }
 }
