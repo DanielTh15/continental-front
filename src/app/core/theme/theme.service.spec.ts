@@ -73,14 +73,14 @@ describe('ThemeService', () => {
   it('con una caché dañada arranca con el tema por defecto, sin fallar', () => {
     localStorage.setItem(THEME_CACHE_KEY, '{roto');
     const s = create();
-    expect(s.preset()).toBe('indigo');
+    expect(s.preset()).toBe('continental');
   });
 
   it('ignora temas o modos desconocidos que vengan de la API', () => {
     const s = create();
     s.setTenantTheme({ preset: 'arcoiris', defaultMode: 'noche' });
     TestBed.tick();
-    expect(s.preset()).toBe('indigo');
-    expect(s.tenantMode()).toBe('system');
+    expect(s.preset()).toBe('continental');
+    expect(s.tenantMode()).toBe('dark');
   });
 });

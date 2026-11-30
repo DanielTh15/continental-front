@@ -13,11 +13,11 @@ import {
 
 export interface CartaTheme {
   fondo: CartaFondo;
-  /** Id de la lista (tomate, naranja, verde, azul) o un color propio #rrggbb. */
+  /** Id de la lista (dorado, tomate, naranja, verde, azul) o un color propio #rrggbb. */
   color: string;
 }
 
-/** Lo que manda la API, validado: lo que no se reconoce cae en clara + tomate. */
+/** Lo que manda la API, validado: lo que no se reconoce cae en negra + dorado. */
 export function themeFrom(raw: { fondo?: string; color?: string } | null | undefined): CartaTheme {
   const fondo = raw?.fondo && isCartaFondo(raw.fondo) ? raw.fondo : CARTA_DEFAULT.fondo;
   const c = raw?.color ?? '';

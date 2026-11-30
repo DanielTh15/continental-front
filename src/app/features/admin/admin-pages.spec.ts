@@ -91,12 +91,12 @@ describe('administración', () => {
     ).toBe(false);
   });
 
-  it('apariencia: los 6 temas con vista previa; guardar se habilita solo con cambios; accesible', async () => {
+  it('apariencia: los 7 temas con vista previa; guardar se habilita solo con cambios; accesible', async () => {
     TestBed.inject(AuthStore).session.set(fakeSession('ADMIN'));
     const fixture = TestBed.createComponent(AppearancePage);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('input[name="tema"]').length).toBe(6);
+    expect(el.querySelectorAll('input[name="tema"]').length).toBe(7);
     const save = [...el.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Guardar'),
     )!;

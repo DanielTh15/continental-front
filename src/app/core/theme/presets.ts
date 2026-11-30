@@ -28,6 +28,7 @@ export type TokenKey = (typeof TOKEN_KEYS)[number];
 export type Palette = Record<TokenKey, string>;
 
 export const PRESET_IDS = [
+  'continental',
   'indigo',
   'brasa',
   'bosque',
@@ -65,10 +66,45 @@ const status = {
 };
 
 export const PRESETS: Record<PresetId, Preset> = {
+  continental: {
+    id: 'continental',
+    name: 'Continental',
+    description: 'Negro y dorado, como el logo de Continental Street Food. El tema por defecto.',
+    light: {
+      primary: '#8a5d14',
+      onPrimary: '#ffffff',
+      secondary: '#15120d',
+      onSecondary: '#f2cf7f',
+      accent: '#9a4a12',
+      onAccent: '#ffffff',
+      background: '#faf6ee',
+      surface: '#ffffff',
+      surfaceMuted: '#f3ecdf',
+      text: '#15120d',
+      textMuted: '#5c5345',
+      line: '#d8cab0',
+      ...status.light,
+    },
+    dark: {
+      primary: '#e0a850',
+      onPrimary: '#0b0a08',
+      secondary: '#f3e6c4',
+      onSecondary: '#0b0a08',
+      accent: '#f8d888',
+      onAccent: '#0b0a08',
+      background: '#0b0a08',
+      surface: '#161410',
+      surfaceMuted: '#211e18',
+      text: '#f7f2e8',
+      textMuted: '#bdb3a0',
+      line: '#3d362a',
+      ...status.dark,
+    },
+  },
   indigo: {
     id: 'indigo',
     name: 'Índigo',
-    description: 'El tema por defecto: sereno y legible.',
+    description: 'Sereno y legible.',
     light: {
       primary: '#4f46e5',
       onPrimary: '#ffffff',

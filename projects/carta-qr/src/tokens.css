@@ -1,22 +1,23 @@
 /*
- * Colores de la carta pública: "Carta clara" con Rojo tomate (src/shared/theme/carta-presets.ts).
- * Junto con ese archivo, el ÚNICO lugar con colores literales de la carta; una prueba verifica que
- * coincidan. Las otras variantes (fondo y color) reemplazan estas variables al cargar.
+ * Colores de la carta pública: fondo "Negra" con Dorado, los de Continental
+ * (src/shared/theme/carta-presets.ts). Junto con ese archivo, el ÚNICO lugar con colores literales
+ * de la carta; una prueba verifica que coincidan. Las otras variantes (fondo y color) reemplazan
+ * estas variables al cargar.
  */
 
 :root {
-  color-scheme: light;
-  --carta-background: #ffffff;
-  --carta-surface: #f6f3f1;
-  --carta-line: #ece6e2;
-  --carta-control: #e2dad5;
-  --carta-placeholder: #efe9e5;
-  --carta-text: #1c1917;
-  --carta-text-muted: #6b625c;
-  --carta-notice-text: #3a322e;
-  --carta-primary: #c4341a;
-  --carta-on-primary: #ffffff;
-  --carta-ink: #1c1917;
-  --carta-on-ink: #ffffff;
-  --carta-scrim: #1c1917;
+  color-scheme: dark;
+  --carta-background: #0b0a08;
+  --carta-surface: #171511;
+  --carta-line: #2b271f;
+  --carta-control: #4a4334;
+  --carta-placeholder: #221f19;
+  --carta-text: #f7f2e8;
+  --carta-text-muted: #bdb3a0;
+  --carta-notice-text: #e3dacb;
+  --carta-primary: #e0a850;
+  --carta-on-primary: #141211;
+  --carta-ink: #e0a850;
+  --carta-on-ink: #0b0a08;
+  --carta-scrim: #000000;
 }

@@ -24,12 +24,14 @@ import { Button } from '../../../ui/button';
 import { ToastService } from '../../../ui/toast';
 
 const FONDO_LABELS: Record<CartaFondo, { name: string; text: string }> = {
-  clara: { name: 'Clara', text: 'Blanco con tarjetas crema. La de siempre.' },
+  negra: { name: 'Negra', text: 'Negro con detalles dorados, como el logo de Continental.' },
+  clara: { name: 'Clara', text: 'Blanco con tarjetas crema.' },
   gris: { name: 'Gris', text: 'Tarjetas blancas sobre un gris suave.' },
   vainilla: { name: 'Vainilla', text: 'Un amarillo muy suave, cálido.' },
   oscura: { name: 'Oscura', text: 'Fondo oscuro. Luce de noche.' },
 };
 const COLOR_LABELS: Record<CartaColor, string> = {
+  dorado: 'Dorado',
   tomate: 'Rojo tomate',
   naranja: 'Naranja',
   verde: 'Verde',
