@@ -10,7 +10,7 @@ import { EmptyState } from '../../ui/empty-state';
 import { ReasonDialog, type ReasonDialogData } from '../../ui/reason-dialog';
 import { StatusBadge, type StatusTone } from '../../ui/status-badge';
 import { ToastService } from '../../ui/toast';
-import { ORDER_POLL_MS, OrdersApi, showVariant } from './orders.service';
+import { modifiersLabel, ORDER_POLL_MS, OrdersApi, showVariant } from './orders.service';
 
 const STATUS: Record<LineStatus, { label: string; tone: StatusTone }> = {
   PENDIENTE: { label: 'En cola', tone: 'off' },
@@ -183,7 +183,7 @@ export class OrderDetailPage {
   }
 
   protected names(l: OrderLine) {
-    return l.modifiers.map((m) => m.name).join(', ');
+    return modifiersLabel(l.modifiers);
   }
 
   protected time(iso: string) {

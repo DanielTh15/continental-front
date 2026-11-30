@@ -8,12 +8,12 @@ import type { OpenOrder, Order, WaiterBootstrap } from '../../core/api/types';
 import { AuthStore } from '../../core/auth/auth.store';
 import { fakeSession } from '../../core/auth/testing';
 import { OrderDetailPage } from './order-detail.page';
-import { OrderDraft, unitPrice } from './orders.service';
+import { modifiersLabel, OrderDraft, unitPrice } from './orders.service';
 import { TablesHomePage } from './tables-home.page';
 import { BOOT } from './testing';
 
 const VARIANT = { id: 'v1', name: 'Único', priceCop: 3700 };
-const QUESO = { id: 'm1', name: 'Queso', priceDeltaCop: 2000 };
+const QUESO = { id: 'm1', name: 'Queso', priceDeltaCop: 2000, qty: 1 };
 const PRODUCT = BOOT.menu.categories[0]!.products[0]!;
 
 const OPEN: OpenOrder = {
@@ -101,6 +101,18 @@ describe('pedidos del mesero (Fase 3)', () => {
       expect(d.total()).toBe(3 * 5700 + 3700);
       expect(unitPrice(line)).toBe(5700);
       expect(d.toInput()[0]).toEqual({ variantId: 'v1', qty: 3, modifierIds: ['m1'], notes: null });
+    });
+
+    it('adiciones con cantidad: cobra por unidad y repite el id al enviar', () => {
+      const d = TestBed.inject(OrderDraft);
+      d.start({ kind: 'llevar' });
+      const doble = { ...QUESO, qty: 2 };
+      d.add({ product: PRODUCT, variant: VARIANT, modifiers: [doble], qty: 2, notes: '' });
+      d.add({ product: PRODUCT, variant: VARIANT, modifiers: [QUESO], qty: 1, notes: '' });
+      expect(d.lines()).toHaveLength(2);
+      expect(d.total()).toBe(2 * (3700 + 4000) + 5700);
+      expect(d.toInput()[0]!.modifierIds).toEqual(['m1', 'm1']);
+      expect(modifiersLabel([doble, { name: 'Tocineta', qty: 1 }])).toBe('2× Queso, Tocineta');
     });
 
     it('cambiar a otra mesa descarta lo armado; la misma mesa lo conserva', () => {

@@ -185,7 +185,7 @@ const priceText = (n: number) => formatCop(n).replace('$ ', '');
 
           @if (groupOptions.length > 0) {
             <fieldset class="flex flex-col gap-2">
-              <legend class="mb-1 text-sm font-semibold">Adicionales que ofrece</legend>
+              <legend class="mb-1 text-sm font-semibold">Adiciones que ofrece</legend>
               @for (g of groupOptions; track g.id) {
                 <label
                   class="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line px-4"

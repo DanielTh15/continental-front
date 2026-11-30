@@ -240,7 +240,8 @@ export interface OrderLine {
   lineTotalCop: number;
   notes: string | null;
   status: LineStatus;
-  modifiers: { id: string; name: string; priceDeltaCop: number }[];
+  /** Precio por unidad; `qty` unidades de la adición en cada plato. */
+  modifiers: { id: string; name: string; priceDeltaCop: number; qty: number }[];
   firedAt: string;
   voidReason: string | null;
 }

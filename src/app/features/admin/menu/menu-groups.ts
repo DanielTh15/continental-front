@@ -17,14 +17,14 @@ import { MoveButtons } from '../../../ui/move-buttons';
     <div class="flex flex-col gap-4">
       @if (!editor.readOnly()) {
         <div>
-          <button appButton type="button" (click)="editGroup()">+ Grupo de adicionales</button>
+          <button appButton type="button" (click)="editGroup()">+ Grupo de adiciones</button>
         </div>
       }
       @if (editor.groups().length === 0) {
         <app-empty-state
           icon="+"
-          title="Aún no hay adicionales"
-          text="Crea un grupo (Adicionales, Salsas, Término) y agrégale sus opciones con precio."
+          title="Aún no hay adiciones"
+          text="Crea un grupo (Adiciones, Salsas, Término) y agrégale sus opciones con precio."
         />
       }
       @for (g of editor.groups(); track g.id; let gi = $index) {

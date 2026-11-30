@@ -5,7 +5,7 @@ import { formatCop } from '../../core/format/money';
 import { Button } from '../../ui/button';
 import { DialogFrame } from '../../ui/dialog-frame';
 import { INPUT_CLASS } from '../../ui/field';
-import { OrderDraft, unitPrice } from './orders.service';
+import { modifiersLabel, OrderDraft, unitPrice } from './orders.service';
 
 export interface ReviewDialogData {
   title: string;
@@ -47,7 +47,7 @@ export interface ReviewDialogData {
                 }}{{ l.product.variants.length > 1 ? ' · ' + l.variant.name : '' }}
               </p>
               @if (l.modifiers.length) {
-                <p class="text-sm text-muted">+ {{ names(l.modifiers) }}</p>
+                <p class="text-sm text-muted">+ {{ label(l.modifiers) }}</p>
               }
               @if (l.notes) {
                 <p class="text-sm">Nota: {{ l.notes }}</p>
@@ -114,9 +114,7 @@ export class ReviewDialog {
   protected readonly sending = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected names(ms: { name: string }[]) {
-    return ms.map((m) => m.name).join(', ');
-  }
+  protected readonly label = modifiersLabel;
 
   protected async send() {
     this.sending.set(true);

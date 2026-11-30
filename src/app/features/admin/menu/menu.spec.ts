@@ -134,7 +134,7 @@ describe('carta (administración)', () => {
     expect(t).toContain('Agotados ahora (1): SUIZO');
     expect(t).toContain('SENCILLO');
     expect(t).toContain('Único $ 3.700');
-    expect(t).toContain('Adicionales: Adicionales');
+    expect(t).toContain('Adiciones: Adicionales');
     expect(t).toContain('Comandas a: Plancha');
     expect(t).not.toContain('JUGO DE MORA');
     expect(el.querySelector('[aria-current="true"]')!.textContent).toContain('PERROS');

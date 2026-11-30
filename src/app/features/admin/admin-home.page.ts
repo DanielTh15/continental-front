@@ -56,7 +56,7 @@ export class AdminHomePage {
     },
     {
       title: 'Carta y salón',
-      text: 'Productos, precios, adicionales, zonas y mesas.',
+      text: 'Productos, precios, adiciones, zonas y mesas.',
       link: null,
       phase: 'Fase 2',
     },

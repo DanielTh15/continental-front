@@ -60,7 +60,8 @@ export interface DraftLine {
   key: string;
   product: WaiterProduct;
   variant: { id: string; name: string; priceCop: number };
-  modifiers: { id: string; name: string; priceDeltaCop: number }[];
+  /** Adiciones con sus unidades (2× salchicha); el precio es por unidad. */
+  modifiers: { id: string; name: string; priceDeltaCop: number; qty: number }[];
   qty: number;
   notes: string;
 }
@@ -72,7 +73,11 @@ export const newKey = () =>
   );
 
 export const unitPrice = (l: Pick<DraftLine, 'variant' | 'modifiers'>) =>
-  l.variant.priceCop + l.modifiers.reduce((s, m) => s + m.priceDeltaCop, 0);
+  l.variant.priceCop + l.modifiers.reduce((s, m) => s + m.priceDeltaCop * m.qty, 0);
+
+/** «Queso, 2× Salchicha». */
+export const modifiersLabel = (ms: { name: string; qty?: number }[]) =>
+  ms.map((m) => ((m.qty ?? 1) > 1 ? `${m.qty}× ${m.name}` : m.name)).join(', ');
 
 /**
  * El pedido que el mesero está armando en el celular, antes de enviarlo a cocina. La clave de envío
@@ -103,7 +108,8 @@ export class OrderDraft {
       (l) =>
         l.variant.id === line.variant.id &&
         l.notes === line.notes &&
-        l.modifiers.map((m) => m.id).join() === line.modifiers.map((m) => m.id).join(),
+        l.modifiers.map((m) => `${m.id}:${m.qty}`).join() ===
+          line.modifiers.map((m) => `${m.id}:${m.qty}`).join(),
     );
     if (same) this.setQty(same.key, same.qty + line.qty);
     else this.lines.update((ls) => [...ls, { ...line, key: newKey() }]);
@@ -129,7 +135,8 @@ export class OrderDraft {
     return this.lines().map((l) => ({
       variantId: l.variant.id,
       qty: l.qty,
-      modifierIds: l.modifiers.map((m) => m.id),
+      // La API cuenta las unidades repitiendo el id.
+      modifierIds: l.modifiers.flatMap((m) => Array<string>(m.qty).fill(m.id)),
       notes: l.notes.trim() || null,
     }));
   }
