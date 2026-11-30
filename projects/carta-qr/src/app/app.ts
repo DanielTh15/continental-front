@@ -23,6 +23,8 @@ import type { CartaProduct, PublicCarta } from './types';
 import { Reveal } from './reveal';
 import { applyCartaTheme, type CartaTheme, rememberCartaTheme, themeFrom } from './theme';
 import { OrderStatus } from './order-status';
+import { Loyalty } from './loyalty';
+import { PointsView } from './points-view';
 import { mesaFromSearch, QrOrder } from './qr-order';
 import { WaiterView } from './waiter-view';
 
@@ -42,7 +44,16 @@ const reducedMotion = () =>
  */
 @Component({
   selector: 'carta-root',
-  imports: [Featured, ProductCard, ProductDetail, CartView, WaiterView, Reveal, OrderStatus],
+  imports: [
+    Featured,
+    ProductCard,
+    ProductDetail,
+    CartView,
+    WaiterView,
+    Reveal,
+    OrderStatus,
+    PointsView,
+  ],
   template: `
     @switch (state().kind) {
       @case ('loading') {
@@ -145,30 +156,50 @@ const reducedMotion = () =>
                   <h1 class="title truncate text-[18px] leading-tight">{{ c.restaurant.name }}</h1>
                   <p class="text-[13px] text-muted">Mira la carta y arma tu pedido</p>
                 </div>
+                @if (points()?.enabled()) {
+                  <button
+                    type="button"
+                    class="btn ml-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:hidden"
+                    (click)="openPoints()"
+                  >
+                    {{ pointsButton() }}
+                  </button>
+                }
               </div>
-              <div role="search" class="relative xl:w-[360px]">
-                <label for="buscar" class="sr-only">Buscar en la carta</label>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  class="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                >
-                  <circle cx="11" cy="11" r="6.5" />
-                  <path d="m16 16 4 4" />
-                </svg>
-                <input
-                  id="buscar"
-                  type="search"
-                  autocomplete="off"
-                  placeholder="Buscar platos"
-                  class="h-11 w-full rounded-full border border-control bg-surface pr-4 pl-11 text-[14px] placeholder:text-muted"
-                  [value]="query()"
-                  (input)="query.set($any($event.target).value)"
-                />
+              <div class="flex items-center gap-3 xl:w-[520px]">
+                @if (points()?.enabled()) {
+                  <button
+                    type="button"
+                    class="btn hidden min-h-11 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:flex"
+                    (click)="openPoints()"
+                  >
+                    {{ pointsButton() }}
+                  </button>
+                }
+                <div role="search" class="relative min-w-0 flex-1">
+                  <label for="buscar" class="sr-only">Buscar en la carta</label>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    class="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  >
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m16 16 4 4" />
+                  </svg>
+                  <input
+                    id="buscar"
+                    type="search"
+                    autocomplete="off"
+                    placeholder="Buscar platos"
+                    class="h-11 w-full rounded-full border border-control bg-surface pr-4 pl-11 text-[14px] placeholder:text-muted"
+                    [value]="query()"
+                    (input)="query.set($any($event.target).value)"
+                  />
+                </div>
               </div>
             </header>
 
@@ -377,6 +408,11 @@ const reducedMotion = () =>
           </dialog>
 
           <carta-product-detail [modifierGroups]="c.modifierGroups" (added)="onAdded($event)" />
+          @if (points(); as l) {
+            @if (l.enabled()) {
+              <carta-points [loyalty]="l" />
+            }
+          }
           <carta-waiter-view
             [lines]="cart.lines()"
             [totalCop]="cart.totalCop()"
@@ -402,6 +438,14 @@ export class CartaApp {
   protected readonly cart = new CartStore(this.carta);
   /** Pedir desde la mesa (QR con ?mesa=): se crea al saber el restaurante. */
   protected readonly qr = signal<QrOrder | null>(null);
+  /** Puntos Continental (si el restaurante los tiene encendidos). */
+  protected readonly points = signal<Loyalty | null>(null);
+  protected readonly pointsButton = computed(() => {
+    const me = this.points()?.me();
+    return me
+      ? `Mis puntos · ${new Intl.NumberFormat('es-CO').format(me.balance)}`
+      : 'Puntos Continental';
+  });
 
   protected readonly cap = sentenceCase;
   protected readonly money = formatCop;
@@ -520,6 +564,11 @@ export class CartaApp {
       this.destroyRef.onDestroy(() => qr.stop());
       void qr.init();
     }
+    if (!this.points()) {
+      const l = new Loyalty(code);
+      this.points.set(l);
+      void l.init();
+    }
     document.title = `Carta de ${result.carta.restaurant.name}`;
   }
 
@@ -576,6 +625,10 @@ export class CartaApp {
 
   /** Teléfono: el pedido en pantalla completa. Tableta: baja al panel que está bajo la carta. */
   /** Envía el pedido al mesero; si llegó, el carrito se vacía y se ve el estado abajo. */
+  protected openPoints() {
+    this.points()?.openRequests.update((n) => n + 1);
+  }
+
   protected async sendOrder() {
     const qr = this.qr();
     if (!qr) return;

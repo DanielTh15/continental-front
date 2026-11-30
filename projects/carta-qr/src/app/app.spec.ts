@@ -411,7 +411,11 @@ describe('carta pública', () => {
     fail = false;
     buttonWith(el, 'Intentar de nuevo').click();
     await settle(fixture);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // La carta se pidió dos veces (la otra llamada es la de Puntos Continental).
+    const carta = (fetchMock.mock.calls as unknown[][]).filter(
+      (c) => !String(c[0]).includes('/clientes/'),
+    );
+    expect(carta).toHaveLength(2);
     expect(text(el.querySelector('h1'))).toBe('FAST FOOD DEMO');
   });
 
