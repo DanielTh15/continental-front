@@ -172,6 +172,8 @@ export interface FloorTable {
   seats: number;
   sort: number;
   isActive: boolean;
+  /** Código del QR de la mesa: /c/<restaurante>?mesa=<qrToken>. */
+  qrToken: string;
 }
 
 export interface FloorZone {
