@@ -10,7 +10,7 @@ import { EmptyState } from '../../ui/empty-state';
 import { ReasonDialog, type ReasonDialogData } from '../../ui/reason-dialog';
 import { StatusBadge, type StatusTone } from '../../ui/status-badge';
 import { ToastService } from '../../ui/toast';
-import { ORDER_POLL_MS, OrdersApi } from './orders.service';
+import { ORDER_POLL_MS, OrdersApi, showVariant } from './orders.service';
 
 const STATUS: Record<LineStatus, { label: string; tone: StatusTone }> = {
   PENDIENTE: { label: 'En cola', tone: 'off' },
@@ -61,7 +61,7 @@ const STATUS: Record<LineStatus, { label: string; tone: StatusTone }> = {
                   <div class="min-w-0">
                     <p class="font-bold" [class.line-through]="l.status === 'ANULADO'">
                       {{ l.qty }}× {{ l.productName
-                      }}{{ l.variantName ? ' · ' + l.variantName : '' }}
+                      }}{{ showVariant(l.variantName) ? ' · ' + l.variantName : '' }}
                     </p>
                     @if (l.modifiers.length) {
                       <p class="text-sm text-muted">+ {{ names(l) }}</p>
@@ -146,6 +146,7 @@ export class OrderDetailPage {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
   protected readonly money = formatCop;
+  protected readonly showVariant = showVariant;
 
   /** Los platos agrupados por envío a cocina, del más reciente al primero. */
   protected readonly batches = computed(() => {

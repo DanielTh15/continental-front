@@ -134,3 +134,7 @@ export class OrderDraft {
     }));
   }
 }
+
+/** El tamaño solo se muestra cuando dice algo (un plato de una sola variante se llama «Único»). */
+export const showVariant = (name: string | null | undefined) =>
+  !!name && !/^(único|unico|normal)$/i.test(name.trim());

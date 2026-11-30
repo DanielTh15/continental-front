@@ -6,6 +6,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { Button } from '../../ui/button';
 import { EmptyState } from '../../ui/empty-state';
 import { ToastService } from '../../ui/toast';
+import { showVariant } from '../waiter/orders.service';
 import { KitchenApi, waitTone } from './kitchen.api';
 
 /** Cada cuánto se piden comandas nuevas (hasta que llegue el tiempo real por WebSocket). */
@@ -122,7 +123,7 @@ const TONE_CLASS = {
                     <div class="min-w-0">
                       <p class="text-lg font-bold" [class.line-through]="l.status === 'LISTO'">
                         {{ l.qty }}× {{ l.productName }}
-                        @if (l.variantName && l.variantName !== l.productName) {
+                        @if (showVariant(l.variantName)) {
                           <span class="font-normal">· {{ l.variantName }}</span>
                         }
                       </p>
@@ -188,6 +189,7 @@ export class KitchenHomePage {
   protected readonly busy = signal(new Set<string>());
   protected readonly station = signal<string | null>(readStation());
   protected readonly sound = signal(false);
+  protected readonly showVariant = showVariant;
   private readonly now = signal(Date.now());
   private seen: Set<string> | null = null;
   private audio: AudioContext | null = null;
