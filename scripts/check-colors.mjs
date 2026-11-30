@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Lint de colores fijos: ningún componente lleva colores literales.
+ * Revisa src/ y la carpeta src de cada app en projects/ (la carta pública).
  * Los colores viven SOLO en src/styles/tokens.css, src/app/core/theme/presets.ts y los colores de
  * categoría (category-colors.ts); el resto usa
  * tokens (bg-primary, text-danger...).
@@ -11,7 +12,7 @@
  * de Tailwind (bg-red-600, text-slate-500, border-white) y colores con nombre en CSS (color: red).
  * Una línea con el comentario `color-lint-ignore` se salta (úsalo solo con una razón escrita al lado).
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +23,9 @@ export const COLOR_SOURCES = new Set([
   'src/app/core/theme/presets.ts',
   // Colores de categoría que elige el administrador (datos, nunca fondo de texto).
   'src/app/core/theme/category-colors.ts',
+  // Carta pública (projects/carta-qr): su tema "Ají" y sus variables CSS.
+  'src/shared/theme/carta-presets.ts',
+  'projects/carta-qr/src/tokens.css',
 ]);
 const EXTENSIONS = /\.(ts|html|css|scss)$/;
 
@@ -74,7 +78,14 @@ function* walk(dir) {
 
 export function checkProject(root) {
   const problems = [];
-  for (const path of walk(join(root, 'src'))) {
+  const roots = [join(root, 'src')];
+  const projects = join(root, 'projects');
+  if (existsSync(projects))
+    for (const name of readdirSync(projects)) {
+      const src = join(projects, name, 'src');
+      if (existsSync(src)) roots.push(src);
+    }
+  for (const path of roots.flatMap((r) => [...walk(r)])) {
     const rel = relative(root, path).split(sep).join('/');
     // Las fuentes de color y las pruebas (que verifican colores a propósito) no cuentan.
     if (COLOR_SOURCES.has(rel) || rel.endsWith('.spec.ts')) continue;

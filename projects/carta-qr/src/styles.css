@@ -1,0 +1,157 @@
+@import 'tailwindcss' source('.');
+@import './tokens.css';
+
+/* Solo colores semánticos de la carta: la paleta de Tailwind no existe aquí. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-primary: var(--carta-primary);
+  --color-on-primary: var(--carta-on-primary);
+  --color-tag: var(--carta-tag);
+  --color-on-tag: var(--carta-on-tag);
+  --color-accent: var(--carta-accent);
+  --color-on-accent: var(--carta-on-accent);
+  --color-background: var(--carta-background);
+  --color-surface: var(--carta-surface);
+  --color-surface-muted: var(--carta-surface-muted);
+  --color-text: var(--carta-text);
+  --color-muted: var(--carta-text-muted);
+  --color-line: var(--carta-line);
+
+  --font-sans:
+    'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Escala 1,25 (tercera mayor) sobre 16 px. */
+  --text-xs: 0.8rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-4xl: 3.052rem;
+  --text-5xl: 3.815rem;
+}
+
+/* Bricolage Grotesque (OFL), variable en peso y ancho; solo el juego latino. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  src: url('/fonts/bricolage-grotesque-latin-wdth-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  label {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+@layer components {
+  /* Titulares condensados y pesados: la voz de la carta. */
+  .display {
+    font-weight: 800;
+    font-stretch: 78%;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+  }
+
+  /* La etiqueta de precio mostaza: el único elemento llamativo de la carta. */
+  .price-tag {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.15em;
+    border-radius: 0.6rem;
+    background: var(--color-tag);
+    color: var(--color-on-tag);
+    padding: 0.2rem 0.55rem 0.15rem;
+    font-weight: 800;
+    font-stretch: 78%;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  /* Hojas (detalle y pedido): suben desde abajo en el teléfono, panel centrado en pantalla grande. */
+  dialog.sheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 40rem;
+    max-height: 92dvh;
+    padding: 0;
+    border: 0;
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: var(--color-surface);
+    color: var(--color-text);
+    overflow: hidden;
+  }
+
+  dialog.sheet::backdrop {
+    background: color-mix(in srgb, var(--carta-scrim) 55%, transparent);
+  }
+
+  @media (min-width: 48rem) {
+    dialog.sheet {
+      margin: auto;
+      max-height: min(88dvh, 52rem);
+      border-radius: 1.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.sheet[open] {
+      animation: sheet-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.05);
+    }
+
+    dialog.sheet[open]::backdrop {
+      animation: fade-in 200ms ease-out;
+    }
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(2.5rem);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

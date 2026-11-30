@@ -1,0 +1,50 @@
+/** Lo que responde GET /api/public/carta/:codigo (pos-api src/modules/public-menu). */
+export interface ImageUrls {
+  small: string;
+  large: string;
+}
+
+export interface CartaVariant {
+  id: string;
+  name: string;
+  priceCop: number;
+}
+
+export interface CartaProduct {
+  id: string;
+  name: string;
+  description: string | null;
+  photo: ImageUrls | null;
+  isSoldOut: boolean;
+  variants: CartaVariant[];
+  modifierGroupIds: string[];
+}
+
+export interface CartaCategory {
+  id: string;
+  name: string;
+  color: string;
+  products: CartaProduct[];
+}
+
+export interface CartaModifier {
+  id: string;
+  name: string;
+  priceDeltaCop: number;
+}
+
+export interface CartaModifierGroup {
+  id: string;
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  modifiers: CartaModifier[];
+}
+
+export interface PublicCarta {
+  version: string;
+  restaurant: { code: string; name: string; logo: ImageUrls | null; cover: ImageUrls | null };
+  theme: { preset: string };
+  categories: CartaCategory[];
+  modifierGroups: CartaModifierGroup[];
+}

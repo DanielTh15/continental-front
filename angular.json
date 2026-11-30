@@ -73,6 +73,82 @@
           "builder": "@angular/build:unit-test"
         }
       }
+    },
+    "carta-qr": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "projects/carta-qr",
+      "sourceRoot": "projects/carta-qr/src",
+      "prefix": "carta",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/carta-qr/src/main.ts",
+            "tsConfig": "projects/carta-qr/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/carta-qr/public"
+              },
+              {
+                "glob": "bricolage-grotesque-latin-wdth-normal.woff2",
+                "input": "node_modules/@fontsource-variable/bricolage-grotesque/files",
+                "output": "fonts"
+              }
+            ],
+            "styles": [
+              "projects/carta-qr/src/styles.css"
+            ],
+            "inlineStyleLanguage": "css"
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "230kB",
+                  "maximumError": "260kB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "2kB",
+                  "maximumError": "4kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "carta-qr:build:production"
+            },
+            "development": {
+              "buildTarget": "carta-qr:build:development"
+            }
+          },
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4201,
+            "proxyConfig": "projects/carta-qr/proxy.conf.json"
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/carta-qr/tsconfig.spec.json"
+          }
+        }
+      }
     }
   }
 }
