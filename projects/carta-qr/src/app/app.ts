@@ -111,7 +111,7 @@ type State =
                 <section
                   [id]="'cat-' + cat.id"
                   [attr.data-category]="cat.id"
-                  class="px-4 pt-8 sm:px-8 xl:px-0"
+                  class="px-4 pt-8 [contain-intrinsic-size:auto_40rem] [content-visibility:auto] sm:px-8 xl:px-0"
                   [attr.aria-labelledby]="'cat-titulo-' + cat.id"
                 >
                   <h2
