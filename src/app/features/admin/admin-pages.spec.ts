@@ -116,6 +116,7 @@ describe('administración', () => {
       'Carta',
       'Salón',
       'Pedidos por QR',
+      'Puntos Continental',
       'Medios de pago',
       'Usuarios',
       'Apariencia',
@@ -125,14 +126,16 @@ describe('administración', () => {
       'Carta',
       'Salón',
       'Pedidos por QR',
+      'Puntos Continental',
       'Medios de pago',
       'Usuarios',
       'Apariencia',
       'Caja',
+      'Puntos',
       'Mesas',
       'Cocina',
     ]);
-    expect(labels('CAJERO')).toEqual(['Caja', 'Mesas', 'Cocina']);
+    expect(labels('CAJERO')).toEqual(['Caja', 'Puntos', 'Mesas', 'Cocina']);
     expect(labels('MESERO')).toEqual(['Mesas']);
     expect(labels('COCINA')).toEqual([]);
   });

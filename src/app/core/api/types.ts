@@ -336,3 +336,38 @@ export interface QrSettings {
   ttlMin: number;
   maxPending: number;
 }
+
+// ---- Puntos Continental ---------------------------------------------------------------------
+
+export interface LoyaltySettings {
+  enabled: boolean;
+  /** Pesos de compra que dan 1 punto. */
+  copPerPoint: number;
+  /** Lo que vale 1 punto al canjearlo, en pesos. */
+  pointValueCop: number;
+  /** Meses que duran los puntos (0: no vencen). */
+  expiryMonths: number;
+  minRedeemPoints: number;
+}
+
+export interface LoyaltyCard {
+  customer: { id: string; name: string; phone: string; address: string | null };
+  balance: number;
+  valueCop: number;
+  program: LoyaltySettings;
+}
+
+export interface LoyaltyMovement {
+  points: number;
+  amountCop: number;
+  balance: number;
+}
+
+export interface LoyaltyCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  address: string | null;
+  balance: number;
+  createdAt: string;
+}

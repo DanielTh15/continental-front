@@ -61,6 +61,12 @@ export class AdminHomePage {
       phase: null,
     },
     {
+      title: 'Puntos Continental',
+      text: 'Cuánto vale cada punto, cuándo vencen y el mínimo para canjear.',
+      link: '/admin/puntos',
+      phase: null,
+    },
+    {
       title: 'Caja',
       text: 'Turnos, cobros, gastos y cierre a ciegas.',
       link: null,
