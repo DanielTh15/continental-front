@@ -16,9 +16,13 @@ export async function fetchCarta(
 ): Promise<CartaResult> {
   let res: Response;
   try {
-    res = await fetchFn(`/api/public/carta/${encodeURIComponent(code)}`, {
-      headers: { accept: 'application/json' },
-    });
+    // La primera vez, la petición que ya empezó index.html (antes de que cargara Angular).
+    const early = (globalThis as { __carta?: Promise<Response> }).__carta;
+    delete (globalThis as { __carta?: Promise<Response> }).__carta;
+    res = await (early ??
+      fetchFn(`/api/public/carta/${encodeURIComponent(code)}`, {
+        headers: { accept: 'application/json' },
+      }));
   } catch {
     return {
       ok: false,
@@ -65,6 +69,20 @@ export function normalize(text: string): string {
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .trim();
+}
+
+/**
+ * Los platos de la portada: los destacados por el administrador, en su orden (la API ya quita los
+ * agotados); si no eligió ninguno, uno solo según la regla de `featuredProduct`.
+ */
+export function featuredList(carta: PublicCarta): CartaProduct[] {
+  const byId = new Map(carta.categories.flatMap((c) => c.products).map((p) => [p.id, p]));
+  const chosen = (carta.featured ?? [])
+    .map((id) => byId.get(id))
+    .filter((p): p is CartaProduct => !!p && !p.isSoldOut);
+  if (chosen.length) return chosen;
+  const fallback = featuredProduct(carta);
+  return fallback ? [fallback] : [];
 }
 
 /** El buscador: por nombre, descripción o categoría, sin importar tildes ni mayúsculas. */

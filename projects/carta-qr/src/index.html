@@ -15,6 +15,33 @@
       type="font/woff2"
       crossorigin
     />
+    <!--
+      Sin destello: antes de que cargue Angular, aplica la apariencia que este teléfono ya vio de
+      este restaurante (localStorage "carta:<código>:tema", la guarda theme.ts) y empieza a pedir
+      la carta (window.__carta, la usa carta-source.ts) para no esperar al JavaScript.
+    -->
+    <script id="carta-boot">
+      (function () {
+        try {
+          var m = /^\/c\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i.exec(location.pathname);
+          if (!m) return;
+          var code = m[1].toLowerCase();
+          var raw = localStorage.getItem('carta:' + code + ':tema');
+          var t = raw && JSON.parse(raw);
+          if (t && t.v === 1 && t.vars) {
+            var root = document.documentElement;
+            for (var k in t.vars)
+              if (/^--carta-[a-z-]+$/.test(k) && /^#[0-9a-f]{6}$/i.test(t.vars[k]))
+                root.style.setProperty(k, t.vars[k]);
+            root.style.colorScheme = t.dark ? 'dark' : 'light';
+          }
+          if (window.fetch)
+            window.__carta = fetch('/api/public/carta/' + encodeURIComponent(code), {
+              headers: { accept: 'application/json' },
+            });
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <carta-root></carta-root>

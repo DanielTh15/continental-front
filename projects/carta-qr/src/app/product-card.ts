@@ -15,9 +15,9 @@ import type { CartaProduct } from './types';
   host: { class: 'block' },
   template: `
     <article
-      class="relative flex h-full flex-col overflow-hidden rounded-[20px] border border-line bg-surface xl:rounded-[22px]"
+      class="card relative flex h-full flex-col overflow-hidden rounded-[20px] border border-line bg-surface xl:rounded-[22px]"
     >
-      <carta-photo class="h-[140px] xl:h-[160px]" [photo]="product().photo" />
+      <carta-photo class="card-photo h-[140px] xl:h-[160px]" [photo]="product().photo" />
       <div class="flex flex-1 flex-col gap-1 p-3 xl:p-4">
         <h3 class="title text-[15px] leading-snug xl:text-[17px]">
           <button
@@ -45,7 +45,7 @@ import type { CartaProduct } from './types';
           @if (!product().isSoldOut) {
             <button
               type="button"
-              class="relative z-10 grid size-11 shrink-0 place-items-center rounded-full bg-ink text-on-ink"
+              class="btn relative z-10 grid size-11 shrink-0 place-items-center rounded-full bg-ink text-on-ink"
               [attr.aria-label]="'Agregar ' + name()"
               (click)="add.emit()"
             >

@@ -1,18 +1,28 @@
 import {
-  CARTA_COLOR_IDS,
   CARTA_DEFAULT,
-  CARTA_FONDO_IDS,
   CARTA_TOKEN_KEYS,
-  type CartaColor,
   type CartaFondo,
   cartaCssVar,
   cartaPalette,
+  cartaVars,
+  HEX_RE,
+  isCartaColorId,
+  isCartaFondo,
   isDarkFondo,
 } from '../../../../src/shared/theme/carta-presets';
 
 export interface CartaTheme {
   fondo: CartaFondo;
-  color: CartaColor;
+  /** Id de la lista (tomate, naranja, verde, azul) o un color propio #rrggbb. */
+  color: string;
+}
+
+/** Lo que manda la API, validado: lo que no se reconoce cae en clara + tomate. */
+export function themeFrom(raw: { fondo?: string; color?: string } | null | undefined): CartaTheme {
+  const fondo = raw?.fondo && isCartaFondo(raw.fondo) ? raw.fondo : CARTA_DEFAULT.fondo;
+  const c = raw?.color ?? '';
+  const color = isCartaColorId(c) || HEX_RE.test(c) ? c.toLowerCase() : CARTA_DEFAULT.color;
+  return { fondo, color };
 }
 
 /** Aplica una variante: solo cambia las variables --carta-* (el diseño es el mismo). */
@@ -23,16 +33,34 @@ export function applyCartaTheme(root: HTMLElement, theme: CartaTheme): void {
 }
 
 /**
- * Vista previa de las variantes por la dirección (?fondo=oscura&color=verde), mientras llega el
- * editor de Apariencia que las guardará por restaurante. null si la dirección no pide ninguna.
+ * Guarda la apariencia de este restaurante en el teléfono: la próxima vez, el script de index.html
+ * la pinta antes de que cargue la carta (sin destello).
+ */
+export function rememberCartaTheme(
+  storage: Storage | undefined,
+  code: string,
+  theme: CartaTheme,
+): void {
+  try {
+    storage?.setItem(
+      `carta:${code}:tema`,
+      JSON.stringify({
+        v: 1,
+        dark: isDarkFondo(theme.fondo),
+        vars: cartaVars(cartaPalette(theme.fondo, theme.color)),
+      }),
+    );
+  } catch {
+    // Navegación privada o almacenamiento lleno: solo se pierde el "sin destello" de la próxima vez.
+  }
+}
+
+/**
+ * Vista previa por la dirección (?fondo=oscura&color=verde), SOLO en desarrollo (main.ts la ignora
+ * en producción). null si la dirección no pide ninguna.
  */
 export function themeFromQuery(search: string): CartaTheme | null {
   const q = new URLSearchParams(search);
   if (!q.has('fondo') && !q.has('color')) return null;
-  const fondo = q.get('fondo') as CartaFondo;
-  const color = q.get('color') as CartaColor;
-  return {
-    fondo: CARTA_FONDO_IDS.includes(fondo) ? fondo : CARTA_DEFAULT.fondo,
-    color: CARTA_COLOR_IDS.includes(color) ? color : CARTA_DEFAULT.color,
-  };
+  return themeFrom({ fondo: q.get('fondo') ?? '', color: q.get('color') ?? '' });
 }

@@ -45,7 +45,7 @@ import { sentenceCase } from './text';
           </p>
           <button
             type="button"
-            class="min-h-12 rounded-full border border-control px-5 text-[15px] font-bold"
+            class="btn min-h-12 rounded-full border border-control px-5 text-[15px] font-bold"
             (click)="close()"
           >
             Volver al pedido

@@ -63,7 +63,7 @@ export function lineDetails(l: CartLine): string {
               >
                 <button
                   type="button"
-                  class="grid size-11 place-items-center rounded-full text-[18px] font-bold"
+                  class="btn grid size-11 place-items-center rounded-full text-[18px] font-bold"
                   [attr.aria-label]="l.qty === 1 ? 'Quitar' : 'Uno menos'"
                   (click)="qty.emit({ key: l.key, qty: l.qty - 1 })"
                 >
@@ -72,7 +72,7 @@ export function lineDetails(l: CartLine): string {
                 <span class="w-6 text-center text-[15px] font-bold tabular-nums">{{ l.qty }}</span>
                 <button
                   type="button"
-                  class="grid size-11 place-items-center rounded-full text-[18px] font-bold disabled:text-muted"
+                  class="btn grid size-11 place-items-center rounded-full text-[18px] font-bold disabled:text-muted"
                   aria-label="Uno más"
                   [disabled]="l.qty >= maxQty"
                   (click)="qty.emit({ key: l.key, qty: l.qty + 1 })"
@@ -98,7 +98,7 @@ export function lineDetails(l: CartLine): string {
         </p>
         <button
           type="button"
-          class="min-h-12 rounded-full bg-ink px-5 text-[15px] font-bold text-on-ink"
+          class="btn min-h-12 rounded-full bg-ink px-5 text-[15px] font-bold text-on-ink"
           (click)="showWaiter.emit()"
         >
           Mostrar al mesero

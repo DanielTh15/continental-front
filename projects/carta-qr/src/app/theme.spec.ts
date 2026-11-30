@@ -6,7 +6,7 @@ import {
   cartaCssVar,
   cartaPalette,
 } from '../../../../src/shared/theme/carta-presets';
-import { applyCartaTheme, themeFromQuery } from './theme';
+import { applyCartaTheme, rememberCartaTheme, themeFrom, themeFromQuery } from './theme';
 
 describe('tema de la carta (WCAG AA)', () => {
   for (const fondo of CARTA_FONDO_IDS) {
@@ -45,6 +45,38 @@ describe('tema de la carta (WCAG AA)', () => {
     expect(root.style.getPropertyValue('--carta-background')).toBe('#141211');
     expect(root.style.getPropertyValue('--carta-primary')).toBe('#4ade80');
     expect(root.style.colorScheme).toBe('dark');
+  });
+
+  it('aplica un color propio y en el fondo oscuro usa su versión aclarada', () => {
+    const root = document.createElement('div');
+    applyCartaTheme(root, { fondo: 'vainilla', color: '#7a2e8e' });
+    expect(root.style.getPropertyValue('--carta-primary')).toBe('#7a2e8e');
+    applyCartaTheme(root, { fondo: 'oscura', color: '#7a2e8e' });
+    expect(root.style.getPropertyValue('--carta-primary')).not.toBe('#7a2e8e');
+    expect(root.style.getPropertyValue('--carta-on-primary')).toBe('#141211');
+  });
+
+  it('lo que manda la API se valida: lo desconocido cae en clara + tomate', () => {
+    expect(themeFrom({ fondo: 'gris', color: 'azul' })).toEqual({ fondo: 'gris', color: 'azul' });
+    expect(themeFrom({ fondo: 'oscura', color: '#7A2E8E' })).toEqual({
+      fondo: 'oscura',
+      color: '#7a2e8e',
+    });
+    expect(themeFrom({ fondo: 'aji', color: 'url(x)' })).toEqual({
+      fondo: 'clara',
+      color: 'tomate',
+    });
+    expect(themeFrom(null)).toEqual({ fondo: 'clara', color: 'tomate' });
+  });
+
+  it('guarda la apariencia en el teléfono para pintarla sin destello la próxima vez', () => {
+    const store = new Map<string, string>();
+    const storage = { setItem: (k: string, v: string) => store.set(k, v) } as unknown as Storage;
+    rememberCartaTheme(storage, 'demo', { fondo: 'oscura', color: 'verde' });
+    const saved = JSON.parse(store.get('carta:demo:tema')!);
+    expect(saved).toMatchObject({ v: 1, dark: true });
+    expect(saved.vars['--carta-background']).toBe('#141211');
+    expect(saved.vars['--carta-primary']).toBe('#4ade80');
   });
 
   it('la vista previa por dirección solo acepta valores conocidos', () => {

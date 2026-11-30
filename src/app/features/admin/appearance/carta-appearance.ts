@@ -19,7 +19,7 @@ import {
 import { toApiError } from '../../../core/api/api-error';
 import type { CartaThemeView, MenuAdmin, MenuProduct } from '../../../core/api/types';
 import { AuthStore } from '../../../core/auth/auth.store';
-import { formatCop } from '../../../core/format/money';
+import { sentenceCase } from '../../../../shared/text/sentence-case';
 import { Button } from '../../../ui/button';
 import { ToastService } from '../../../ui/toast';
 
@@ -430,10 +430,14 @@ export class CartaAppearance {
       .sort((a, b) => (a.featuredRank ?? 0) - (b.featuredRank ?? 0));
     return featured[0] ?? all.find((p) => p.photo) ?? all[0] ?? null;
   });
-  protected readonly sampleName = computed(() => this.sample()?.name ?? 'Hamburguesa especial');
+  /** Con la misma mayúscula inicial y el mismo formato de precio que la carta. */
+  protected readonly sampleName = computed(() =>
+    sentenceCase(this.sample()?.name ?? 'Hamburguesa especial'),
+  );
   protected readonly samplePrice = computed(() => {
     const prices = this.sample()?.variants.map((v) => v.priceCop) ?? [];
-    return formatCop(prices.length ? Math.min(...prices) : 14000);
+    const cop = prices.length ? Math.min(...prices) : 14000;
+    return `$${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(cop)}`;
   });
 
   protected readonly saving = signal(false);

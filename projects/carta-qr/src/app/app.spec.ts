@@ -61,7 +61,11 @@ const sections = (el: HTMLElement) =>
 
 describe('carta pública', () => {
   beforeEach(() => history.replaceState(null, '', '/c/demo'));
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    document.documentElement.removeAttribute('style');
+  });
 
   it('muestra el encabezado, el destacado, las categorías y los platos', async () => {
     const { el, fetchMock } = await render(ok);
@@ -88,6 +92,95 @@ describe('carta pública', () => {
     expect(img.getAttribute('loading')).toBe('lazy');
     expect(img.getAttribute('srcset')).toContain('suizo-l.webp 1200w');
     expect(await a11yViolations(el)).toEqual([]);
+  });
+
+  it('aplica la apariencia elegida por el administrador y la recuerda para la próxima vez', async () => {
+    const carta = fakeCarta();
+    carta.theme = { fondo: 'oscura', color: 'verde' };
+    await render(() => Promise.resolve(new Response(JSON.stringify(carta), { status: 200 })));
+    const root = document.documentElement.style;
+    expect(root.getPropertyValue('--carta-background')).toBe('#141211');
+    expect(root.getPropertyValue('--carta-primary')).toBe('#4ade80');
+    expect(root.colorScheme).toBe('dark');
+    const saved = JSON.parse(localStorage.getItem('carta:demo:tema')!);
+    expect(saved).toMatchObject({ v: 1, dark: true });
+  });
+
+  it('mientras carga muestra un esqueleto con las medidas de la carta', async () => {
+    const { el } = await render(() => new Promise<Response>(() => {}));
+    expect(el.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(text(el.querySelector('[role="status"]'))).toBe('Cargando la carta…');
+    expect(el.querySelectorAll('.skeleton').length).toBeGreaterThan(10);
+  });
+
+  it('con un solo destacado no es carrusel', async () => {
+    const { el } = await render(ok);
+    expect(el.querySelector('[aria-roledescription="carrusel"]')).toBeNull();
+    expect(el.querySelectorAll('carta-featured [aria-label^="Ver plato"]').length).toBe(0);
+  });
+
+  it('carrusel de destacados: puntos, avance cada 5 s, pausa con el botón y con el mouse', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q }));
+    const carta = fakeCarta();
+    carta.featured = ['p-suizo', 'p-especial'];
+    const { fixture, el } = await render(() =>
+      Promise.resolve(new Response(JSON.stringify(carta), { status: 200 })),
+    );
+    const region = el.querySelector<HTMLElement>('[aria-roledescription="carrusel"]')!;
+    expect(region.getAttribute('aria-label')).toBe('Platos destacados');
+    const slides = [...region.querySelectorAll<HTMLElement>('[aria-roledescription="plato"]')];
+    expect(slides.map((s) => s.getAttribute('aria-label'))).toEqual(['1 de 2', '2 de 2']);
+    const current = () => region.querySelector('[aria-current="true"]')!.getAttribute('aria-label');
+    expect(current()).toBe('Ver plato 1: Suizo');
+    expect(slides[1]!.hasAttribute('inert')).toBe(true);
+    expect(await a11yViolations(region)).toEqual([]);
+
+    vi.advanceTimersByTime(5000);
+    await settle(fixture);
+    expect(current()).toBe('Ver plato 2: Especial Fast Food');
+    expect(slides[0]!.hasAttribute('inert')).toBe(true);
+
+    buttonWith(region, 'Pausar el carrusel').click();
+    await settle(fixture);
+    vi.advanceTimersByTime(15000);
+    await settle(fixture);
+    expect(current()).toBe('Ver plato 2: Especial Fast Food');
+    // En pausa, los cambios se anuncian; mientras avanza solo, no.
+    expect(region.querySelector('[aria-live]')!.getAttribute('aria-live')).toBe('polite');
+
+    buttonWith(region, 'Reanudar el carrusel').click();
+    region.dispatchEvent(new Event('mouseenter'));
+    await settle(fixture);
+    vi.advanceTimersByTime(15000);
+    await settle(fixture);
+    expect(current()).toBe('Ver plato 2: Especial Fast Food');
+    region.dispatchEvent(new Event('mouseleave'));
+    await settle(fixture);
+    vi.advanceTimersByTime(5000);
+    await settle(fixture);
+    expect(current()).toBe('Ver plato 1: Suizo');
+
+    buttonWith(region, 'Ver plato 2: Especial Fast Food').click();
+    await settle(fixture);
+    expect(current()).toBe('Ver plato 2: Especial Fast Food');
+  });
+
+  it('con "reducir movimiento" el carrusel no avanza solo', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }));
+    const carta = fakeCarta();
+    carta.featured = ['p-suizo', 'p-especial'];
+    const { fixture, el } = await render(() =>
+      Promise.resolve(new Response(JSON.stringify(carta), { status: 200 })),
+    );
+    const region = el.querySelector<HTMLElement>('[aria-roledescription="carrusel"]')!;
+    expect(() => buttonWith(region, 'Pausar el carrusel')).toThrow();
+    vi.advanceTimersByTime(20000);
+    await settle(fixture);
+    expect(region.querySelector('[aria-current="true"]')!.getAttribute('aria-label')).toBe(
+      'Ver plato 1: Suizo',
+    );
   });
 
   it('el buscador filtra platos y categorías, y avisa si no hay nada', async () => {

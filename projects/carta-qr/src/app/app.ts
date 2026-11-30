@@ -6,20 +6,26 @@ import {
   type ElementRef,
   effect,
   inject,
+  InjectionToken,
   Injector,
   signal,
   viewChild,
 } from '@angular/core';
 import { CartStore, quickItem } from './cart';
 import { CartView } from './cart-view';
-import { codeFromPath, featuredProduct, fetchCarta, matches } from './carta-source';
+import { codeFromPath, featuredList, fetchCarta, matches } from './carta-source';
 import { Featured } from './featured';
 import { formatCop } from './money';
 import { type Added, ProductDetail } from './product-detail';
 import { ProductCard } from './product-card';
 import { initials, sentenceCase } from './text';
 import type { CartaProduct, PublicCarta } from './types';
+import { Reveal } from './reveal';
+import { applyCartaTheme, type CartaTheme, rememberCartaTheme, themeFrom } from './theme';
 import { WaiterView } from './waiter-view';
+
+/** Solo en desarrollo: la variante pedida por ?fondo=&color= (ver main.ts). */
+export const DEV_THEME_PREVIEW = new InjectionToken<CartaTheme | null>('DEV_THEME_PREVIEW');
 
 type State =
   { kind: 'loading' } | { kind: 'ready' } | { kind: 'error'; message: string; retry: boolean };
@@ -34,17 +40,66 @@ const reducedMotion = () =>
  */
 @Component({
   selector: 'carta-root',
-  imports: [Featured, ProductCard, ProductDetail, CartView, WaiterView],
+  imports: [Featured, ProductCard, ProductDetail, CartView, WaiterView, Reveal],
   template: `
     @switch (state().kind) {
       @case ('loading') {
-        <div class="mx-auto max-w-[90rem] px-4 pt-4 xl:px-8" aria-busy="true">
-          <div class="flex items-center gap-3">
-            <div class="size-11 rounded-full bg-placeholder"></div>
-            <p class="text-[15px] text-muted">Cargando la carta…</p>
+        <!-- Esqueleto con las mismas medidas de la carta: al llegar, nada salta de lugar. -->
+        <div class="mx-auto max-w-[90rem]" aria-busy="true">
+          <p class="sr-only" role="status">Cargando la carta…</p>
+          <div
+            class="flex flex-col gap-3 px-4 pt-4 md:px-6 xl:flex-row xl:items-center xl:justify-between xl:gap-8 xl:px-8 xl:pt-6"
+            aria-hidden="true"
+          >
+            <div class="flex items-center gap-3">
+              <div class="skeleton size-11 shrink-0 rounded-full xl:size-13"></div>
+              <div class="flex flex-col gap-1.5">
+                <div class="skeleton h-[18px] w-40 rounded-full"></div>
+                <div class="skeleton h-[13px] w-52 rounded-full"></div>
+              </div>
+            </div>
+            <div class="skeleton h-11 rounded-full xl:w-[360px]"></div>
           </div>
-          <div class="mt-4 h-11 rounded-full bg-surface"></div>
-          <div class="mt-4 h-[210px] rounded-[24px] bg-placeholder xl:h-[360px]"></div>
+          <div
+            class="skeleton mx-4 mt-4 h-[372px] rounded-[24px] md:mx-6 xl:mx-8 xl:mt-6 xl:h-[420px]"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="flex gap-2 overflow-hidden px-4 pt-4 pb-3 md:px-6 xl:hidden"
+            aria-hidden="true"
+          >
+            @for (w of skeletonChips; track $index) {
+              <div class="skeleton h-11 shrink-0 rounded-full" [style.width.px]="w"></div>
+            }
+          </div>
+          <div
+            class="xl:grid xl:grid-cols-[200px_minmax(0,1fr)_340px] xl:gap-8 xl:px-8 xl:pt-4"
+            aria-hidden="true"
+          >
+            <div class="hidden xl:block"></div>
+            <div class="px-4 pt-6 md:px-6 xl:px-0">
+              <div class="skeleton mb-3 h-[26px] w-36 rounded-full"></div>
+              <div
+                class="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] md:gap-4"
+              >
+                @for (n of skeletonCards; track n) {
+                  <div
+                    class="flex flex-col overflow-hidden rounded-[20px] border border-line bg-surface xl:rounded-[22px]"
+                  >
+                    <div class="skeleton h-[140px] xl:h-[160px]"></div>
+                    <div class="flex flex-col gap-2 p-3 xl:p-4">
+                      <div class="skeleton h-4 w-3/4 rounded-full"></div>
+                      <div class="skeleton h-3 w-full rounded-full"></div>
+                      <div class="mt-2 flex items-center justify-between">
+                        <div class="skeleton h-4 w-16 rounded-full"></div>
+                        <div class="skeleton size-11 rounded-full"></div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
         </div>
       }
       @case ('error') {
@@ -115,11 +170,11 @@ const reducedMotion = () =>
               </div>
             </header>
 
-            @if (!query() && featured(); as f) {
+            @if (!query() && featured().length) {
               <carta-featured
                 class="mx-4 mt-4 md:mx-6 xl:mx-8 xl:mt-6"
-                [product]="f"
-                (add)="quickAdd(f)"
+                [products]="featured()"
+                (add)="quickAdd($event)"
               />
             }
 
@@ -146,7 +201,7 @@ const reducedMotion = () =>
                 <!-- Teléfono y tableta: chips con desplazamiento horizontal. -->
                 <nav
                   aria-label="Ir a una categoría"
-                  class="sticky top-0 z-10 bg-background pt-4 pb-3 xl:hidden"
+                  class="sticky top-0 z-20 bg-background pt-4 pb-3 xl:hidden"
                 >
                   <ul #chips class="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:px-6">
                     @for (cat of visible(); track cat.id) {
@@ -154,7 +209,7 @@ const reducedMotion = () =>
                         <a
                           [href]="path + '#cat-' + cat.id"
                           [attr.data-chip]="cat.id"
-                          class="inline-flex min-h-11 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                          class="btn inline-flex min-h-11 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
                           [attr.aria-current]="active() === cat.id ? 'true' : null"
                           >{{ cap(cat.name) }}</a
                         >
@@ -191,7 +246,7 @@ const reducedMotion = () =>
                       class="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] md:gap-4"
                     >
                       @for (p of cat.products; track p.id) {
-                        <li>
+                        <li [cartaReveal]="p.id">
                           <carta-product-card
                             class="h-full"
                             [product]="p"
@@ -235,12 +290,12 @@ const reducedMotion = () =>
           <!-- Teléfono y tableta: barra flotante del pedido (la única sombra de la carta). -->
           @if (cart.count() > 0 && !panelInView()) {
             <div
-              class="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 xl:hidden"
+              class="fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 xl:hidden"
             >
               <button
                 #bar
                 type="button"
-                class="mx-auto flex min-h-14 w-full max-w-xl items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-3 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
+                class="btn mx-auto flex min-h-14 w-full max-w-xl items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-3 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
                 (click)="openCart()"
               >
                 <span
@@ -279,7 +334,7 @@ const reducedMotion = () =>
             >
               <button
                 type="button"
-                class="grid size-11 shrink-0 place-items-center rounded-full border border-control"
+                class="btn grid size-11 shrink-0 place-items-center rounded-full border border-control"
                 aria-label="Volver a la carta"
                 (click)="closeCart()"
               >
@@ -329,10 +384,14 @@ export class CartaApp {
   /** Los enlaces a las categorías llevan la ruta: con <base href="/">, "#cat-x" saldría de la carta. */
   protected readonly path = globalThis.location?.pathname ?? '';
 
+  /** Los platos de la portada: los destacados (carrusel) o uno elegido por la regla. */
   protected readonly featured = computed(() => {
     const c = this.carta();
-    return c ? featuredProduct(c) : null;
+    return c ? featuredList(c) : [];
   });
+  protected readonly skeletonChips = [80, 96, 90, 84, 104];
+  protected readonly skeletonCards = [1, 2, 3, 4, 5, 6];
+  private readonly devPreview = inject(DEV_THEME_PREVIEW, { optional: true });
   protected readonly monogram = computed(() => initials(this.carta()?.restaurant.name ?? ''));
   /** Categorías con los platos que coinciden con la búsqueda (las vacías no se muestran). */
   protected readonly visible = computed(() => {
@@ -425,6 +484,10 @@ export class CartaApp {
       this.state.set({ kind: 'error', message: result.message, retry: result.kind === 'network' });
       return;
     }
+    // La apariencia que eligió el administrador (o, en desarrollo, la de ?fondo=&color=).
+    const theme = this.devPreview ?? themeFrom(result.carta.theme);
+    applyCartaTheme(document.documentElement, theme);
+    if (!this.devPreview) rememberCartaTheme(globalThis.localStorage, code, theme);
     this.carta.set(result.carta);
     this.state.set({ kind: 'ready' });
     document.title = `Carta de ${result.carta.restaurant.name}`;

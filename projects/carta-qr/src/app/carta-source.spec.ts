@@ -1,4 +1,11 @@
-import { codeFromPath, featuredProduct, fetchCarta, matches, priceFrom } from './carta-source';
+import {
+  codeFromPath,
+  featuredList,
+  featuredProduct,
+  fetchCarta,
+  matches,
+  priceFrom,
+} from './carta-source';
 import { fakeCarta, product } from './testing';
 
 const json = (status: number, body: unknown) =>
@@ -50,6 +57,23 @@ describe('de dónde sale la carta', () => {
     expect(featuredProduct(plain)?.id).toBe('x');
     plain.categories = [];
     expect(featuredProduct(plain)).toBeNull();
+  });
+
+  it('la portada usa los destacados del administrador, en su orden; si no hay, uno por la regla', () => {
+    const carta = fakeCarta();
+    expect(featuredList(carta).map((p) => p.id)).toEqual(['p-especial']);
+    carta.featured = ['p-suizo', 'p-borrado', 'p-agotado', 'p-sencillo'];
+    // Lo que ya no existe o se agotó no sale.
+    expect(featuredList(carta).map((p) => p.id)).toEqual(['p-suizo', 'p-sencillo']);
+  });
+
+  it('usa la petición que index.html ya empezó, una sola vez', async () => {
+    const carta = fakeCarta();
+    const g = globalThis as { __carta?: Promise<Response> };
+    g.__carta = json(200, carta);
+    const never = (() => Promise.reject(new Error('no debía pedirla otra vez'))) as typeof fetch;
+    expect(await fetchCarta('demo', never)).toEqual({ ok: true, carta });
+    expect(g.__carta).toBeUndefined();
   });
 
   it('el buscador encuentra por nombre, descripción o categoría, sin tildes ni mayúsculas', () => {

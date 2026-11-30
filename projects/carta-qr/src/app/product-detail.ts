@@ -53,7 +53,7 @@ export function groupRule(g: CartaModifierGroup): string {
               />
               <button
                 type="button"
-                class="absolute top-4 left-4 grid size-11 place-items-center rounded-full bg-background text-text"
+                class="btn absolute top-4 left-4 grid size-11 place-items-center rounded-full bg-background text-text"
                 aria-label="Volver a la carta"
                 (click)="close()"
               >
@@ -187,7 +187,7 @@ export function groupRule(g: CartaModifierGroup): string {
               >
                 <button
                   type="button"
-                  class="grid size-11 place-items-center rounded-full text-[20px] font-bold disabled:text-muted"
+                  class="btn grid size-11 place-items-center rounded-full text-[20px] font-bold disabled:text-muted"
                   aria-label="Uno menos"
                   [disabled]="qty() <= 1"
                   (click)="qty.set(qty() - 1)"
@@ -201,7 +201,7 @@ export function groupRule(g: CartaModifierGroup): string {
                 >
                 <button
                   type="button"
-                  class="grid size-11 place-items-center rounded-full text-[20px] font-bold disabled:text-muted"
+                  class="btn grid size-11 place-items-center rounded-full text-[20px] font-bold disabled:text-muted"
                   aria-label="Uno más"
                   [disabled]="qty() >= maxQty"
                   (click)="qty.set(qty() + 1)"
@@ -211,7 +211,7 @@ export function groupRule(g: CartaModifierGroup): string {
               </div>
               <button
                 type="button"
-                class="flex min-h-12 flex-1 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-on-primary"
+                class="btn flex min-h-12 flex-1 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-on-primary"
                 [attr.aria-describedby]="tried() && missing().length ? 'detalle-falta' : null"
                 (click)="add()"
               >

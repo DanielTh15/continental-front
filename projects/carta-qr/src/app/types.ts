@@ -44,7 +44,10 @@ export interface CartaModifierGroup {
 export interface PublicCarta {
   version: string;
   restaurant: { code: string; name: string; logo: ImageUrls | null; cover: ImageUrls | null };
-  theme: { preset: string };
+  /** Apariencia elegida en Administración: fondo y color (id de la lista o #rrggbb propio). */
+  theme: { fondo: string; color: string };
+  /** Platos destacados para el carrusel de la portada, en su orden (solo los disponibles). */
+  featured: string[];
   categories: CartaCategory[];
   modifierGroups: CartaModifierGroup[];
 }

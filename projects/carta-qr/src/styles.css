@@ -168,6 +168,107 @@
   }
 }
 
+/*
+ * Dinamismo: ningún efecto cambia el tamaño ni el lugar de las cosas (solo opacidad, transform,
+ * filtro y color de borde). Con "reducir movimiento", todo es instantáneo (regla al final).
+ */
+@layer components {
+  /* Tarjetas que aparecen al desplazarse (directiva cartaReveal). */
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      transition:
+        opacity 300ms ease-out,
+        transform 300ms ease-out;
+      transition-delay: var(--reveal-delay, 0ms);
+    }
+
+    .reveal:not(.is-in) {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  /* Esqueleto mientras llega la carta: brillo suave de izquierda a derecha. */
+  .skeleton {
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        color-mix(in srgb, var(--carta-surface) 70%, transparent) 50%,
+        transparent 70%
+      )
+      var(--carta-placeholder);
+    background-size: 220% 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton {
+      animation: shimmer 1.4s linear infinite;
+    }
+  }
+
+  .btn {
+    transition:
+      transform 150ms ease-out,
+      filter 150ms ease-out;
+  }
+
+  .card-photo img {
+    transition: transform 400ms ease-out;
+  }
+
+  .card {
+    transition: border-color 150ms ease-out;
+  }
+
+  /* Solo con mouse: botones un poco más oscuros y 1 px arriba; tarjetas con el borde más marcado y
+     la foto con un mini zoom dentro de su recuadro (que ya recorta: overflow hidden). */
+  @media (hover: hover) {
+    .btn:not(:disabled):hover {
+      filter: brightness(0.92);
+      transform: translateY(-1px);
+    }
+
+    .card:hover {
+      border-color: color-mix(in srgb, var(--carta-line), var(--carta-text) 22%);
+    }
+
+    .card:hover .card-photo img {
+      transform: scale(1.05);
+    }
+  }
+
+  /* Al tocar en el celular, el botón se hunde un poco. */
+  @media (hover: none) {
+    .btn:not(:disabled):active {
+      transform: scale(0.97);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+
+  .card:hover .card-photo img {
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+
+  to {
+    background-position: -120% 0;
+  }
+}
+
 @keyframes screen-in {
   from {
     transform: translateY(1.5rem);

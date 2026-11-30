@@ -21,7 +21,8 @@ export function fakeCarta(): PublicCarta {
   return {
     version: 'c1-t1-aji',
     restaurant: { code: 'demo', name: 'FAST FOOD DEMO', logo: null, cover: null },
-    theme: { preset: 'aji' },
+    theme: { fondo: 'clara', color: 'tomate' },
+    featured: [],
     categories: [
       {
         id: 'c-perros',

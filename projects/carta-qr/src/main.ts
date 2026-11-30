@@ -1,12 +1,15 @@
-import { provideBrowserGlobalErrorListeners } from '@angular/core';
+import { isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { CartaApp } from './app/app';
-import { applyCartaTheme, themeFromQuery } from './app/theme';
+import { CartaApp, DEV_THEME_PREVIEW } from './app/app';
+import { themeFromQuery } from './app/theme';
 
-// Variante pedida por la dirección: se aplica antes de pintar la carta.
-const preview = themeFromQuery(location.search);
-if (preview) applyCartaTheme(document.documentElement, preview);
+// Solo en desarrollo: ?fondo=oscura&color=verde prueba una variante sin guardarla (gana sobre la de
+// la API). En producción la apariencia sale únicamente de lo que eligió el administrador.
+const preview = isDevMode() ? themeFromQuery(location.search) : null;
 
-bootstrapApplication(CartaApp, { providers: [provideBrowserGlobalErrorListeners()] }).catch(
-  (err: unknown) => console.error(err),
-);
+bootstrapApplication(CartaApp, {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    { provide: DEV_THEME_PREVIEW, useValue: preview },
+  ],
+}).catch((err: unknown) => console.error(err));

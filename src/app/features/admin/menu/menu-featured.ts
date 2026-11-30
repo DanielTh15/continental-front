@@ -43,6 +43,7 @@ import { MAX_FEATURED, MenuEditor } from './menu-editor';
               }
               <span class="min-w-0 flex-1 font-semibold">
                 {{ p.name }}
+                <span class="font-normal text-muted">· {{ categoryOf(p.categoryId) }}</span>
                 @if (p.isSoldOut || !p.isActive) {
                   <span class="block text-sm font-normal text-muted"
                     >{{ p.isActive ? 'Agotado' : 'Desactivado' }}: no sale en la carta hasta que
@@ -79,4 +80,9 @@ import { MAX_FEATURED, MenuEditor } from './menu-editor';
 export class MenuFeatured {
   protected readonly editor = inject(MenuEditor);
   protected readonly max = MAX_FEATURED;
+
+  /** El nombre puede repetirse en dos categorías (Especial Fast Food): se muestra la categoría. */
+  protected categoryOf(id: string) {
+    return this.editor.categories().find((c) => c.id === id)?.name ?? '';
+  }
 }
