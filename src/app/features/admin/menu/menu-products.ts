@@ -8,13 +8,14 @@ import { EmptyState } from '../../../ui/empty-state';
 import { INPUT_CLASS } from '../../../ui/field';
 import { StatusBadge } from '../../../ui/status-badge';
 import { CategoryDialog, type CategoryDialogData } from './category.dialog';
-import { MenuEditor } from './menu-editor';
+import { MAX_FEATURED, MenuEditor } from './menu-editor';
+import { MenuFeatured } from './menu-featured';
 import { MoveButtons } from '../../../ui/move-buttons';
 import { ProductDialog, type ProductDialogData } from './product.dialog';
 
 @Component({
   selector: 'app-menu-products',
-  imports: [Button, EmptyState, StatusBadge, MoveButtons, NgTemplateOutlet],
+  imports: [Button, EmptyState, StatusBadge, MoveButtons, NgTemplateOutlet, MenuFeatured],
   template: `
     @if (editor.categories().length === 0) {
       <app-empty-state
@@ -28,6 +29,7 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
       </app-empty-state>
     } @else {
       <div class="flex flex-col gap-4">
+        <app-menu-featured />
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label for="carta-buscar" class="sr-only">Buscar producto</label>
           <input
@@ -221,6 +223,11 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
           } @else if (p.isSoldOut) {
             <app-status-badge tone="error" label="Agotado" />
           }
+          @if (p.featuredRank) {
+            <span class="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold"
+              ><span aria-hidden="true">★ </span>Destacado {{ p.featuredRank }}</span
+            >
+          }
           @if (!editor.readOnly()) {
             @if (p.isActive) {
               <button
@@ -232,6 +239,20 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
                 [attr.aria-label]="(p.isSoldOut ? 'Hay de nuevo: ' : 'Marcar agotado: ') + p.name"
               >
                 {{ p.isSoldOut ? 'Hay de nuevo' : 'Agotado' }}
+              </button>
+            }
+            @if (p.isActive && (p.featuredRank || editor.featured().length < maxFeatured)) {
+              <button
+                appButton
+                variant="secondary"
+                type="button"
+                [disabled]="editor.busy()"
+                [attr.aria-label]="
+                  (p.featuredRank ? 'Quitar de destacados: ' : 'Destacar en la carta: ') + p.name
+                "
+                (click)="editor.toggleFeatured(p)"
+              >
+                {{ p.featuredRank ? 'Quitar destacado' : 'Destacar en la carta' }}
               </button>
             }
             @if (ids) {
@@ -273,6 +294,7 @@ export class MenuProducts {
   protected readonly inputClass = INPUT_CLASS;
   protected readonly money = formatCop;
   protected readonly query = signal('');
+  protected readonly maxFeatured = MAX_FEATURED;
 
   /** La categoría elegida se conserva al recargar; si desaparece, la primera. */
   protected readonly selectedId = linkedSignal<MenuCategory[], string | null>({

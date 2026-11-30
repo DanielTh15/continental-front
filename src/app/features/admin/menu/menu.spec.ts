@@ -35,6 +35,7 @@ const product = (over: Partial<MenuProduct>): MenuProduct => ({
   sort: 0,
   isActive: true,
   isSoldOut: false,
+  featuredRank: null,
   variants: [{ id: 'v1', name: 'Único', priceCop: 3700, sort: 0, isActive: true }],
   modifierGroupIds: ['g1'],
   ...over,
@@ -160,6 +161,64 @@ describe('carta (administración)', () => {
     req.flush({ updated: 2 });
     await new Promise((r) => setTimeout(r));
     http.expectOne('/api/menu').flush(MENU);
+  });
+
+  it('destacar en la carta: se agrega al final, se ordena y se quita (hasta 5)', async () => {
+    const { fixture, el } = await render();
+    expect(text(el.querySelector('app-menu-featured')!)).toContain('0 de 5');
+    button(el, 'Destacar en la carta: SUIZO').click();
+    const add = http.expectOne('/api/menu/featured');
+    expect(add.request.method).toBe('PUT');
+    expect(add.request.body).toEqual({ productIds: ['p2'] });
+    add.flush({ productIds: ['p2'] });
+    await new Promise((r) => setTimeout(r));
+    // La API es la fuente de verdad: con dos destacados, el panel los lista en su orden.
+    const withFeatured = structuredClone(MENU);
+    const [p1, p2] = withFeatured.categories[0]!.products;
+    p1!.featuredRank = 2;
+    p2!.featuredRank = 1;
+    http.expectOne('/api/menu').flush(withFeatured);
+    await fixture.whenStable();
+    const panel = el.querySelector('app-menu-featured')!;
+    expect(text(panel)).toContain('2 de 5');
+    expect([...panel.querySelectorAll('li')].map((li) => text(li).trim())).toEqual([
+      expect.stringContaining('SUIZO'),
+      expect.stringContaining('SENCILLO'),
+    ]);
+    expect(text(el)).toContain('Destacado 1');
+    expect(await a11yViolations(panel)).toEqual([]);
+
+    button(panel as HTMLElement, 'Subir SENCILLO').click();
+    const order = http.expectOne('/api/menu/featured');
+    expect(order.request.body).toEqual({ productIds: ['p1', 'p2'] });
+    order.flush({ productIds: ['p1', 'p2'] });
+    await new Promise((r) => setTimeout(r));
+    http.expectOne('/api/menu').flush(withFeatured);
+    await fixture.whenStable();
+
+    button(panel as HTMLElement, 'Quitar de destacados: SUIZO').click();
+    const remove = http.expectOne('/api/menu/featured');
+    expect(remove.request.body).toEqual({ productIds: ['p1'] });
+    remove.flush({ productIds: ['p1'] });
+    await new Promise((r) => setTimeout(r));
+    http.expectOne('/api/menu').flush(MENU);
+  });
+
+  it('con 5 destacados, los demás no ofrecen "Destacar"', async () => {
+    TestBed.inject(AuthStore).session.set(fakeSession('ADMIN'));
+    const full = structuredClone(MENU);
+    const extra = [3, 4, 5, 6, 7].map((n, i) =>
+      product({ id: `f${n}`, name: `DESTACADO ${n}`, featuredRank: i + 1, sort: n }),
+    );
+    full.categories[0]!.products.push(...extra);
+    const fixture = TestBed.createComponent(MenuPage);
+    TestBed.tick();
+    http.expectOne('/api/menu').flush(full);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(text(el)).toContain('5 de 5');
+    expect(() => button(el, 'Destacar en la carta: SENCILLO')).toThrow();
+    expect(button(el, 'Quitar de destacados: DESTACADO 3')).toBeTruthy();
   });
 
   it('la categoría sin estación lo avisa; buscar ignora tildes y encuentra en toda la carta', async () => {

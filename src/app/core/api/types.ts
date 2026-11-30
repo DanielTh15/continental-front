@@ -13,6 +13,16 @@ export interface ThemeView {
   version: number;
 }
 
+/** GET/PUT /api/theme/carta: apariencia de la carta del cliente (aparte del tema del personal). */
+export interface CartaThemeView {
+  fondo: 'clara' | 'gris' | 'vainilla' | 'oscura';
+  /** tomate, naranja, verde, azul o un color propio #rrggbb. */
+  color: string;
+  version: number;
+  /** Código de la carta pública (/c/<código>); null si el restaurante aún no tiene. */
+  publicCode: string | null;
+}
+
 export interface SessionView {
   user: {
     id: string;
@@ -109,6 +119,8 @@ export interface MenuProduct {
   sort: number;
   isActive: boolean;
   isSoldOut: boolean;
+  /** Puesto en el carrusel de la carta pública (1 a 5), o null si no está destacado. */
+  featuredRank: number | null;
   variants: MenuVariant[];
   modifierGroupIds: string[];
 }
