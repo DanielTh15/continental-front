@@ -81,8 +81,28 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
         </div>
       </div>
       @if (nav().length > 1) {
-        <nav class="mx-auto max-w-6xl overflow-x-auto px-2" aria-label="Secciones">
-          <ul class="flex gap-1">
+        <!-- En el celular las secciones van en un menú que se abre: así ninguna queda escondida. -->
+        <div class="mx-auto max-w-6xl px-4 pb-3 md:hidden">
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            class="w-full"
+            aria-controls="secciones"
+            [attr.aria-expanded]="menuOpen()"
+            (click)="menuOpen.set(!menuOpen())"
+          >
+            {{ menuOpen() ? 'Cerrar menú' : 'Menú: ' + nav().length + ' secciones' }}
+            <span aria-hidden="true">{{ menuOpen() ? '▴' : '▾' }}</span>
+          </button>
+        </div>
+        <nav
+          id="secciones"
+          class="mx-auto max-w-6xl px-2 md:block"
+          [class.hidden]="!menuOpen()"
+          aria-label="Secciones"
+        >
+          <ul class="grid grid-cols-2 gap-1 pb-3 md:flex md:flex-wrap md:pb-0">
             @for (item of nav(); track item.path) {
               <li>
                 <a
@@ -90,7 +110,8 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
                   routerLinkActive="border-primary bg-primary-soft text-primary"
                   [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                   ariaCurrentWhenActive="page"
-                  class="inline-flex min-h-12 items-center rounded-t-xl border-b-4 border-transparent px-4 font-semibold whitespace-nowrap transition-colors hover:bg-surface-muted"
+                  (click)="menuOpen.set(false)"
+                  class="flex min-h-12 items-center rounded-xl border-b-4 border-transparent px-4 font-semibold transition-colors hover:bg-surface-muted md:inline-flex md:rounded-b-none md:whitespace-nowrap"
                   >{{ item.label }}</a
                 >
               </li>
@@ -160,6 +181,8 @@ export class AppShell {
 
   protected readonly support = this.auth.support;
   protected readonly leaving = signal(false);
+  /** Menú de secciones en el celular. */
+  protected readonly menuOpen = signal(false);
   private readonly now = signal(Date.now());
 
   protected readonly roleLabel = computed(() => {
