@@ -62,7 +62,7 @@ function readPlanPref(): boolean {
           <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Zona">
             <button
               type="button"
-              class="min-h-12 shrink-0 rounded-full border-2 px-4 font-semibold"
+              class="min-h-14 shrink-0 rounded-full border-2 px-4 font-semibold"
               [class]="chip(zone() === null)"
               [attr.aria-pressed]="zone() === null"
               (click)="zone.set(null)"
@@ -72,7 +72,7 @@ function readPlanPref(): boolean {
             @for (z of zones(); track z.id) {
               <button
                 type="button"
-                class="min-h-12 shrink-0 rounded-full border-2 px-4 font-semibold"
+                class="min-h-14 shrink-0 rounded-full border-2 px-4 font-semibold"
                 [class]="chip(zone() === z.id)"
                 [attr.aria-pressed]="zone() === z.id"
                 (click)="zone.set(z.id)"
@@ -90,7 +90,7 @@ function readPlanPref(): boolean {
               @if (placed(z)) {
                 <button
                   type="button"
-                  class="min-h-11 rounded-xl border border-line px-3 text-sm font-semibold"
+                  class="min-h-13 rounded-xl border border-line px-3 text-sm font-semibold"
                   [attr.aria-pressed]="planView()"
                   (click)="togglePlan()"
                 >
@@ -115,11 +115,11 @@ function readPlanPref(): boolean {
                 >
                   @if (byTable().get(t.id); as o) {
                     <a
-                      class="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-hue-orange bg-hue-orange-soft p-2 text-center shadow-sm"
+                      class="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-hue-orange bg-hue-orange-soft p-2 text-center shadow-sm"
                       [routerLink]="['/mesas/pedido', o.id]"
                       [attr.aria-label]="tableAria(t.label, o)"
                     >
-                      <span class="text-xl leading-tight font-bold">{{ short(t.label) }}</span>
+                      <span class="text-2xl leading-tight font-bold">{{ short(t.label) }}</span>
                       <span class="text-sm font-semibold tabular-nums">{{
                         money(o.totalCop)
                       }}</span>
@@ -135,12 +135,12 @@ function readPlanPref(): boolean {
                     </a>
                   } @else {
                     <a
-                      class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 text-center shadow-sm transition-colors hover:border-hue-mint"
+                      class="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 text-center shadow-sm transition-colors hover:border-hue-mint"
                       [routerLink]="['/mesas/carta']"
                       [queryParams]="{ mesa: t.id }"
                       [attr.aria-label]="t.label + ', libre, ' + t.seats + ' puestos'"
                     >
-                      <span class="text-xl leading-tight font-bold">{{ short(t.label) }}</span>
+                      <span class="text-2xl leading-tight font-bold">{{ short(t.label) }}</span>
                       <span class="text-sm text-muted"
                         ><span aria-hidden="true">○ </span>Libre · {{ t.seats }}</span
                       >
@@ -176,7 +176,7 @@ function readPlanPref(): boolean {
       }
 
       <div
-        class="fixed inset-x-0 bottom-0 border-t border-line bg-surface p-3 sm:static sm:border-0 sm:bg-transparent sm:p-0"
+        class="fixed inset-x-0 bottom-[var(--pos-bottom-nav,0px)] border-t border-line bg-surface p-3 sm:static sm:border-0 sm:bg-transparent sm:p-0"
       >
         <div class="flex gap-3">
           <a appButton size="lg" variant="secondary" class="grow" routerLink="/mesas/carta"

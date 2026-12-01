@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 
 /** Estilo común de los campos de texto (grandes, con foco visible). */
 export const INPUT_CLASS =
-  'block w-full min-h-12 rounded-xl border border-line bg-surface px-4 text-base text-text ' +
+  'block w-full min-h-14 rounded-xl border border-line bg-surface px-4 text-lg text-text ' +
   'placeholder:text-muted aria-[invalid=true]:border-danger';
 
 /**

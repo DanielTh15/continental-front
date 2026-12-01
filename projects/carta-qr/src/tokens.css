@@ -21,13 +21,3 @@
   --carta-on-ink: #17130f;
   --carta-scrim: #000000;
 }
-
-/* Los seis colores de la marca, solo para la franja decorativa de arriba (nunca llevan texto). */
-:root {
-  --brand-hue-red: #d33a34;
-  --brand-hue-orange: #ff8a00;
-  --brand-hue-yellow: #ffdc4f;
-  --brand-hue-mint: #39dbb0;
-  --brand-hue-blue: #166aea;
-  --brand-hue-lavender: #b07ff6;
-}

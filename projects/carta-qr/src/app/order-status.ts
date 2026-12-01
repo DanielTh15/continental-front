@@ -59,7 +59,7 @@ const TEXT = {
         @if (r().lines.length) {
           <details class="mt-2">
             <summary
-              class="flex min-h-11 cursor-pointer items-center text-[14px] font-semibold underline"
+              class="flex min-h-12 cursor-pointer items-center text-[14px] font-semibold underline"
             >
               Ver detalle ({{ count() }})
             </summary>
@@ -90,7 +90,7 @@ const TEXT = {
       @if (r().status !== 'PENDIENTE') {
         <button
           type="button"
-          class="btn min-h-11 shrink-0 rounded-full border border-control px-4 text-[14px] font-semibold"
+          class="btn min-h-12 shrink-0 rounded-full border border-control px-4 text-[14px] font-semibold"
           (click)="dismiss.emit()"
         >
           Entendido

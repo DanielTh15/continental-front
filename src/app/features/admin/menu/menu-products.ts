@@ -70,7 +70,7 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
               @for (c of editor.categories(); track c.id) {
                 <button
                   type="button"
-                  class="flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-surface-muted"
+                  class="flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-surface-muted"
                   [class.bg-primary-soft]="c.id === selectedId()"
                   [class.font-semibold]="c.id === selectedId()"
                   [attr.aria-current]="c.id === selectedId() ? 'true' : null"

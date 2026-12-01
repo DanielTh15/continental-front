@@ -6,13 +6,13 @@ import { WaiterData } from './waiter-data';
   selector: 'app-sync-status',
   template: `
     <p
-      class="inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-semibold"
+      class="inline-flex min-h-13 items-center gap-2 rounded-full border px-3 text-sm font-semibold"
       [class]="tone()"
       role="status"
     >
       <span aria-hidden="true">{{ view().icon }}</span>{{ view().text }}
       @if (canRetry()) {
-        <button type="button" class="min-h-11 px-1 underline" (click)="data.refresh()">
+        <button type="button" class="min-h-13 px-1 underline" (click)="data.refresh()">
           Reintentar
         </button>
       }

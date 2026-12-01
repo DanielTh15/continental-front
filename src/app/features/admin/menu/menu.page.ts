@@ -64,7 +64,7 @@ const TABS: { id: Tab; label: string }[] = [
               [attr.aria-selected]="tab() === t.id"
               [attr.aria-controls]="'panel-' + t.id"
               [tabIndex]="tab() === t.id ? 0 : -1"
-              class="min-h-12 shrink-0 border-b-4 px-4 font-semibold"
+              class="min-h-14 shrink-0 border-b-4 px-4 font-semibold"
               [class.border-primary]="tab() === t.id"
               [class.border-transparent]="tab() !== t.id"
               [class.text-muted]="tab() !== t.id"

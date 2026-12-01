@@ -28,7 +28,7 @@ export interface ProductDialogData {
               <div class="grid grid-cols-2 gap-2">
                 @for (v of data.product.variants; track v.id) {
                   <label
-                    class="flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-xl border-2 px-3"
+                    class="flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-xl border-2 px-3"
                     [class]="
                       v.id === variantId() ? 'border-primary bg-primary-soft' : 'border-line'
                     "
@@ -57,7 +57,7 @@ export interface ProductDialogData {
               <ul class="flex flex-col gap-2">
                 @for (mo of g.modifiers; track mo.id) {
                   <li
-                    class="flex min-h-12 items-center justify-between gap-2 rounded-xl border-2 px-3"
+                    class="flex min-h-14 items-center justify-between gap-2 rounded-xl border-2 px-3"
                     [class]="units(mo.id) ? 'border-primary bg-primary-soft' : 'border-line'"
                   >
                     <span>

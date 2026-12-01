@@ -70,7 +70,7 @@ const TONE_CLASS = {
         <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Estación">
           <button
             type="button"
-            class="min-h-12 shrink-0 rounded-full border-2 px-4 font-semibold"
+            class="min-h-14 shrink-0 rounded-full border-2 px-4 font-semibold"
             [class]="
               station() === null ? 'border-primary bg-primary-soft' : 'border-line bg-surface'
             "
@@ -82,7 +82,7 @@ const TONE_CLASS = {
           @for (s of board()!.stations; track s.id) {
             <button
               type="button"
-              class="min-h-12 shrink-0 rounded-full border-2 px-4 font-semibold"
+              class="min-h-14 shrink-0 rounded-full border-2 px-4 font-semibold"
               [class]="
                 station() === s.id ? 'border-primary bg-primary-soft' : 'border-line bg-surface'
               "

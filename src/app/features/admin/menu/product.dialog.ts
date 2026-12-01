@@ -146,9 +146,9 @@ const priceText = (n: number) => formatCop(n).replace('$ ', '');
                     (blur)="tidyPrice(i)"
                   />
                 </app-field>
-                <div class="flex min-h-12 items-center sm:mt-7">
+                <div class="flex min-h-14 items-center sm:mt-7">
                   @if (v.id) {
-                    <label class="flex min-h-11 cursor-pointer items-center gap-2 px-1">
+                    <label class="flex min-h-13 cursor-pointer items-center gap-2 px-1">
                       <input
                         type="checkbox"
                         class="size-5 accent-primary"
@@ -188,7 +188,7 @@ const priceText = (n: number) => formatCop(n).replace('$ ', '');
               <legend class="mb-1 text-sm font-semibold">Adiciones que ofrece</legend>
               @for (g of groupOptions; track g.id) {
                 <label
-                  class="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line px-4"
+                  class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-line px-4"
                 >
                   <input
                     type="checkbox"

@@ -35,7 +35,7 @@ export function priceLabel(p: WaiterProduct): string {
   template: `
     <div class="flex flex-col gap-4" [class.pb-28]="draft.count() > 0">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <a [routerLink]="backLink()" class="flex min-h-11 items-center gap-2 font-semibold">
+        <a [routerLink]="backLink()" class="flex min-h-13 items-center gap-2 font-semibold">
           <span aria-hidden="true">←</span> {{ backLabel() }}
         </a>
         <app-sync-status />
@@ -81,7 +81,7 @@ export function priceLabel(p: WaiterProduct): string {
             @for (c of tabs(); track c.id) {
               <button
                 type="button"
-                class="flex min-h-12 shrink-0 items-center gap-2 rounded-full border-2 px-4 font-semibold"
+                class="flex min-h-14 shrink-0 items-center gap-2 rounded-full border-2 px-4 font-semibold"
                 [class]="
                   c.id === category() ? 'border-primary bg-primary-soft' : 'border-line bg-surface'
                 "
@@ -164,7 +164,7 @@ export function priceLabel(p: WaiterProduct): string {
 
       @if (draft.count() > 0) {
         <div
-          class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface p-3"
+          class="fixed inset-x-0 bottom-[var(--pos-bottom-nav,0px)] z-10 border-t border-line bg-surface p-3"
           style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))"
         >
           <div class="mx-auto flex max-w-5xl items-center gap-3">

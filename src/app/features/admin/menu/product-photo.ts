@@ -57,7 +57,7 @@ export async function photoProblem(file: File): Promise<string | null> {
           </p>
           <div class="flex flex-wrap gap-2">
             <label
-              class="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-line bg-surface px-4 font-semibold hover:bg-surface-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary"
+              class="inline-flex min-h-13 cursor-pointer items-center rounded-xl border border-line bg-surface px-4 font-semibold hover:bg-surface-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary"
             >
               {{ hasPhoto() ? 'Cambiar foto' : 'Elegir foto' }}
               <input

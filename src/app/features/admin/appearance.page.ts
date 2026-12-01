@@ -73,7 +73,7 @@ const MODES: { value: ThemeMode; label: string; text: string }[] = [
             [attr.aria-selected]="tab() === t.id"
             [attr.aria-controls]="'apariencia-panel'"
             [tabIndex]="tab() === t.id ? 0 : -1"
-            class="min-h-12 shrink-0 border-b-4 px-4 font-semibold"
+            class="min-h-14 shrink-0 border-b-4 px-4 font-semibold"
             [class.border-primary]="tab() === t.id"
             [class.border-transparent]="tab() !== t.id"
             [class.text-muted]="tab() !== t.id"
@@ -201,7 +201,7 @@ const MODES: { value: ThemeMode; label: string; text: string }[] = [
                 En código
                 <input
                   id="color-hex"
-                  class="min-h-12 w-32 rounded-lg border border-line bg-surface px-3 font-mono"
+                  class="min-h-14 w-32 rounded-lg border border-line bg-surface px-3 font-mono"
                   placeholder="#rrggbb"
                   maxlength="7"
                   [value]="customColor() ?? ''"

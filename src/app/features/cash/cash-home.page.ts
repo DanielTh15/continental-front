@@ -113,7 +113,7 @@ import { firstValueFrom } from 'rxjs';
                 @for (d of directions; track d.value) {
                   <button
                     type="button"
-                    class="min-h-11 rounded-xl border-2 px-3 font-semibold"
+                    class="min-h-13 rounded-xl border-2 px-3 font-semibold"
                     [class]="
                       moveDir() === d.value ? 'border-primary bg-primary-soft' : 'border-line'
                     "

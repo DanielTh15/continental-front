@@ -21,7 +21,7 @@ import { Component, inject, input } from '@angular/core';
         </div>
         <button
           type="button"
-          class="min-h-11 min-w-11 rounded-xl text-2xl leading-none hover:bg-surface-muted"
+          class="min-h-13 min-w-11 rounded-xl text-2xl leading-none hover:bg-surface-muted"
           aria-label="Cerrar"
           (click)="close()"
         >

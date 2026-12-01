@@ -57,6 +57,11 @@
     height: 100%;
   }
 
+  /* Letra un poco más grande en toda la app: pantallas táctiles, se lee y se toca mejor. */
+  html {
+    font-size: 106.25%;
+  }
+
   body {
     margin: 0;
     background: var(--color-background);

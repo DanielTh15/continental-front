@@ -180,7 +180,7 @@ const KIND = { ACUMULA: 'Compra', CANJE: 'Canje', AJUSTE: 'Ajuste' } as const;
             </p>
             <button
               type="button"
-              class="btn mt-2 min-h-11 rounded-full border border-control px-5 text-[14px] font-semibold"
+              class="btn mt-2 min-h-12 rounded-full border border-control px-5 text-[14px] font-semibold"
               (click)="loyalty().logout()"
             >
               Salir
@@ -199,7 +199,7 @@ const KIND = { ACUMULA: 'Compra', CANJE: 'Canje', AJUSTE: 'Ajuste' } as const;
             >
               <button
                 type="button"
-                class="btn min-h-11 rounded-full text-[15px] font-bold aria-pressed:bg-primary aria-pressed:text-on-primary"
+                class="btn min-h-12 rounded-full text-[15px] font-bold aria-pressed:bg-primary aria-pressed:text-on-primary"
                 [attr.aria-pressed]="mode() === 'registro'"
                 (click)="setMode('registro')"
               >
@@ -207,7 +207,7 @@ const KIND = { ACUMULA: 'Compra', CANJE: 'Canje', AJUSTE: 'Ajuste' } as const;
               </button>
               <button
                 type="button"
-                class="btn min-h-11 rounded-full text-[15px] font-bold aria-pressed:bg-primary aria-pressed:text-on-primary"
+                class="btn min-h-12 rounded-full text-[15px] font-bold aria-pressed:bg-primary aria-pressed:text-on-primary"
                 [attr.aria-pressed]="mode() === 'ingreso'"
                 (click)="setMode('ingreso')"
               >

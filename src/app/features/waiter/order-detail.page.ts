@@ -28,7 +28,7 @@ const STATUS: Record<LineStatus, { label: string; tone: StatusTone }> = {
   imports: [RouterLink, Button, EmptyState, StatusBadge],
   template: `
     <div class="flex flex-col gap-4 pb-28">
-      <a routerLink="/mesas" class="flex min-h-11 items-center gap-2 self-start font-semibold">
+      <a routerLink="/mesas" class="flex min-h-13 items-center gap-2 self-start font-semibold">
         <span aria-hidden="true">←</span> Mesas
       </a>
 
@@ -103,7 +103,7 @@ const STATUS: Record<LineStatus, { label: string; tone: StatusTone }> = {
         }
 
         <div
-          class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface p-3"
+          class="fixed inset-x-0 bottom-[var(--pos-bottom-nav,0px)] z-10 border-t border-line bg-surface p-3"
           style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))"
         >
           <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-3">

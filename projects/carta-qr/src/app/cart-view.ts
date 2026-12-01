@@ -146,7 +146,7 @@ export function lineDetails(l: CartLine): string {
           </button>
           <button
             type="button"
-            class="btn min-h-11 rounded-full px-5 text-[14px] font-semibold underline"
+            class="btn min-h-12 rounded-full px-5 text-[14px] font-semibold underline"
             (click)="showWaiter.emit()"
           >
             Mostrar al mesero

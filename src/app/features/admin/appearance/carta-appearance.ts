@@ -117,7 +117,7 @@ export function publicCartaUrl(
             <div class="flex flex-wrap gap-3" role="radiogroup" aria-labelledby="carta-color">
               @for (c of colores; track c) {
                 <label
-                  class="flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 bg-surface py-1.5 pr-4 pl-1.5"
+                  class="flex min-h-14 cursor-pointer items-center gap-2 rounded-full border-2 bg-surface py-1.5 pr-4 pl-1.5"
                   [class.border-primary]="choice() === c"
                   [class.border-line]="choice() !== c"
                 >
@@ -139,7 +139,7 @@ export function publicCartaUrl(
                 </label>
               }
               <label
-                class="flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 bg-surface py-1.5 pr-4 pl-1.5"
+                class="flex min-h-14 cursor-pointer items-center gap-2 rounded-full border-2 bg-surface py-1.5 pr-4 pl-1.5"
                 [class.border-primary]="choice() === 'propio'"
                 [class.border-line]="choice() !== 'propio'"
               >

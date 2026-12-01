@@ -140,7 +140,6 @@ const reducedMotion = () =>
       }
       @case ('ready') {
         @if (carta(); as c) {
-          <div class="brand-stripe" aria-hidden="true"></div>
           <div class="mx-auto max-w-[90rem] pb-28 xl:pb-12">
             <header
               class="flex flex-col gap-3 px-4 pt-4 md:px-6 xl:flex-row xl:items-center xl:justify-between xl:gap-8 xl:px-8 xl:pt-6"
@@ -169,7 +168,7 @@ const reducedMotion = () =>
                   @if (points()?.enabled()) {
                     <button
                       type="button"
-                      class="btn flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:hidden"
+                      class="btn flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:hidden"
                       (click)="openPoints()"
                     >
                       {{ pointsButton() }}
@@ -179,7 +178,7 @@ const reducedMotion = () =>
                   <a
                     data-staff-login
                     [href]="loginUrl"
-                    class="btn flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[14px] font-bold whitespace-nowrap text-on-primary xl:hidden"
+                    class="btn flex min-h-12 shrink-0 items-center rounded-full bg-primary px-4 text-[14px] font-bold whitespace-nowrap text-on-primary xl:hidden"
                     >Iniciar sesión</a
                   >
                 </div>
@@ -188,7 +187,7 @@ const reducedMotion = () =>
                 @if (points()?.enabled()) {
                   <button
                     type="button"
-                    class="btn hidden min-h-11 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:flex"
+                    class="btn hidden min-h-12 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:flex"
                     (click)="openPoints()"
                   >
                     {{ pointsButton() }}
@@ -221,7 +220,7 @@ const reducedMotion = () =>
                 <a
                   data-staff-login
                   [href]="loginUrl"
-                  class="btn hidden min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[14px] font-bold whitespace-nowrap text-on-primary xl:flex"
+                  class="btn hidden min-h-12 shrink-0 items-center rounded-full bg-primary px-4 text-[14px] font-bold whitespace-nowrap text-on-primary xl:flex"
                   >Iniciar sesión</a
                 >
               </div>
@@ -246,7 +245,7 @@ const reducedMotion = () =>
                       <a
                         [href]="path + '#cat-' + cat.id"
                         (click)="goTo($event, cat.id)"
-                        class="flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold hover:bg-surface aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                        class="flex min-h-12 items-center rounded-full px-4 text-[15px] font-semibold hover:bg-surface aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
                         [attr.aria-current]="active() === cat.id ? 'true' : null"
                         >{{ cap(cat.name) }}</a
                       >
@@ -257,7 +256,7 @@ const reducedMotion = () =>
                       <a
                         [href]="path + '#cat-adiciones'"
                         (click)="goTo($event, 'adiciones')"
-                        class="flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold hover:bg-surface aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                        class="flex min-h-12 items-center rounded-full px-4 text-[15px] font-semibold hover:bg-surface aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
                         [attr.aria-current]="active() === 'adiciones' ? 'true' : null"
                         >Adiciones</a
                       >
@@ -279,7 +278,7 @@ const reducedMotion = () =>
                           [href]="path + '#cat-' + cat.id"
                           [attr.data-chip]="cat.id"
                           (click)="goTo($event, cat.id)"
-                          class="btn inline-flex min-h-11 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                          class="btn inline-flex min-h-12 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
                           [attr.aria-current]="active() === cat.id ? 'true' : null"
                           >{{ cap(cat.name) }}</a
                         >
@@ -291,7 +290,7 @@ const reducedMotion = () =>
                           [href]="path + '#cat-adiciones'"
                           data-chip="adiciones"
                           (click)="goTo($event, 'adiciones')"
-                          class="btn inline-flex min-h-11 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                          class="btn inline-flex min-h-12 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
                           [attr.aria-current]="active() === 'adiciones' ? 'true' : null"
                           >Adiciones</a
                         >

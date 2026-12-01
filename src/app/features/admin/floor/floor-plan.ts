@@ -45,7 +45,7 @@ export function freeSpot(taken: Pos[]): Pos {
         @for (t of placed(); track t.id) {
           <button
             type="button"
-            class="absolute flex min-h-12 min-w-16 cursor-grab flex-col items-center justify-center rounded-xl border-2 border-primary bg-surface px-2 py-1 text-sm font-bold shadow"
+            class="absolute flex min-h-14 min-w-16 cursor-grab flex-col items-center justify-center rounded-xl border-2 border-primary bg-surface px-2 py-1 text-sm font-bold shadow"
             [class.cursor-grabbing]="dragging() === t.id"
             [style.left.%]="t.pos.x"
             [style.top.%]="t.pos.y"

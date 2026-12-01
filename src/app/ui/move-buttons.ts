@@ -10,7 +10,7 @@ import { Component, input, output } from '@angular/core';
     <span class="inline-flex gap-1">
       <button
         type="button"
-        class="min-h-11 min-w-11 rounded-xl border border-line bg-surface text-text hover:bg-surface-muted disabled:opacity-40"
+        class="min-h-13 min-w-11 rounded-xl border border-line bg-surface text-text hover:bg-surface-muted disabled:opacity-40"
         [disabled]="index() === 0 || busy()"
         [attr.aria-label]="'Subir ' + name()"
         (click)="moved.emit(-1)"
@@ -30,7 +30,7 @@ import { Component, input, output } from '@angular/core';
       </button>
       <button
         type="button"
-        class="min-h-11 min-w-11 rounded-xl border border-line bg-surface text-text hover:bg-surface-muted disabled:opacity-40"
+        class="min-h-13 min-w-11 rounded-xl border border-line bg-surface text-text hover:bg-surface-muted disabled:opacity-40"
         [disabled]="index() === count() - 1 || busy()"
         [attr.aria-label]="'Bajar ' + name()"
         (click)="moved.emit(1)"

@@ -116,7 +116,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
             [attr.aria-selected]="tab() === t.id"
             aria-controls="inv-panel"
             [tabIndex]="tab() === t.id ? 0 : -1"
-            class="min-h-12 shrink-0 border-b-4 px-4 font-semibold"
+            class="min-h-14 shrink-0 border-b-4 px-4 font-semibold"
             [class.border-primary]="tab() === t.id"
             [class.border-transparent]="tab() !== t.id"
             [class.text-muted]="tab() !== t.id"

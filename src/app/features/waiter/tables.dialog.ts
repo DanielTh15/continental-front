@@ -34,7 +34,7 @@ export interface TablesDialogData {
           <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
             @for (t of z.tables; track t.id) {
               <label
-                class="flex min-h-12 items-center gap-2 rounded-xl border-2 px-3"
+                class="flex min-h-14 items-center gap-2 rounded-xl border-2 px-3"
                 [class]="
                   picked().has(t.id)
                     ? 'border-primary bg-primary-soft font-bold'

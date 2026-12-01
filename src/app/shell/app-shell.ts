@@ -9,7 +9,6 @@ import { AuthStore } from '../core/auth/auth.store';
 import { OutboxService } from '../core/offline/outbox.service';
 import { RealtimeService } from '../core/realtime/realtime.service';
 import { type ThemeMode, ThemeService } from '../core/theme/theme.service';
-import { BrandStripe } from '../ui/brand-stripe';
 import { Button } from '../ui/button';
 import { ToastService } from '../ui/toast';
 
@@ -17,7 +16,17 @@ interface NavItem {
   label: string;
   path: string;
   exact?: boolean;
+  /** Símbolo corto para la barra inferior del celular (decorativo). */
+  icon?: string;
 }
+
+const SHORT_LABEL: Record<string, string> = {
+  'Pedidos por QR': 'QR',
+  'Puntos Continental': 'Puntos',
+  'Medios de pago': 'Pagos',
+  'Turnos de caja': 'Turnos',
+  'Gastos y nómina': 'Gastos',
+};
 
 const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
   auto: 'Tema del restaurante',
@@ -28,7 +37,8 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button, BrandStripe],
+  host: { '[style.--pos-bottom-nav]': "nav().length > 1 ? '4.5rem' : '0px'" },
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button],
   template: `
     <a
       href="#contenido"
@@ -59,7 +69,6 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
     }
 
     <header class="border-b border-line bg-surface">
-      <app-brand-stripe />
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div class="min-w-0">
           <p class="truncate text-lg font-bold">{{ place() }}</p>
@@ -81,28 +90,8 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
         </div>
       </div>
       @if (nav().length > 1) {
-        <!-- En el celular las secciones van en un menú que se abre: así ninguna queda escondida. -->
-        <div class="mx-auto max-w-6xl px-4 pb-3 md:hidden">
-          <button
-            appButton
-            variant="secondary"
-            type="button"
-            class="w-full"
-            aria-controls="secciones"
-            [attr.aria-expanded]="menuOpen()"
-            (click)="menuOpen.set(!menuOpen())"
-          >
-            {{ menuOpen() ? 'Cerrar menú' : 'Menú: ' + nav().length + ' secciones' }}
-            <span aria-hidden="true">{{ menuOpen() ? '▴' : '▾' }}</span>
-          </button>
-        </div>
-        <nav
-          id="secciones"
-          class="mx-auto max-w-6xl px-2 md:block"
-          [class.hidden]="!menuOpen()"
-          aria-label="Secciones"
-        >
-          <ul class="grid grid-cols-2 gap-1 pb-3 md:flex md:flex-wrap md:pb-0">
+        <nav id="secciones" class="mx-auto hidden max-w-6xl px-2 md:block" aria-label="Secciones">
+          <ul class="flex flex-wrap gap-1">
             @for (item of nav(); track item.path) {
               <li>
                 <a
@@ -110,8 +99,7 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
                   routerLinkActive="border-primary bg-primary-soft text-primary"
                   [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                   ariaCurrentWhenActive="page"
-                  (click)="menuOpen.set(false)"
-                  class="flex min-h-12 items-center rounded-xl border-b-4 border-transparent px-4 font-semibold transition-colors hover:bg-surface-muted md:inline-flex md:rounded-b-none md:whitespace-nowrap"
+                  class="inline-flex min-h-14 items-center rounded-t-xl border-b-4 border-transparent px-5 text-lg font-semibold whitespace-nowrap transition-colors hover:bg-surface-muted"
                   >{{ item.label }}</a
                 >
               </li>
@@ -166,9 +154,89 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
       </section>
     }
 
-    <main id="contenido" class="mx-auto max-w-6xl px-4 py-6" tabindex="-1">
+    <main
+      id="contenido"
+      class="mx-auto max-w-6xl px-4 py-6 pb-[calc(1.5rem+var(--pos-bottom-nav))] md:pb-6"
+      tabindex="-1"
+    >
       <router-outlet />
     </main>
+
+    @if (nav().length > 1) {
+      <!-- Celular: barra inferior tipo app con botones grandes; "Más" abre todas las secciones. -->
+      <nav
+        class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        aria-label="Secciones principales"
+      >
+        <ul class="mx-auto flex max-w-xl">
+          @for (item of quickNav(); track item.path) {
+            <li class="flex-1">
+              <a
+                [routerLink]="item.path"
+                routerLinkActive="text-primary bg-primary-soft"
+                [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+                ariaCurrentWhenActive="page"
+                (click)="menuOpen.set(false)"
+                class="flex min-h-18 flex-col items-center justify-center gap-0.5 px-1 text-center text-sm leading-tight font-semibold"
+              >
+                <span aria-hidden="true" class="text-2xl leading-none">{{ item.icon ?? '•' }}</span>
+                <span class="line-clamp-1">{{ short(item.label) }}</span>
+              </a>
+            </li>
+          }
+          @if (moreNav().length) {
+            <li class="flex-1">
+              <button
+                type="button"
+                class="flex min-h-18 w-full flex-col items-center justify-center gap-0.5 px-1 text-sm leading-tight font-semibold"
+                [class.text-primary]="menuOpen()"
+                aria-controls="mas-secciones"
+                [attr.aria-expanded]="menuOpen()"
+                (click)="menuOpen.set(!menuOpen())"
+              >
+                <span aria-hidden="true" class="text-2xl leading-none">{{
+                  menuOpen() ? '✕' : '⋯'
+                }}</span>
+                <span>{{ menuOpen() ? 'Cerrar' : 'Más' }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </nav>
+      @if (menuOpen()) {
+        <div
+          class="fixed inset-0 z-10 bg-[var(--pos-scrim)] md:hidden"
+          aria-hidden="true"
+          (click)="menuOpen.set(false)"
+        ></div>
+        <nav
+          id="mas-secciones"
+          class="fixed inset-x-0 z-20 max-h-[70dvh] overflow-y-auto rounded-t-3xl border-t border-line bg-surface p-4 shadow-lg md:hidden"
+          style="bottom: var(--pos-bottom-nav)"
+          aria-label="Todas las secciones"
+        >
+          <ul class="grid grid-cols-2 gap-3">
+            @for (item of nav(); track item.path) {
+              <li>
+                <a
+                  [routerLink]="item.path"
+                  routerLinkActive="border-primary bg-primary-soft text-primary"
+                  [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+                  ariaCurrentWhenActive="page"
+                  (click)="menuOpen.set(false)"
+                  class="flex min-h-20 flex-col items-start justify-center gap-1 rounded-2xl border-2 border-line bg-surface-muted px-4 py-3 text-lg font-semibold"
+                >
+                  <span aria-hidden="true" class="text-2xl leading-none">{{
+                    item.icon ?? '•'
+                  }}</span>
+                  {{ item.label }}
+                </a>
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+    }
   `,
 })
 export class AppShell {
@@ -204,6 +272,19 @@ export class AppShell {
   protected readonly nav = computed<NavItem[]>(() =>
     navFor(this.auth.role(), this.support() !== null),
   );
+  /** Barra inferior del celular: 4 secciones a la vista (5 si caben todas) y "Más". */
+  protected readonly quickNav = computed(() => {
+    const n = this.nav();
+    return n.length <= 5 ? n : n.slice(0, 4);
+  });
+  protected readonly moreNav = computed(() => {
+    const n = this.nav();
+    return n.length <= 5 ? [] : n.slice(4);
+  });
+  /** Nombre corto para la barra inferior. */
+  protected short(label: string): string {
+    return SHORT_LABEL[label] ?? label;
+  }
 
   constructor() {
     const timer = setInterval(() => {
@@ -253,41 +334,41 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
   if (!role) return [];
   if (role === 'SUPER_ADMIN' && !inSupport) return [{ label: 'Restaurantes', path: '/super' }];
   const admin: NavItem[] = [
-    { label: 'Resumen', path: '/admin', exact: true },
-    { label: 'Carta', path: '/admin/carta' },
-    { label: 'Salón', path: '/admin/salon' },
-    { label: 'Pedidos por QR', path: '/admin/pedidos-qr' },
-    { label: 'Puntos Continental', path: '/admin/puntos' },
-    { label: 'Medios de pago', path: '/admin/medios-de-pago' },
-    { label: 'Usuarios', path: '/admin/usuarios' },
-    { label: 'Turnos de caja', path: '/admin/caja' },
-    { label: 'Inventario', path: '/admin/inventario' },
-    { label: 'Gastos y nómina', path: '/admin/gastos-y-nomina' },
-    { label: 'Ajustes', path: '/admin/ajustes' },
-    { label: 'Apariencia', path: '/admin/apariencia' },
+    { label: 'Resumen', path: '/admin', exact: true, icon: '▦' },
+    { label: 'Carta', path: '/admin/carta', icon: '☰' },
+    { label: 'Salón', path: '/admin/salon', icon: '⊞' },
+    { label: 'Pedidos por QR', path: '/admin/pedidos-qr', icon: '⌗' },
+    { label: 'Puntos Continental', path: '/admin/puntos', icon: '★' },
+    { label: 'Medios de pago', path: '/admin/medios-de-pago', icon: '¤' },
+    { label: 'Usuarios', path: '/admin/usuarios', icon: '☺' },
+    { label: 'Turnos de caja', path: '/admin/caja', icon: '◷' },
+    { label: 'Inventario', path: '/admin/inventario', icon: '▤' },
+    { label: 'Gastos y nómina', path: '/admin/gastos-y-nomina', icon: '✎' },
+    { label: 'Ajustes', path: '/admin/ajustes', icon: '⚙' },
+    { label: 'Apariencia', path: '/admin/apariencia', icon: '◐' },
   ];
   if (inSupport) return admin;
   switch (role) {
     case 'ADMIN':
       return [
         ...admin,
-        { label: 'Caja', path: '/caja', exact: true },
-        { label: 'Domicilios', path: '/domicilios' },
-        { label: 'Puntos', path: '/caja/puntos' },
-        { label: 'Mesas', path: '/mesas' },
-        { label: 'Cocina', path: '/cocina' },
+        { label: 'Caja', path: '/caja', exact: true, icon: '¤' },
+        { label: 'Domicilios', path: '/domicilios', icon: '➜' },
+        { label: 'Puntos', path: '/caja/puntos', icon: '★' },
+        { label: 'Mesas', path: '/mesas', icon: '⊞' },
+        { label: 'Cocina', path: '/cocina', icon: '♨' },
       ];
     case 'CAJERO':
       return [
-        { label: 'Caja', path: '/caja', exact: true },
-        { label: 'Gastos', path: '/caja/gastos' },
-        { label: 'Domicilios', path: '/domicilios' },
-        { label: 'Puntos', path: '/caja/puntos' },
-        { label: 'Mesas', path: '/mesas' },
-        { label: 'Cocina', path: '/cocina' },
+        { label: 'Caja', path: '/caja', exact: true, icon: '¤' },
+        { label: 'Gastos', path: '/caja/gastos', icon: '✎' },
+        { label: 'Domicilios', path: '/domicilios', icon: '➜' },
+        { label: 'Puntos', path: '/caja/puntos', icon: '★' },
+        { label: 'Mesas', path: '/mesas', icon: '⊞' },
+        { label: 'Cocina', path: '/cocina', icon: '♨' },
       ];
     case 'MESERO':
-      return [{ label: 'Mesas', path: '/mesas' }];
+      return [{ label: 'Mesas', path: '/mesas', icon: '⊞' }];
     default:
       return [];
   }

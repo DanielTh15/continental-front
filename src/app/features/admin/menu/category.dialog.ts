@@ -46,7 +46,7 @@ export interface CategoryDialogData {
             <div class="flex flex-wrap gap-2">
               @for (c of colors; track c.value) {
                 <label
-                  class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
+                  class="flex min-h-13 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
                   [class.border-primary]="model().color === c.value"
                   [class.border-line]="model().color !== c.value"
                 >

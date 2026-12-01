@@ -68,7 +68,7 @@ const TONE = {
           @for (p of presets; track p.label) {
             <button
               type="button"
-              class="min-h-11 rounded-xl border-2 px-3 font-semibold"
+              class="min-h-13 rounded-xl border-2 px-3 font-semibold"
               [class.border-primary]="isPreset(p.days)"
               [class.border-line]="!isPreset(p.days)"
               [attr.aria-pressed]="isPreset(p.days)"
@@ -83,7 +83,7 @@ const TONE = {
           <input
             id="res-desde"
             type="date"
-            class="min-h-11 rounded-xl border border-line bg-surface px-3"
+            class="min-h-13 rounded-xl border border-line bg-surface px-3"
             [value]="from()"
             (change)="from.set($any($event.target).value)"
           />
@@ -93,7 +93,7 @@ const TONE = {
           <input
             id="res-hasta"
             type="date"
-            class="min-h-11 rounded-xl border border-line bg-surface px-3"
+            class="min-h-13 rounded-xl border border-line bg-surface px-3"
             [value]="to()"
             (change)="to.set($any($event.target).value)"
           />
@@ -101,7 +101,7 @@ const TONE = {
         @if (data.hasValue()) {
           <button
             type="button"
-            class="min-h-11 rounded-xl border-2 border-line px-3 font-semibold"
+            class="min-h-13 rounded-xl border-2 border-line px-3 font-semibold"
             (click)="download()"
           >
             Descargar CSV

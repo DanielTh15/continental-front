@@ -61,7 +61,7 @@ export interface MethodDialogData {
             />
           </app-field>
           @if (!data.method) {
-            <label class="flex min-h-12 cursor-pointer items-center gap-3">
+            <label class="flex min-h-14 cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
                 class="size-5 accent-primary"

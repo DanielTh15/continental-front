@@ -93,7 +93,7 @@ export function groupRule(g: CartaModifierGroup): string {
                   <div class="flex flex-wrap gap-2">
                     @for (v of p.variants; track v.id) {
                       <label
-                        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-[14px] font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
+                        class="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border px-4 text-[14px] font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
                         [class]="
                           variantId() === v.id
                             ? 'border-primary bg-primary text-on-primary'

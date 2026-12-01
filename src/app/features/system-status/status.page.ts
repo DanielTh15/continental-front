@@ -49,7 +49,7 @@ interface Check {
 
       <button
         type="button"
-        class="min-h-12 rounded-xl bg-primary px-5 text-lg font-semibold text-on-primary disabled:opacity-60"
+        class="min-h-14 rounded-xl bg-primary px-5 text-lg font-semibold text-on-primary disabled:opacity-60"
         [disabled]="checking()"
         (click)="recheck()"
       >

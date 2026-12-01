@@ -101,7 +101,7 @@ export function localInputValue(d: Date): string {
             <li>
               <button
                 type="button"
-                class="flex min-h-11 w-full items-center justify-between rounded-lg border border-line px-3 text-left hover:border-primary"
+                class="flex min-h-13 w-full items-center justify-between rounded-lg border border-line px-3 text-left hover:border-primary"
                 (click)="add(v)"
               >
                 <span>{{ v.name }}</span><span class="tabular-nums">{{ money(v.priceCop) }} +</span>

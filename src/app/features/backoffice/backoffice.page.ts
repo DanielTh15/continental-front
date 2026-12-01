@@ -29,7 +29,7 @@ const TABS: { id: Tab; label: string }[] = [
             [attr.aria-selected]="tab() === t.id"
             aria-controls="bo-panel"
             [tabIndex]="tab() === t.id ? 0 : -1"
-            class="min-h-12 border-b-4 px-4 font-semibold"
+            class="min-h-14 border-b-4 px-4 font-semibold"
             [class.border-primary]="tab() === t.id"
             [class.border-transparent]="tab() !== t.id"
             [class.text-muted]="tab() !== t.id"
