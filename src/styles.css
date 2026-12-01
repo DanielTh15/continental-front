@@ -94,6 +94,22 @@
   }
 }
 
+/*
+ * Alto de la barra de secciones de abajo (celular y tableta). Las barras fijas de las pantallas
+ * se paran encima de ella; en pantalla grande no hay barra (las secciones van a la izquierda).
+ */
+app-shell {
+  --pos-bottom-nav: 0px;
+}
+app-shell.has-bottom-nav {
+  --pos-bottom-nav: 4.5rem;
+}
+@media (min-width: 64rem) {
+  app-shell.has-bottom-nav {
+    --pos-bottom-nav: 0px;
+  }
+}
+
 /* Diálogos (CDK): centrados en pantallas grandes, hoja inferior a todo lo ancho en el celular. */
 .pos-dialog-backdrop {
   background: var(--pos-scrim);

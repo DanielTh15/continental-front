@@ -37,7 +37,7 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
 
 @Component({
   selector: 'app-shell',
-  host: { '[style.--pos-bottom-nav]': "nav().length > 1 ? '4.5rem' : '0px'" },
+  host: { '[class.has-bottom-nav]': 'nav().length > 1' },
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Button],
   template: `
     <a
@@ -89,24 +89,6 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
           <button appButton variant="secondary" type="button" (click)="auth.logout()">Salir</button>
         </div>
       </div>
-      @if (nav().length > 1) {
-        <nav id="secciones" class="mx-auto hidden max-w-6xl px-2 md:block" aria-label="Secciones">
-          <ul class="flex flex-wrap gap-1">
-            @for (item of nav(); track item.path) {
-              <li>
-                <a
-                  [routerLink]="item.path"
-                  routerLinkActive="border-primary bg-primary-soft text-primary"
-                  [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-                  ariaCurrentWhenActive="page"
-                  class="inline-flex min-h-14 items-center rounded-t-xl border-b-4 border-transparent px-5 text-lg font-semibold whitespace-nowrap transition-colors hover:bg-surface-muted"
-                  >{{ item.label }}</a
-                >
-              </li>
-            }
-          </ul>
-        </nav>
-      }
     </header>
 
     @if (outbox.items().length) {
@@ -154,18 +136,47 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
       </section>
     }
 
-    <main
-      id="contenido"
-      class="mx-auto max-w-6xl px-4 py-6 pb-[calc(1.5rem+var(--pos-bottom-nav))] md:pb-6"
-      tabindex="-1"
-    >
-      <router-outlet />
-    </main>
+    <div class="lg:flex">
+      @if (nav().length > 1) {
+        <!-- Pantalla grande: secciones en una columna a la izquierda, botones grandes. -->
+        <nav
+          id="secciones"
+          class="sticky top-0 hidden max-h-dvh w-64 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 lg:block"
+          aria-label="Secciones"
+        >
+          <ul class="flex flex-col gap-1">
+            @for (item of nav(); track item.path) {
+              <li>
+                <a
+                  [routerLink]="item.path"
+                  routerLinkActive="bg-primary-soft text-primary"
+                  [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+                  ariaCurrentWhenActive="page"
+                  class="flex min-h-14 items-center gap-3 rounded-xl px-4 text-lg font-semibold transition-colors hover:bg-surface-muted"
+                >
+                  <span aria-hidden="true" class="w-6 text-center text-xl">{{
+                    item.icon ?? '•'
+                  }}</span>
+                  {{ item.label }}
+                </a>
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+      <main
+        id="contenido"
+        class="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 pb-[calc(1.5rem+var(--pos-bottom-nav))] lg:pb-6"
+        tabindex="-1"
+      >
+        <router-outlet />
+      </main>
+    </div>
 
     @if (nav().length > 1) {
       <!-- Celular: barra inferior tipo app con botones grandes; "Más" abre todas las secciones. -->
       <nav
-        class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label="Secciones principales"
       >
         <ul class="mx-auto flex max-w-xl">
@@ -205,17 +216,17 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
       </nav>
       @if (menuOpen()) {
         <div
-          class="fixed inset-0 z-10 bg-[var(--pos-scrim)] md:hidden"
+          class="fixed inset-0 z-10 bg-[var(--pos-scrim)] lg:hidden"
           aria-hidden="true"
           (click)="menuOpen.set(false)"
         ></div>
         <nav
           id="mas-secciones"
-          class="fixed inset-x-0 z-20 max-h-[70dvh] overflow-y-auto rounded-t-3xl border-t border-line bg-surface p-4 shadow-lg md:hidden"
+          class="fixed inset-x-0 z-20 max-h-[70dvh] overflow-y-auto rounded-t-3xl border-t border-line bg-surface p-4 shadow-lg lg:hidden"
           style="bottom: var(--pos-bottom-nav)"
           aria-label="Todas las secciones"
         >
-          <ul class="grid grid-cols-2 gap-3">
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             @for (item of nav(); track item.path) {
               <li>
                 <a
