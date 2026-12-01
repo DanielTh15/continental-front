@@ -178,12 +178,12 @@ const reducedMotion = () =>
                   <a
                     data-staff-login
                     [href]="loginUrl"
-                    class="btn flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[14px] font-bold whitespace-nowrap text-on-primary"
+                    class="btn flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[14px] font-bold whitespace-nowrap text-on-primary xl:hidden"
                     >Iniciar sesión</a
                   >
                 </div>
               </div>
-              <div class="flex items-center gap-3 xl:w-[520px]">
+              <div class="flex items-center gap-3 xl:w-[680px]">
                 @if (points()?.enabled()) {
                   <button
                     type="button"
@@ -217,6 +217,12 @@ const reducedMotion = () =>
                     (input)="query.set($any($event.target).value)"
                   />
                 </div>
+                <a
+                  data-staff-login
+                  [href]="loginUrl"
+                  class="btn hidden min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[14px] font-bold whitespace-nowrap text-on-primary xl:flex"
+                  >Iniciar sesión</a
+                >
               </div>
             </header>
 

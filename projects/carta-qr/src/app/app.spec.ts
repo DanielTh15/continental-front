@@ -185,9 +185,13 @@ describe('carta pública', () => {
 
   it('tiene «Iniciar sesión» para el personal y las adiciones al final, con precio', async () => {
     const { el } = await render(ok);
-    const login = el.querySelector<HTMLAnchorElement>('a[data-staff-login]')!;
-    expect(text(login)).toBe('Iniciar sesión');
-    expect(login.getAttribute('href')).toBe('/login');
+    const logins = [...el.querySelectorAll<HTMLAnchorElement>('a[data-staff-login]')];
+    // Uno en el teléfono y otro en el escritorio (cada uno se oculta en el otro tamaño).
+    expect(logins).toHaveLength(2);
+    for (const login of logins) {
+      expect(text(login)).toBe('Iniciar sesión');
+      expect(login.getAttribute('href')).toBe('/login');
+    }
     const all = [...el.querySelectorAll('section[data-category]')];
     const last = all.at(-1)!;
     expect(last.id).toBe('cat-adiciones');
