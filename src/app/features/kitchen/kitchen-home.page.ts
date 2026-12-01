@@ -7,11 +7,14 @@ import { Button } from '../../ui/button';
 import { EmptyState } from '../../ui/empty-state';
 import { ToastService } from '../../ui/toast';
 import { showVariant } from '../waiter/orders.service';
-import { KitchenApi, waitTone } from './kitchen.api';
+import { RealtimeService } from '../../core/realtime/realtime.service';
+import { DEFAULT_WAIT, KitchenApi, waitTone } from './kitchen.api';
 
-/** Cada cuánto se piden comandas nuevas (hasta que llegue el tiempo real por WebSocket). */
-export const KITCHEN_POLL_MS = 5_000;
+/** Respaldo: si el aviso en vivo se cae, igual se piden las comandas cada tanto. */
+export const KITCHEN_POLL_MS = 30_000;
 const STATION_KEY = 'pos:cocina:estacion';
+const BIG_KEY = 'pos:cocina:grande';
+const SEEN_KEY = 'pos:cocina:visto';
 
 type Line = KitchenTicket['lines'][number];
 
@@ -26,7 +29,7 @@ const TONE_CLASS = {
   selector: 'app-kitchen-home-page',
   imports: [EmptyState, Button, RouterLink],
   template: `
-    <main class="flex min-h-dvh flex-col gap-4 px-4 py-4">
+    <main class="flex min-h-dvh flex-col gap-4 px-4 py-4" [style.zoom]="big() ? 1.35 : null">
       <header class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold">
           Cocina · {{ auth.session()?.tenant?.name }}
@@ -34,7 +37,19 @@ const TONE_CLASS = {
             >{{ pending().length }} comanda{{ pending().length === 1 ? '' : 's' }}</span
           >
         </h1>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm font-semibold" role="status">
+            {{ rt.live() ? '● En vivo' : '○ Reconectando…' }}
+          </span>
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            [attr.aria-pressed]="big()"
+            (click)="toggleBig()"
+          >
+            {{ big() ? 'Letra normal' : 'Letra grande (TV)' }}
+          </button>
           <button
             appButton
             variant="secondary"
@@ -117,11 +132,25 @@ const TONE_CLASS = {
                   <span class="text-sm font-semibold">{{ waitLabel(t) }}</span>
                 </p>
               </div>
+              @if (notice(t); as n) {
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-warning bg-warning-soft px-3 py-2"
+                  role="alert"
+                >
+                  <p class="font-bold"><span aria-hidden="true">⚠ </span>{{ n }}</p>
+                  <button appButton variant="secondary" type="button" (click)="ack(t)">
+                    Visto<span class="sr-only"> pedido {{ t.number }}</span>
+                  </button>
+                </div>
+              }
               <ul class="flex flex-col gap-2">
                 @for (l of t.lines; track l.id) {
                   <li class="flex items-start justify-between gap-2 border-t border-line pt-2">
                     <div class="min-w-0">
-                      <p class="text-lg font-bold" [class.line-through]="l.status === 'LISTO'">
+                      <p
+                        class="text-lg font-bold"
+                        [class.line-through]="l.status === 'LISTO' || l.status === 'ANULADO'"
+                      >
                         {{ l.qty }}× {{ l.productName }}
                         @if (showVariant(l.variantName)) {
                           <span class="font-normal">· {{ l.variantName }}</span>
@@ -132,6 +161,9 @@ const TONE_CLASS = {
                       }
                       @if (l.notes) {
                         <p class="font-semibold"><span aria-hidden="true">✎ </span>{{ l.notes }}</p>
+                      }
+                      @if (l.status === 'ANULADO') {
+                        <p class="font-semibold">Motivo: {{ l.voidReason }}</p>
                       }
                     </div>
                     @switch (l.status) {
@@ -156,6 +188,11 @@ const TONE_CLASS = {
                           Listo<span class="sr-only"> {{ l.productName }}</span>
                         </button>
                       }
+                      @case ('ANULADO') {
+                        <span class="shrink-0 font-bold"
+                          ><span aria-hidden="true">✕ </span>Anulado</span
+                        >
+                      }
                       @default {
                         <span class="shrink-0 font-semibold"
                           ><span aria-hidden="true">✓ </span>Listo</span
@@ -165,12 +202,14 @@ const TONE_CLASS = {
                   </li>
                 }
               </ul>
-              @if (!done(t) && t.lines.length > 1) {
+              @if (!done(t) && live(t).length > 1) {
                 <button appButton variant="secondary" type="button" (click)="allReady(t)">
                   Todo listo
                 </button>
               }
-              @if (done(t)) {
+              @if (cancelled(t)) {
+                <p class="text-sm font-semibold">Pedido anulado: no prepares nada.</p>
+              } @else if (done(t)) {
                 <p class="text-sm font-semibold">Esperando al mesero</p>
               }
             </li>
@@ -183,6 +222,13 @@ const TONE_CLASS = {
 export class KitchenHomePage {
   protected readonly auth = inject(AuthStore);
   private readonly api = inject(KitchenApi);
+  protected readonly rt = inject(RealtimeService);
+  protected readonly big = signal(readFlag(BIG_KEY));
+  /** Avisos ya vistos: platos anulados y cambios de mesa («Visto»). */
+  private readonly seenNotices = signal(readSeen());
+  /** Rótulo anterior de cada comanda, para avisar si la movieron de mesa. */
+  private readonly lastWhere = new Map<string, string>();
+  private readonly moved = signal(new Map<string, string>());
   private readonly toast = inject(ToastService);
   protected readonly board = signal<KitchenBoard | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -192,6 +238,7 @@ export class KitchenHomePage {
   protected readonly showVariant = showVariant;
   private readonly now = signal(Date.now());
   private seen: Set<string> | null = null;
+  private hadVoids: boolean | null = null;
   private audio: AudioContext | null = null;
 
   /** Primero lo que falta, de la más antigua a la más nueva; lo ya listo al final. */
@@ -206,7 +253,9 @@ export class KitchenHomePage {
     void this.load();
     const poll = setInterval(() => void this.load(), KITCHEN_POLL_MS);
     const clock = setInterval(() => this.now.set(Date.now()), 15_000);
+    const live = this.rt.on('pedidos', 'ajustes').subscribe(() => void this.load());
     inject(DestroyRef).onDestroy(() => {
+      live.unsubscribe();
       clearInterval(poll);
       clearInterval(clock);
       void this.audio?.close();
@@ -217,6 +266,7 @@ export class KitchenHomePage {
     try {
       const board = await this.api.board(this.station());
       this.announce(board);
+      this.trackMoves(board);
       this.board.set(board);
       this.error.set(null);
     } catch (e) {
@@ -240,8 +290,56 @@ export class KitchenHomePage {
     return `${t.orderId}:${t.station?.id ?? '-'}:${t.batch}`;
   }
 
+  /** Platos que siguen en pie (sin los anulados). */
+  protected live(t: KitchenTicket) {
+    return t.lines.filter((l) => l.status !== 'ANULADO');
+  }
+
   protected done(t: KitchenTicket) {
-    return t.lines.every((l) => l.status === 'LISTO');
+    return this.live(t).every((l) => l.status === 'LISTO');
+  }
+
+  protected cancelled(t: KitchenTicket) {
+    return this.live(t).length === 0;
+  }
+
+  /** Qué cambió en la comanda y la cocina aún no ha visto (o null). */
+  protected notice(t: KitchenTicket): string | null {
+    const seen = this.seenNotices();
+    const parts: string[] = [];
+    const moved = this.moved().get(this.ticketKey(t));
+    if (moved && !seen.has(`mesa:${this.ticketKey(t)}:${this.where(t)}`))
+      parts.push(`Cambió de mesa: antes ${moved}, ahora ${this.where(t)}`);
+    const voided = t.lines.filter((l) => l.status === 'ANULADO' && !seen.has(l.id));
+    if (voided.length)
+      parts.push(
+        `Anularon ${voided.map((l) => `${l.qty}× ${l.productName}`).join(', ')}` +
+          (voided.some((l) => l.voidedAfterStart) ? ' (ya se estaba preparando)' : ''),
+      );
+    return parts.length ? parts.join(' · ') : null;
+  }
+
+  protected ack(t: KitchenTicket) {
+    const next = new Set(this.seenNotices());
+    for (const l of t.lines) if (l.status === 'ANULADO') next.add(l.id);
+    next.add(`mesa:${this.ticketKey(t)}:${this.where(t)}`);
+    this.seenNotices.set(next);
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify([...next].slice(-300)));
+    } catch {
+      /* sin almacenamiento: solo dura esta sesión */
+    }
+  }
+
+  protected toggleBig() {
+    const on = !this.big();
+    this.big.set(on);
+    try {
+      if (on) localStorage.setItem(BIG_KEY, '1');
+      else localStorage.removeItem(BIG_KEY);
+    } catch {
+      /* sin almacenamiento */
+    }
   }
 
   protected where(t: KitchenTicket) {
@@ -253,14 +351,21 @@ export class KitchenHomePage {
     return Math.max(0, Math.floor((this.now() - Date.parse(t.firedAt)) / 60_000));
   }
 
+  private limits() {
+    return this.board()?.settings ?? DEFAULT_WAIT;
+  }
+
   protected toneClass(t: KitchenTicket) {
-    return TONE_CLASS[waitTone(this.minutes(t))];
+    return TONE_CLASS[waitTone(this.minutes(t), this.limits())];
   }
 
   /** El color nunca va solo: también se dice con palabras. */
   protected waitLabel(t: KitchenTicket) {
+    if (this.cancelled(t)) return 'Anulada';
     if (this.done(t)) return 'Lista';
-    return { ok: 'A tiempo', warn: 'Se demora', late: 'Atrasada' }[waitTone(this.minutes(t))];
+    return { ok: 'A tiempo', warn: 'Se demora', late: 'Atrasada' }[
+      waitTone(this.minutes(t), this.limits())
+    ];
   }
 
   protected async mark(l: Line, status: 'PREPARANDO' | 'LISTO') {
@@ -280,7 +385,7 @@ export class KitchenHomePage {
   }
 
   protected async allReady(t: KitchenTicket) {
-    for (const l of t.lines.filter((x) => x.status !== 'LISTO')) await this.mark(l, 'LISTO');
+    for (const l of this.live(t).filter((x) => x.status !== 'LISTO')) await this.mark(l, 'LISTO');
   }
 
   protected toggleSound() {
@@ -311,12 +416,31 @@ export class KitchenHomePage {
     );
   }
 
+  /** Guarda el rótulo anterior de cada comanda cuando el pedido cambia de mesa. */
+  private trackMoves(board: KitchenBoard) {
+    const moved = new Map(this.moved());
+    for (const t of board.tickets) {
+      const k = this.ticketKey(t);
+      const now = this.where(t);
+      const before = this.lastWhere.get(k);
+      if (before !== undefined && before !== now) moved.set(k, before);
+      this.lastWhere.set(k, now);
+    }
+    this.moved.set(moved);
+  }
+
   /** Suena cuando llega una comanda que no estaba (no en la primera carga). */
   private announce(board: KitchenBoard) {
     const keys = new Set(board.tickets.map((t) => this.ticketKey(t)));
     const fresh = this.seen !== null && [...keys].some((k) => !this.seen!.has(k));
+    // También suena si anularon algo nuevo (la cocina debe parar de prepararlo).
+    const voided = board.tickets.some((t) =>
+      t.lines.some((l) => l.status === 'ANULADO' && !this.seenNotices().has(l.id)),
+    );
+    const newVoid = voided && this.hadVoids === false;
+    this.hadVoids = voided;
     this.seen = keys;
-    if (fresh && this.sound()) this.beep();
+    if ((fresh || newVoid) && this.sound()) this.beep();
   }
 
   private beep() {
@@ -340,5 +464,22 @@ function readStation(): string | null {
     return localStorage.getItem(STATION_KEY);
   } catch {
     return null;
+  }
+}
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function readSeen(): Set<string> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return new Set(Array.isArray(raw) ? raw.filter((x) => typeof x === 'string') : []);
+  } catch {
+    return new Set();
   }
 }

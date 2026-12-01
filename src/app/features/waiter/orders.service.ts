@@ -3,8 +3,8 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { LineInput, OpenOrder, Order, QrRequest, WaiterProduct } from '../../core/api/types';
 
-/** Cada cuánto se refresca lo que marca la cocina (hasta que llegue el tiempo real). */
-export const ORDER_POLL_MS = 10_000;
+/** Respaldo por si se cae el aviso en vivo: cada cuánto se vuelve a pedir. */
+export const ORDER_POLL_MS = 30_000;
 
 /** Pedidos del mesero contra la API (precios siempre del servidor). */
 @Service()
@@ -46,6 +46,11 @@ export class OrdersApi {
     return firstValueFrom(
       this.http.post<Order>(`/api/orders/${orderId}/lines/${lineId}/deliver`, {}),
     );
+  }
+
+  /** Mover (una mesa) o unir mesas (varias). */
+  setTables(orderId: string, tableIds: string[]) {
+    return firstValueFrom(this.http.post<Order>(`/api/orders/${orderId}/tables`, { tableIds }));
   }
 
   // Pedidos que hicieron los clientes desde la carta (QR), por aprobar.

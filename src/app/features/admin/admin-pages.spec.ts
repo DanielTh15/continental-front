@@ -119,6 +119,7 @@ describe('administración', () => {
       'Puntos Continental',
       'Medios de pago',
       'Usuarios',
+      'Ajustes',
       'Apariencia',
     ]);
     expect(labels('ADMIN')).toEqual([
@@ -129,6 +130,7 @@ describe('administración', () => {
       'Puntos Continental',
       'Medios de pago',
       'Usuarios',
+      'Ajustes',
       'Apariencia',
       'Caja',
       'Puntos',

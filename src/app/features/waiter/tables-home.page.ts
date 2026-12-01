@@ -1,3 +1,4 @@
+import { RealtimeService } from '../../core/realtime/realtime.service';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { OpenOrder, QrRequest } from '../../core/api/types';
@@ -188,7 +189,13 @@ export class TablesHomePage {
     void this.waiter.refresh();
     void this.loadOrders();
     const timer = setInterval(() => void this.loadOrders(), ORDER_POLL_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    const live = inject(RealtimeService)
+      .on('pedidos', 'qr')
+      .subscribe(() => void this.loadOrders());
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      live.unsubscribe();
+    });
   }
 
   /** Sin red se queda con lo último que vio (el estado de conexión ya se muestra arriba). */

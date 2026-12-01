@@ -301,13 +301,37 @@ export interface KitchenTicket {
     qty: number;
     notes: string | null;
     modifiers: string[];
-    status: 'PENDIENTE' | 'PREPARANDO' | 'LISTO';
+    /** ANULADO: se ve tachado unos minutos para que la cocina se entere. */
+    status: 'PENDIENTE' | 'PREPARANDO' | 'LISTO' | 'ANULADO';
+    voidReason: string | null;
+    voidedAfterStart: boolean;
   }[];
 }
 
 export interface KitchenBoard {
   tickets: KitchenTicket[];
   stations: { id: string; name: string }[];
+  /** Minutos para «se demora» y «atrasada», y campana (Administración → Ajustes). */
+  settings: { delayedMin: number; lateMin: number; bell: boolean };
+}
+
+/** GET/PUT /api/settings: ajustes del restaurante. Pesos enteros; porcentajes en puntos básicos. */
+export interface Settings {
+  kdsDelayedMin: number;
+  kdsLateMin: number;
+  kdsBellEnabled: boolean;
+  kdsRecallMin: number;
+  openingFloatMinCop: number;
+  openingFloatMaxCop: number;
+  cashWarnDiffCop: number;
+  cashApprovalDiffCop: number;
+  blockCloseWithOpenOrders: boolean;
+  tipEnabled: boolean;
+  tipSuggestedBp: number;
+  incEnabled: boolean;
+  incRateBp: number;
+  deliveryFeeDefaultCop: number;
+  depleteOn: 'SEND_TO_KITCHEN' | 'PAYMENT';
 }
 
 // ---- Pedidos desde la carta (QR) ------------------------------------------------------------

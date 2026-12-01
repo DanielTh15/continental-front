@@ -178,6 +178,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     { label: 'Puntos Continental', path: '/admin/puntos' },
     { label: 'Medios de pago', path: '/admin/medios-de-pago' },
     { label: 'Usuarios', path: '/admin/usuarios' },
+    { label: 'Ajustes', path: '/admin/ajustes' },
     { label: 'Apariencia', path: '/admin/apariencia' },
   ];
   if (inSupport) return admin;

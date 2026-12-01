@@ -18,11 +18,14 @@ export class KitchenApi {
   }
 }
 
-/** Minutos de espera que cambian el color de la comanda: a tiempo, se demora, atrasada. */
-export const LATE_AFTER_MIN = { warn: 10, late: 20 } as const;
+/** Minutos de espera por defecto (Administración → Ajustes los cambia): se demora, atrasada. */
+export const DEFAULT_WAIT = { delayedMin: 8, lateMin: 15 } as const;
 
-export function waitTone(minutes: number): 'ok' | 'warn' | 'late' {
-  if (minutes >= LATE_AFTER_MIN.late) return 'late';
-  if (minutes >= LATE_AFTER_MIN.warn) return 'warn';
+export function waitTone(
+  minutes: number,
+  limits: { delayedMin: number; lateMin: number } = DEFAULT_WAIT,
+): 'ok' | 'warn' | 'late' {
+  if (minutes >= limits.lateMin) return 'late';
+  if (minutes >= limits.delayedMin) return 'warn';
   return 'ok';
 }

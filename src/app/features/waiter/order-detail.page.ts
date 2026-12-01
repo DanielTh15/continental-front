@@ -1,3 +1,4 @@
+import { RealtimeService } from '../../core/realtime/realtime.service';
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -10,6 +11,7 @@ import { EmptyState } from '../../ui/empty-state';
 import { ReasonDialog, type ReasonDialogData } from '../../ui/reason-dialog';
 import { StatusBadge, type StatusTone } from '../../ui/status-badge';
 import { ToastService } from '../../ui/toast';
+import { TablesDialog, type TablesDialogData } from './tables.dialog';
 import { modifiersLabel, ORDER_POLL_MS, OrdersApi, showVariant } from './orders.service';
 
 const STATUS: Record<LineStatus, { label: string; tone: StatusTone }> = {
@@ -106,7 +108,12 @@ const STATUS: Record<LineStatus, { label: string; tone: StatusTone }> = {
         >
           <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-3">
             <p class="text-lg font-bold tabular-nums">Total {{ money(o.totalCop) }}</p>
-            <div class="flex grow justify-end gap-2">
+            <div class="flex grow flex-wrap justify-end gap-2">
+              @if (o.type === 'MESA') {
+                <button appButton variant="secondary" type="button" (click)="changeTables(o)">
+                  Mover o unir mesas
+                </button>
+              }
               @if (!o.billRequestedAt) {
                 <button
                   appButton
@@ -161,7 +168,25 @@ export class OrderDetailPage {
   constructor() {
     queueMicrotask(() => void this.load());
     const timer = setInterval(() => void this.load(true), ORDER_POLL_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    const live = inject(RealtimeService)
+      .on('pedidos')
+      .subscribe(() => void this.load(true));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      live.unsubscribe();
+    });
+  }
+
+  protected changeTables(o: Order) {
+    const ref = this.dialog.open<Order, TablesDialogData>(TablesDialog, {
+      ...DIALOG_CONFIG,
+      data: { order: o },
+    });
+    ref.closed.subscribe((updated) => {
+      if (!updated) return;
+      this.order.set(updated);
+      this.toast.show(`Pedido en ${updated.tables.map((t) => t.label).join(' + ')}`);
+    });
   }
 
   async load(quiet = false) {
