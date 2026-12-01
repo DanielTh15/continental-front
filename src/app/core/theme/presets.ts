@@ -28,13 +28,13 @@ export type TokenKey = (typeof TOKEN_KEYS)[number];
 export type Palette = Record<TokenKey, string>;
 
 export const PRESET_IDS = [
-  'continental',
   'indigo',
   'brasa',
   'bosque',
   'oceano',
   'grafito',
   'alto-contraste',
+  'continental',
 ] as const;
 export type PresetId = (typeof PRESET_IDS)[number];
 
@@ -69,7 +69,7 @@ export const PRESETS: Record<PresetId, Preset> = {
   continental: {
     id: 'continental',
     name: 'Continental',
-    description: 'Negro y dorado, como el logo de Continental Street Food. El tema por defecto.',
+    description: 'Negro y dorado, el de Continental Street Food.',
     light: {
       primary: '#8a5d14',
       onPrimary: '#ffffff',
@@ -104,7 +104,7 @@ export const PRESETS: Record<PresetId, Preset> = {
   indigo: {
     id: 'indigo',
     name: 'Índigo',
-    description: 'Sereno y legible.',
+    description: 'El tema por defecto: sereno y legible.',
     light: {
       primary: '#4f46e5',
       onPrimary: '#ffffff',

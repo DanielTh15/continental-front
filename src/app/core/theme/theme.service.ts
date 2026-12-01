@@ -22,18 +22,18 @@ export interface ThemeCache {
 
 const isMode = (v: unknown): v is ThemeMode => v === 'light' || v === 'dark' || v === 'system';
 
-/** El último tema guardado en este equipo (para no volver al tema de fábrica al recargar sin sesión). */
+/** El último tema guardado en este equipo (para no volver a Índigo al recargar sin sesión). */
 function readCachedTheme(): { preset: PresetId; tenantMode: ThemeMode } {
   try {
     const c = JSON.parse(
       localStorage.getItem(THEME_CACHE_KEY) ?? 'null',
     ) as Partial<ThemeCache> | null;
     return {
-      preset: isPresetId(c?.preset) ? c.preset : 'continental',
-      tenantMode: isMode(c?.tenantMode) ? c.tenantMode : 'dark',
+      preset: isPresetId(c?.preset) ? c.preset : 'indigo',
+      tenantMode: isMode(c?.tenantMode) ? c.tenantMode : 'system',
     };
   } catch {
-    return { preset: 'continental', tenantMode: 'dark' };
+    return { preset: 'indigo', tenantMode: 'system' };
   }
 }
 

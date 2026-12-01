@@ -3,53 +3,77 @@
  * Los componentes usan solo los nombres semánticos (bg-primary, text-danger, border-line...).
  * `npm run lint:colors` falla si aparece un color fijo en cualquier otro archivo.
  *
- * Paleta por defecto "Continental" (negro y dorado, la del logo): oscura salvo que el equipo o el
- * restaurante pidan la clara. La paleta de cada restaurante reemplaza estas variables al cargar.
+ * Fase 0: paleta por defecto "Índigo" en claro y oscuro.
+ * Fase 1: la paleta de cada restaurante reemplaza estas variables en tiempo de ejecución.
  */
 
 :root,
-[data-theme='dark'] {
-  color-scheme: dark;
-  --pos-primary: #e0a850;
-  --pos-on-primary: #0b0a08;
-  --pos-secondary: #f3e6c4;
-  --pos-on-secondary: #0b0a08;
-  --pos-accent: #f8d888;
-  --pos-on-accent: #0b0a08;
-  --pos-background: #0b0a08;
-  --pos-surface: #161410;
-  --pos-surface-muted: #211e18;
-  --pos-text: #f7f2e8;
-  --pos-text-muted: #bdb3a0;
-  --pos-line: #3d362a;
-  --pos-success: #4ade80;
-  --pos-on-success: #0b1020;
-  --pos-warning: #fbbf24;
-  --pos-on-warning: #0b1020;
-  --pos-danger: #fca5a5;
-  --pos-on-danger: #0b1020;
-}
-
 [data-theme='light'] {
   color-scheme: light;
-  --pos-primary: #8a5d14;
+  --pos-primary: #4f46e5;
   --pos-on-primary: #ffffff;
-  --pos-secondary: #15120d;
-  --pos-on-secondary: #f2cf7f;
-  --pos-accent: #9a4a12;
+  --pos-secondary: #0f766e;
+  --pos-on-secondary: #ffffff;
+  --pos-accent: #c2410c;
   --pos-on-accent: #ffffff;
-  --pos-background: #faf6ee;
+  --pos-background: #f8fafc;
   --pos-surface: #ffffff;
-  --pos-surface-muted: #f3ecdf;
-  --pos-text: #15120d;
-  --pos-text-muted: #5c5345;
-  --pos-line: #d8cab0;
+  --pos-surface-muted: #f1f5f9;
+  --pos-text: #0f172a;
+  --pos-text-muted: #475569;
+  --pos-line: #cbd5e1;
   --pos-success: #15803d;
   --pos-on-success: #ffffff;
   --pos-warning: #b45309;
   --pos-on-warning: #ffffff;
   --pos-danger: #b91c1c;
   --pos-on-danger: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --pos-primary: #a5b4fc;
+    --pos-on-primary: #0b1020;
+    --pos-secondary: #5eead4;
+    --pos-on-secondary: #0b1020;
+    --pos-accent: #fdba74;
+    --pos-on-accent: #0b1020;
+    --pos-background: #0b1020;
+    --pos-surface: #121a2e;
+    --pos-surface-muted: #1b2540;
+    --pos-text: #e2e8f0;
+    --pos-text-muted: #a3b1c6;
+    --pos-line: #334155;
+    --pos-success: #4ade80;
+    --pos-on-success: #0b1020;
+    --pos-warning: #fbbf24;
+    --pos-on-warning: #0b1020;
+    --pos-danger: #fca5a5;
+    --pos-on-danger: #0b1020;
+  }
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --pos-primary: #a5b4fc;
+  --pos-on-primary: #0b1020;
+  --pos-secondary: #5eead4;
+  --pos-on-secondary: #0b1020;
+  --pos-accent: #fdba74;
+  --pos-on-accent: #0b1020;
+  --pos-background: #0b1020;
+  --pos-surface: #121a2e;
+  --pos-surface-muted: #1b2540;
+  --pos-text: #e2e8f0;
+  --pos-text-muted: #a3b1c6;
+  --pos-line: #334155;
+  --pos-success: #4ade80;
+  --pos-on-success: #0b1020;
+  --pos-warning: #fbbf24;
+  --pos-on-warning: #0b1020;
+  --pos-danger: #fca5a5;
+  --pos-on-danger: #0b1020;
 }
 
 /* Velo detrás de los diálogos: oscuro en los dos modos (no depende del color del texto). */

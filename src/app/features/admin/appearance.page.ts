@@ -249,9 +249,9 @@ export class AppearancePage {
 
   private readonly saved = computed(() => this.auth.session()?.theme);
   protected readonly preset = linkedSignal<PresetId>(
-    () => (this.saved()?.preset as PresetId) ?? 'continental',
+    () => (this.saved()?.preset as PresetId) ?? 'indigo',
   );
-  protected readonly mode = linkedSignal<ThemeMode>(() => this.saved()?.defaultMode ?? 'dark');
+  protected readonly mode = linkedSignal<ThemeMode>(() => this.saved()?.defaultMode ?? 'system');
   protected readonly dirty = computed(
     () => this.preset() !== this.saved()?.preset || this.mode() !== this.saved()?.defaultMode,
   );
@@ -264,8 +264,8 @@ export class AppearancePage {
   }
 
   protected discard() {
-    this.preset.set((this.saved()?.preset as PresetId) ?? 'continental');
-    this.mode.set(this.saved()?.defaultMode ?? 'dark');
+    this.preset.set((this.saved()?.preset as PresetId) ?? 'indigo');
+    this.mode.set(this.saved()?.defaultMode ?? 'system');
   }
 
   protected async save() {

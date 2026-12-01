@@ -1,6 +1,5 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
-import { NgOptimizedImage } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -9,20 +8,13 @@ import { Field, INPUT_CLASS } from '../../ui/field';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormField, Field, Button, RouterLink, NgOptimizedImage],
+  imports: [FormField, Field, Button, RouterLink],
   template: `
     <main class="flex min-h-dvh items-center justify-center px-4 py-10">
       <div class="w-full max-w-sm">
         <header class="mb-8 text-center">
-          <img
-            ngSrc="brand/logo.webp"
-            width="800"
-            height="267"
-            priority
-            alt="Continental Street Food. Un mundo de sabor"
-            class="mx-auto mb-6 h-auto w-full max-w-xs rounded-2xl"
-          />
-          <h1 class="text-3xl font-bold">Iniciar sesión</h1>
+          <p class="text-sm font-semibold tracking-wide text-primary uppercase">POS Restaurante</p>
+          <h1 class="mt-1 text-3xl font-bold">Iniciar sesión</h1>
           <p class="mt-2 text-muted">
             Entra con el usuario y la clave que te dio el administrador.
           </p>

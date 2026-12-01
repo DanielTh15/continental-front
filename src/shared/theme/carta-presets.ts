@@ -89,20 +89,6 @@ export type CartaPalette = Record<CartaTokenKey, string>;
 type Fondo = Omit<CartaPalette, 'primary' | 'onPrimary'> & { dark: boolean };
 
 export const CARTA_FONDOS = {
-  negra: {
-    dark: true,
-    background: '#0b0a08',
-    surface: '#171511',
-    line: '#2b271f',
-    control: '#4a4334',
-    placeholder: '#221f19',
-    text: '#f7f2e8',
-    textMuted: '#bdb3a0',
-    noticeText: '#e3dacb',
-    ink: '#e0a850',
-    onInk: '#0b0a08',
-    scrim: '#000000',
-  },
   clara: {
     dark: false,
     background: '#ffffff',
@@ -159,22 +145,38 @@ export const CARTA_FONDOS = {
     onInk: '#141211',
     scrim: '#000000',
   },
+  /** Continental: negro con dorado. */
+  negra: {
+    dark: true,
+    background: '#0b0a08',
+    surface: '#171511',
+    line: '#2b271f',
+    control: '#4a4334',
+    placeholder: '#221f19',
+    text: '#f7f2e8',
+    textMuted: '#bdb3a0',
+    noticeText: '#e3dacb',
+    ink: '#e0a850',
+    onInk: '#0b0a08',
+    scrim: '#000000',
+  },
 } as const satisfies Record<string, Fondo>;
 export type CartaFondo = keyof typeof CARTA_FONDOS;
 export const CARTA_FONDO_IDS = Object.keys(CARTA_FONDOS) as CartaFondo[];
 
 /** Color de botones y precios: versión para fondos claros (texto blanco) y para el oscuro. */
 export const CARTA_COLORES = {
-  dorado: { light: '#8a5d14', dark: '#e0a850' },
   tomate: { light: '#c4341a', dark: '#ff7a5c' },
   naranja: { light: '#c2410c', dark: '#fb923c' },
   verde: { light: '#15803d', dark: '#4ade80' },
   azul: { light: '#1d4ed8', dark: '#7aa2ff' },
+  /** Continental. */
+  dorado: { light: '#8a5d14', dark: '#e0a850' },
 } as const;
 export type CartaColor = keyof typeof CARTA_COLORES;
 export const CARTA_COLOR_IDS = Object.keys(CARTA_COLORES) as CartaColor[];
 
-export const CARTA_DEFAULT = { fondo: 'negra', color: 'dorado' } as const;
+export const CARTA_DEFAULT = { fondo: 'clara', color: 'tomate' } as const;
 
 /** Texto sobre el color de los botones: blanco en fondos claros, el fondo oscuro en el oscuro. */
 const ON_PRIMARY = { light: '#ffffff', dark: CARTA_FONDOS.oscura.background };

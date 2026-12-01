@@ -29,7 +29,7 @@ describe('contraste de los temas (WCAG AA)', () => {
     }
   });
 
-  it('el tema Continental coincide con los tokens por defecto de tokens.css', () => {
+  it('el tema Índigo coincide con los tokens por defecto de tokens.css', () => {
     expect(cssVar('textMuted')).toBe('--pos-text-muted');
     expect(cssVar('onPrimary')).toBe('--pos-on-primary');
   });

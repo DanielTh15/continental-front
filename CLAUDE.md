@@ -56,3 +56,11 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Design services around a single responsibility
 - Prefer the `@Service` decorator over `@Injectable({providedIn: 'root'})` for new singleton services (Angular v22+)
 - Use the `inject()` function instead of constructor injection
+
+## Reglas del equipo
+
+- **Responde siempre en español**: reportes, mensajes de commit, comentarios del código y textos que ve la persona.
+- **Cada tarea arranca desde `main` actualizado**: `git switch main && git pull`, y después una rama nueva para la tarea (`git switch -c <tarea>`). No se trabaja sobre ramas viejas ni se une a `main` sin revisión.
+- **Node 26** (`nvm use 26.13.1`).
+- `npm run check` en verde antes de cada commit. Colores solo con tokens (`npm run lint:colors`).
+- Las fases del plan (`PLAN.md`) avanzan solo con aprobación; lo que se adelante o quede pendiente se anota en `PLAN.md`.
