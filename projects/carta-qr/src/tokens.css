@@ -1,25 +1,25 @@
 /*
- * Colores de la carta pública: fondo "Arena" con "Coral", de la paleta de la marca
+ * Colores de la carta pública: fondo "Carbón" con "Naranja", de la paleta de la marca
  * (src/shared/theme/carta-presets.ts). Junto con ese archivo, el ÚNICO lugar con colores literales
  * de la carta; una prueba verifica que coincidan. Las otras variantes (fondo y color) reemplazan
  * estas variables al cargar.
  */
 
 :root {
-  color-scheme: light;
-  --carta-background: #efe8dd;
-  --carta-surface: #f9f5ef;
-  --carta-line: #e2d8c9;
-  --carta-control: #d3c7b5;
-  --carta-placeholder: #e8dfd1;
-  --carta-text: #211c29;
-  --carta-text-muted: #5f5668;
-  --carta-notice-text: #3a3342;
-  --carta-primary: #b8302a;
-  --carta-on-primary: #ffffff;
-  --carta-ink: #211c29;
-  --carta-on-ink: #ffffff;
-  --carta-scrim: #211c29;
+  color-scheme: dark;
+  --carta-background: #121116;
+  --carta-surface: #1c1b22;
+  --carta-line: #2c2a33;
+  --carta-control: #46424f;
+  --carta-placeholder: #25232c;
+  --carta-text: #f5f3f8;
+  --carta-text-muted: #b4afbe;
+  --carta-notice-text: #dcd8e2;
+  --carta-primary: #ff8a00;
+  --carta-on-primary: #141211;
+  --carta-ink: #ff8a00;
+  --carta-on-ink: #17130f;
+  --carta-scrim: #000000;
 }
 
 /* Los seis colores de la marca, solo para la franja decorativa de arriba (nunca llevan texto). */

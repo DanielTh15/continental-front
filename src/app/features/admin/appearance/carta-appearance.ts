@@ -24,6 +24,10 @@ import { Button } from '../../../ui/button';
 import { ToastService } from '../../../ui/toast';
 
 const FONDO_LABELS: Record<CartaFondo, { name: string; text: string }> = {
+  carbon: {
+    name: 'Carbón',
+    text: 'Negro profundo con detalles naranja, de la paleta de la marca.',
+  },
   arena: {
     name: 'Arena',
     text: 'Arena cálida con tarjetas crema: suave a la vista, de día y de noche.',

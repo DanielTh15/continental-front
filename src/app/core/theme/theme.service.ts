@@ -37,12 +37,12 @@ function readCachedTheme(): {
     ) as Partial<ThemeCache> | null;
     return {
       preset: isPresetId(c?.preset) ? c.preset : 'continental',
-      tenantMode: isMode(c?.tenantMode) ? c.tenantMode : 'light',
+      tenantMode: isMode(c?.tenantMode) ? c.tenantMode : 'dark',
       customColor:
         typeof c?.customColor === 'string' && HEX.test(c.customColor) ? c.customColor : null,
     };
   } catch {
-    return { preset: 'continental', tenantMode: 'light', customColor: null };
+    return { preset: 'continental', tenantMode: 'dark', customColor: null };
   }
 }
 

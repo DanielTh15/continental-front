@@ -17,7 +17,7 @@ export interface ThemeView {
 
 /** GET/PUT /api/theme/carta: apariencia de la carta del cliente (aparte del tema del personal). */
 export interface CartaThemeView {
-  fondo: 'arena' | 'negra' | 'clara' | 'gris' | 'vainilla' | 'oscura';
+  fondo: 'carbon' | 'arena' | 'negra' | 'clara' | 'gris' | 'vainilla' | 'oscura';
   /** coral, dorado, tomate, naranja, verde, azul o un color propio #rrggbb. */
   color: string;
   version: number;

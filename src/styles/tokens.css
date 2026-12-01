@@ -3,16 +3,38 @@
  * Los componentes usan solo los nombres semánticos (bg-primary, text-danger, border-line...).
  * `npm run lint:colors` falla si aparece un color fijo en cualquier otro archivo.
  *
- * Paleta por defecto "Continental": la paleta de la marca (rojo, naranja, amarillo, menta, azul,
- * lavanda y negro). Fondos arena suaves, ni muy claros ni muy oscuros; azul para las acciones.
- * Modo claro salvo que el equipo o el restaurante pidan el oscuro (un violeta profundo, no negro).
+ * Paleta por defecto "Continental": negros profundos con los colores de la marca (naranja para las
+ * acciones; menta, amarillo, lavanda, azul y rojo en los detalles). Oscura salvo que el equipo o el
+ * restaurante pidan la clara (fondos arena con naranja tostado).
  * La paleta de cada restaurante reemplaza estas variables al cargar.
  */
 
 :root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --pos-primary: #ff8a00;
+  --pos-on-primary: #17130f;
+  --pos-secondary: #39dbb0;
+  --pos-on-secondary: #0e2f27;
+  --pos-accent: #c4a0ff;
+  --pos-on-accent: #17130f;
+  --pos-background: #121116;
+  --pos-surface: #1c1b22;
+  --pos-surface-muted: #26242e;
+  --pos-text: #f5f3f8;
+  --pos-text-muted: #b4afbe;
+  --pos-line: #36333f;
+  --pos-success: #4fe0b5;
+  --pos-on-success: #0e2f27;
+  --pos-warning: #ffd84d;
+  --pos-on-warning: #17130f;
+  --pos-danger: #ff7b72;
+  --pos-on-danger: #17130f;
+}
+
 [data-theme='light'] {
   color-scheme: light;
-  --pos-primary: #1559d0;
+  --pos-primary: #a84500;
   --pos-on-primary: #ffffff;
   --pos-secondary: #39dbb0;
   --pos-on-secondary: #0e2f27;
@@ -26,41 +48,20 @@
   --pos-line: #cfc4b4;
   --pos-success: #0d7a5c;
   --pos-on-success: #ffffff;
-  --pos-warning: #a85200;
+  --pos-warning: #8a6100;
   --pos-on-warning: #ffffff;
   --pos-danger: #c4302b;
   --pos-on-danger: #ffffff;
 }
 
-[data-theme='dark'] {
-  color-scheme: dark;
-  --pos-primary: #7eabff;
-  --pos-on-primary: #16131c;
-  --pos-secondary: #39dbb0;
-  --pos-on-secondary: #0e2f27;
-  --pos-accent: #ffdc4f;
-  --pos-on-accent: #211c29;
-  --pos-background: #24202c;
-  --pos-surface: #2f2a39;
-  --pos-surface-muted: #3a3446;
-  --pos-text: #f6f2fa;
-  --pos-text-muted: #c3bacf;
-  --pos-line: #4d465c;
-  --pos-success: #5fe3bd;
-  --pos-on-success: #0e2f27;
-  --pos-warning: #ffb24d;
-  --pos-on-warning: #211c29;
-  --pos-danger: #ff8f86;
-  --pos-on-danger: #211c29;
-}
-
 /* Velo detrás de los diálogos: oscuro en los dos modos (no depende del color del texto). */
-:root {
-  --pos-scrim: rgb(33 28 41 / 0.5);
+:root,
+[data-theme='dark'] {
+  --pos-scrim: rgb(5 4 8 / 0.72);
 }
 
-[data-theme='dark'] {
-  --pos-scrim: rgb(10 8 14 / 0.7);
+[data-theme='light'] {
+  --pos-scrim: rgb(33 28 41 / 0.5);
 }
 
 /*

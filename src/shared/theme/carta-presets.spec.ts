@@ -46,7 +46,7 @@ describe('carta: color propio', () => {
     expect(cartaPalette('vainilla', '#7a2e8e').primary).toBe('#7a2e8e');
     expect(cartaPalette('oscura', '#7a2e8e').primary).toBe(darkVersion('#7a2e8e'));
     // Un valor que no se reconoce cae en el de por defecto.
-    expect(cartaPalette('clara', 'fucsia').primary).toBe('#b8302a');
+    expect(cartaPalette('clara', 'fucsia').primary).toBe('#b23c0a');
   });
 
   it('mezcla en sRGB', () => {
