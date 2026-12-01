@@ -191,6 +191,12 @@ export class WaiterMenuPage {
   readonly mesa = input<string | undefined>();
   readonly pedido = input<string | undefined>();
   readonly llevar = input<string | undefined>();
+  /** ?domicilio=1: los datos del cliente ya están en el borrador (los pone la pantalla de Domicilios). */
+  readonly domicilio = input<string | undefined>();
+  private readonly deliveryTarget = computed(() => {
+    const t = this.draft.target();
+    return this.domicilio() && t?.kind === 'domicilio' ? t : null;
+  });
   /** Etiqueta del pedido al que se agregan platos (?etiqueta=). */
   readonly etiqueta = input<string | undefined>();
   protected readonly inputClass = INPUT_CLASS;
@@ -205,16 +211,26 @@ export class WaiterMenuPage {
     return id ? (zones.flatMap((z) => z.tables).find((t) => t.id === id)?.label ?? null) : null;
   });
 
-  protected readonly ordering = computed(() => !!(this.mesa() || this.pedido() || this.llevar()));
+  protected readonly ordering = computed(
+    () => !!(this.mesa() || this.pedido() || this.llevar() || this.deliveryTarget()),
+  );
   protected readonly heading = computed(() => {
     if (this.pedido()) return `Agregar platos · ${this.etiqueta() ?? 'pedido'}`;
+    const d = this.deliveryTarget();
+    if (d) return `Domicilio · ${d.customerName || d.delivery.phone}`;
     if (this.llevar()) return 'Pedido para llevar';
     return this.tableLabel() ? `Pedido · ${this.tableLabel()}` : 'Carta';
   });
   protected readonly backLink = computed(() =>
-    this.pedido() ? ['/mesas/pedido', this.pedido()] : ['/mesas'],
+    this.pedido()
+      ? ['/mesas/pedido', this.pedido()]
+      : this.domicilio()
+        ? ['/domicilios']
+        : ['/mesas'],
   );
-  protected readonly backLabel = computed(() => (this.pedido() ? 'Pedido' : 'Mesas'));
+  protected readonly backLabel = computed(() =>
+    this.pedido() ? 'Pedido' : this.domicilio() ? 'Domicilios' : 'Mesas',
+  );
   /** Cuántos de cada producto van en el borrador (la insignia de la tarjeta). */
   protected readonly inDraft = computed(() => {
     const out: Record<string, number> = {};
@@ -291,7 +307,8 @@ export class WaiterMenuPage {
         if (!sent) return;
         const id = this.sentId;
         this.toast.show('Pedido enviado a cocina');
-        if (id) void this.router.navigate(['/mesas/pedido', id]);
+        if (this.domicilio()) void this.router.navigate(['/domicilios']);
+        else if (id) void this.router.navigate(['/mesas/pedido', id]);
       });
   }
 
@@ -308,14 +325,21 @@ export class WaiterMenuPage {
       const order =
         target.kind === 'pedido'
           ? await this.api.addLines(target.orderId, key, lines)
-          : await this.api.create(key, {
-              type: target.kind === 'mesa' ? 'MESA' : 'LLEVAR',
-              ...(target.kind === 'mesa' ? { tableId: target.tableId } : {}),
-              ...(target.kind === 'llevar' && this.draft.customerName().trim()
-                ? { customerName: this.draft.customerName().trim() }
-                : {}),
-              lines,
-            });
+          : target.kind === 'domicilio'
+            ? await this.api.create(key, {
+                type: 'DOMICILIO',
+                ...(target.customerName ? { customerName: target.customerName } : {}),
+                delivery: target.delivery,
+                lines,
+              })
+            : await this.api.create(key, {
+                type: target.kind === 'mesa' ? 'MESA' : 'LLEVAR',
+                ...(target.kind === 'mesa' ? { tableId: target.tableId } : {}),
+                ...(target.kind === 'llevar' && this.draft.customerName().trim()
+                  ? { customerName: this.draft.customerName().trim() }
+                  : {}),
+                lines,
+              });
       this.sentId = order.id;
       this.draft.clear();
     } catch (e) {

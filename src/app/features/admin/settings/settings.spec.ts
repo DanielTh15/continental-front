@@ -4,28 +4,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { a11yViolations } from '../../../../testing/a11y';
 import { button, settle, text } from '../../../../testing/dom';
-import type { Settings } from '../../../core/api/types';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { fakeSession } from '../../../core/auth/testing';
 import { SettingsPage } from './settings.page';
-
-export const SETTINGS: Settings = {
-  kdsDelayedMin: 8,
-  kdsLateMin: 15,
-  kdsBellEnabled: true,
-  kdsRecallMin: 30,
-  openingFloatMinCop: 20_000,
-  openingFloatMaxCop: 500_000,
-  cashWarnDiffCop: 2_000,
-  cashApprovalDiffCop: 20_000,
-  blockCloseWithOpenOrders: true,
-  tipEnabled: false,
-  tipSuggestedBp: 1000,
-  incEnabled: false,
-  incRateBp: 800,
-  deliveryFeeDefaultCop: 0,
-  depleteOn: 'SEND_TO_KITCHEN',
-};
+import { SETTINGS } from './testing';
 
 describe('administración: ajustes', () => {
   let http: HttpTestingController;

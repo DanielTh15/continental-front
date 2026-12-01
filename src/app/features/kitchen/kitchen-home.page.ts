@@ -344,6 +344,8 @@ export class KitchenHomePage {
 
   protected where(t: KitchenTicket) {
     if (t.type === 'LLEVAR') return t.customerName ? `Llevar · ${t.customerName}` : 'Para llevar';
+    if (t.type === 'DOMICILIO')
+      return t.customerName ? `Domicilio · ${t.customerName}` : 'Domicilio';
     return t.tables.join(' + ') || 'Mesa';
   }
 

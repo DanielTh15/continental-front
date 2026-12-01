@@ -19,7 +19,13 @@ export class OrdersApi {
   }
   create(
     key: string,
-    body: { type: 'MESA' | 'LLEVAR'; tableId?: string; customerName?: string; lines: LineInput[] },
+    body: {
+      type: 'MESA' | 'LLEVAR' | 'DOMICILIO';
+      tableId?: string;
+      customerName?: string;
+      delivery?: { phone: string; address: string; reference: string | null; feeCop: number };
+      lines: LineInput[];
+    },
   ) {
     return firstValueFrom(
       this.http.post<Order>('/api/orders', body, { headers: { 'Idempotency-Key': key } }),
@@ -69,6 +75,11 @@ export class OrdersApi {
 export type DraftTarget =
   | { kind: 'mesa'; tableId: string; label: string }
   | { kind: 'llevar' }
+  | {
+      kind: 'domicilio';
+      customerName: string;
+      delivery: { phone: string; address: string; reference: string | null; feeCop: number };
+    }
   | { kind: 'pedido'; orderId: string; label: string };
 
 export interface DraftLine {

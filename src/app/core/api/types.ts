@@ -227,7 +227,8 @@ export interface WaiterBootstrap {
 
 // ---- Pedidos (Fase 3) ---------------------------------------------------------------------------
 
-export type OrderType = 'MESA' | 'LLEVAR';
+export type OrderType = 'MESA' | 'LLEVAR' | 'DOMICILIO';
+export type DeliveryStatus = 'PENDIENTE' | 'EN_CAMINO' | 'ENTREGADO';
 export type OrderStatus = 'OPEN' | 'CLOSED' | 'VOIDED';
 export type LineStatus = 'PENDIENTE' | 'PREPARANDO' | 'LISTO' | 'ENTREGADO' | 'ANULADO';
 
@@ -258,6 +259,23 @@ export interface Order {
   customerName: string | null;
   notes: string | null;
   totalCop: number;
+  /** Caja: cobrar = totalCop − discountCop + deliveryFeeCop; dueCop = lo que falta. */
+  discountCop: number;
+  discountReason: string | null;
+  deliveryFeeCop: number;
+  tipCop: number;
+  paidCop: number;
+  dueCop: number;
+  delivery: {
+    phone: string;
+    address: string;
+    reference: string | null;
+    status: DeliveryStatus;
+    riderName: string | null;
+    dispatchedAt: string | null;
+    deliveredAt: string | null;
+  } | null;
+  closedAt: string | null;
   billRequestedAt: string | null;
   openedAt: string;
   lines: OrderLine[];
@@ -271,6 +289,8 @@ export interface OpenOrder {
   waiter: { id: string; name: string };
   customerName: string | null;
   totalCop: number;
+  dueCop: number;
+  deliveryStatus: DeliveryStatus | null;
   billRequestedAt: string | null;
   openedAt: string;
   lineCount: number;
@@ -396,4 +416,133 @@ export interface LoyaltyCustomer {
   address: string | null;
   balance: number;
   createdAt: string;
+}
+
+// ---- Caja (Fase 4) ---------------------------------------------------------------------------
+
+export type ShiftStatus = 'OPEN' | 'PENDIENTE_APROBACION' | 'CLOSED';
+
+export interface CashShift {
+  id: string;
+  number: number;
+  status: ShiftStatus;
+  openedAt: string;
+  openedBy: string;
+  openingFloatCop: number;
+  paymentsCount: number;
+}
+
+export interface CashMethod {
+  id: string;
+  name: string;
+  isCash: boolean;
+  feeBp: number;
+}
+
+export interface CashMovement {
+  id: string;
+  direction: 'IN' | 'OUT';
+  amountCop: number;
+  reason: string;
+  source: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface Payment {
+  id: string;
+  method: string;
+  isCash: boolean;
+  amountCop: number;
+  tipCop: number;
+  feeCop: number;
+  tenderedCop: number | null;
+  changeCop: number | null;
+  reference: string | null;
+  createdAt: string;
+  createdBy: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
+export interface PayPart {
+  methodId: string;
+  amountCop: number;
+  tipCop: number;
+  tenderedCop?: number | null;
+  reference?: string | null;
+}
+
+export interface CloseResult {
+  status: 'PENDIENTE_APROBACION' | 'CLOSED';
+  message: string;
+}
+
+export interface ShiftSummary {
+  id: string;
+  number: number;
+  status: ShiftStatus;
+  openedAt: string;
+  openedBy: string;
+  closedAt: string | null;
+  expectedCashCop: number | null;
+  countedCashCop: number | null;
+  differenceCop: number | null;
+}
+
+export interface ShiftReport {
+  kind: 'X' | 'Z';
+  shift: {
+    id: string;
+    number: number;
+    status: ShiftStatus;
+    openedAt: string;
+    openedBy: string;
+    closedAt: string | null;
+    closedBy: string | null;
+    approvedBy: string | null;
+    closeNotes: string | null;
+    approvalNotes: string | null;
+  };
+  byMethod: {
+    method: string;
+    isCash: boolean;
+    count: number;
+    amountCop: number;
+    tipCop: number;
+    feeCop: number;
+  }[];
+  ordersClosed: number;
+  salesCop: number;
+  discountsCop: number;
+  deliveryFeesCop: number;
+  tipsCop: number;
+  feesCop: number;
+  incCop: number;
+  voidedPayments: number;
+  movementsInCop: number;
+  movementsOutCop: number;
+  openingFloatCop: number;
+  expectedCashCop: number;
+  countedCashCop: number | null;
+  differenceCop: number | null;
+}
+
+export interface Delivery {
+  orderId: string;
+  number: number;
+  status: OrderStatus;
+  customerName: string | null;
+  phone: string;
+  address: string;
+  reference: string | null;
+  deliveryStatus: DeliveryStatus;
+  riderName: string | null;
+  totalCop: number;
+  dueCop: number;
+  readyCount: number;
+  lineCount: number;
+  openedAt: string;
+  dispatchedAt: string | null;
+  deliveredAt: string | null;
 }

@@ -119,6 +119,7 @@ describe('administración', () => {
       'Puntos Continental',
       'Medios de pago',
       'Usuarios',
+      'Turnos de caja',
       'Ajustes',
       'Apariencia',
     ]);
@@ -130,14 +131,16 @@ describe('administración', () => {
       'Puntos Continental',
       'Medios de pago',
       'Usuarios',
+      'Turnos de caja',
       'Ajustes',
       'Apariencia',
       'Caja',
+      'Domicilios',
       'Puntos',
       'Mesas',
       'Cocina',
     ]);
-    expect(labels('CAJERO')).toEqual(['Caja', 'Puntos', 'Mesas', 'Cocina']);
+    expect(labels('CAJERO')).toEqual(['Caja', 'Domicilios', 'Puntos', 'Mesas', 'Cocina']);
     expect(labels('MESERO')).toEqual(['Mesas']);
     expect(labels('COCINA')).toEqual([]);
   });

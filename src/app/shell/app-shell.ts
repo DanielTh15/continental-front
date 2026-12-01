@@ -178,6 +178,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     { label: 'Puntos Continental', path: '/admin/puntos' },
     { label: 'Medios de pago', path: '/admin/medios-de-pago' },
     { label: 'Usuarios', path: '/admin/usuarios' },
+    { label: 'Turnos de caja', path: '/admin/caja' },
     { label: 'Ajustes', path: '/admin/ajustes' },
     { label: 'Apariencia', path: '/admin/apariencia' },
   ];
@@ -187,6 +188,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
       return [
         ...admin,
         { label: 'Caja', path: '/caja', exact: true },
+        { label: 'Domicilios', path: '/domicilios' },
         { label: 'Puntos', path: '/caja/puntos' },
         { label: 'Mesas', path: '/mesas' },
         { label: 'Cocina', path: '/cocina' },
@@ -194,6 +196,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     case 'CAJERO':
       return [
         { label: 'Caja', path: '/caja', exact: true },
+        { label: 'Domicilios', path: '/domicilios' },
         { label: 'Puntos', path: '/caja/puntos' },
         { label: 'Mesas', path: '/mesas' },
         { label: 'Cocina', path: '/cocina' },

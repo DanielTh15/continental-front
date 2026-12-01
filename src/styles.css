@@ -99,3 +99,41 @@
     max-width: 100% !important;
   }
 }
+
+/* Impresión de 80 mm (precuenta, informe Z, domicilio): solo se imprime #pos-print. */
+#pos-print {
+  display: none;
+}
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 4mm;
+  }
+  body > *:not(#pos-print) {
+    display: none !important;
+  }
+  #pos-print {
+    display: block;
+    font:
+      12px/1.35 ui-monospace,
+      monospace;
+    color: black; /* color-lint-ignore: el papel térmico imprime en negro */
+    background: white; /* color-lint-ignore: el papel es blanco */
+  }
+  #pos-print .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #pos-print .b {
+    font-weight: 700;
+  }
+  #pos-print .c {
+    text-align: center;
+  }
+  #pos-print hr {
+    border: 0;
+    border-top: 1px dashed;
+    margin: 6px 0;
+  }
+}
