@@ -145,6 +145,7 @@ describe('administración', () => {
       'Medios de pago',
       'Usuarios',
       'Turnos de caja',
+      'Inventario',
       'Ajustes',
       'Apariencia',
     ]);
@@ -157,6 +158,7 @@ describe('administración', () => {
       'Medios de pago',
       'Usuarios',
       'Turnos de caja',
+      'Inventario',
       'Ajustes',
       'Apariencia',
       'Caja',

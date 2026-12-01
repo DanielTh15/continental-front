@@ -45,6 +45,11 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./cash/cash-admin.page').then((m) => m.CashAdminPage),
   },
   {
+    path: 'inventario',
+    title: 'Inventario · POS Restaurante',
+    loadComponent: () => import('./inventory/inventory.page').then((m) => m.InventoryPage),
+  },
+  {
     path: 'ajustes',
     title: 'Ajustes · POS Restaurante',
     loadComponent: () => import('./settings/settings.page').then((m) => m.SettingsPage),

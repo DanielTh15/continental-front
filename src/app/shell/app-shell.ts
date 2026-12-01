@@ -236,6 +236,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     { label: 'Medios de pago', path: '/admin/medios-de-pago' },
     { label: 'Usuarios', path: '/admin/usuarios' },
     { label: 'Turnos de caja', path: '/admin/caja' },
+    { label: 'Inventario', path: '/admin/inventario' },
     { label: 'Ajustes', path: '/admin/ajustes' },
     { label: 'Apariencia', path: '/admin/apariencia' },
   ];

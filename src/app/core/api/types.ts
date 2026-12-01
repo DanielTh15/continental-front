@@ -562,3 +562,64 @@ export interface Delivery {
   dispatchedAt: string | null;
   deliveredAt: string | null;
 }
+
+// ---- Inventario (Fase 5) ------------------------------------------------------------------------
+
+export type IngredientUnit = 'g' | 'ml' | 'und';
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  unit: IngredientUnit;
+  minQty: number;
+  /** Costo promedio por unidad base, en milésimas de peso. */
+  unitCostMilli: number;
+  stockQty: number;
+  valueCop: number;
+  low: boolean;
+  isActive: boolean;
+}
+
+export interface InventoryView {
+  ingredients: Ingredient[];
+  soldWithoutRecipe: { variantId: string; name: string; qty: number }[];
+}
+
+export interface InventoryMove {
+  id: string;
+  ingredientId: string;
+  ingredientName: string;
+  kind: 'COMPRA' | 'VENTA' | 'REVERSA' | 'MERMA' | 'AJUSTE';
+  qty: number;
+  costCop: number;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface CountVariance {
+  variance: {
+    ingredientId: string;
+    name: string;
+    unit: IngredientUnit;
+    expectedQty: number;
+    countedQty: number;
+    diffQty: number;
+    diffCop: number;
+  }[];
+}
+
+export interface RecipeView {
+  variantId: string;
+  productName: string;
+  variantName: string;
+  priceCop: number;
+  costCop: number;
+  marginBp: number | null;
+  items: {
+    ingredientId: string;
+    name: string;
+    unit: IngredientUnit;
+    qty: number;
+    costCop: number;
+  }[];
+}
