@@ -60,7 +60,7 @@ const priceText = (n: number) => formatCop(n).replace('$ ', '');
         subtitle="El precio de cada variante es el que cobra la caja; el celular nunca lo envía."
       >
         @if (apiError(); as e) {
-          <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ e.message }}
           </p>
         }

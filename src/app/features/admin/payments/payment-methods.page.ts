@@ -31,7 +31,7 @@ export interface MethodDialogData {
         subtitle="La comisión se descuenta del neto en el cierre de caja."
       >
         @if (apiError(); as e) {
-          <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ e.message }}
           </p>
         }
@@ -197,7 +197,7 @@ export class PaymentMethodsEditor extends PageEditor {
         <ul class="flex flex-col gap-3">
           @for (m of editor.methods(); track m.id; let i = $index) {
             <li
-              class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+              class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4 sm:flex-row sm:items-center sm:justify-between"
               [class.opacity-70]="!m.isActive"
             >
               <div>

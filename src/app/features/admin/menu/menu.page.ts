@@ -34,7 +34,7 @@ const TABS: { id: Tab; label: string }[] = [
       }
 
       @if (editor.soldOut().length > 0) {
-        <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="status">
+        <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="status">
           <span aria-hidden="true" class="font-bold">! </span>
           <strong>Agotados ahora ({{ editor.soldOut().length }}):</strong>
           {{ soldOutNames() }}

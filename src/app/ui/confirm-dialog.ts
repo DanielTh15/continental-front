@@ -21,7 +21,7 @@ export interface ConfirmDialogData<T = unknown> {
     <app-dialog-frame [title]="data.title">
       <p>{{ data.description }}</p>
       @if (error()) {
-        <p class="mt-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+        <p class="mt-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
           <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
         </p>
       }

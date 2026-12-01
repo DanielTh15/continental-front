@@ -109,7 +109,7 @@ const TONE_CLASS = {
         />
       } @else {
         @if (error()) {
-          <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-2" role="alert">
+          <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-2" role="alert">
             <span aria-hidden="true">! </span>Sin conexión: lo que ves puede estar desactualizado.
           </p>
         }
@@ -134,7 +134,7 @@ const TONE_CLASS = {
               </div>
               @if (notice(t); as n) {
                 <div
-                  class="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-warning bg-warning-soft px-3 py-2"
+                  class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-warning bg-warning-soft px-3 py-2"
                   role="alert"
                 >
                   <p class="font-bold"><span aria-hidden="true">⚠ </span>{{ n }}</p>

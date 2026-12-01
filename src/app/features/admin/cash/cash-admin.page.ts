@@ -31,7 +31,7 @@ const STATUS: Record<ShiftSummary['status'], { label: string; tone: StatusTone }
       />
 
       <form
-        class="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4"
+        class="flex flex-wrap items-end gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
         (submit)="savePin($event)"
         novalidate
       >

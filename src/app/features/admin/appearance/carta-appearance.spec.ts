@@ -96,13 +96,13 @@ describe('Apariencia → Carta del cliente', () => {
     expect(button(el, 'Guardar la apariencia de la carta').disabled).toBe(true);
   });
 
-  it('restaurar por defecto vuelve a carbón + naranja; "Ver la carta" abre la carta pública', async () => {
+  it('restaurar por defecto vuelve a carbón + coral; "Ver la carta" abre la carta pública', async () => {
     const { el, fixture } = await render({ ...SAVED, fondo: 'vainilla', color: '#7a2e8e' });
     expect(el.querySelector<HTMLInputElement>('input[value="propio"]')!.checked).toBe(true);
     button(el, 'Restaurar por defecto').click();
     await fixture.whenStable();
     expect(el.querySelector<HTMLInputElement>('input[value="carbon"]')!.checked).toBe(true);
-    expect(el.querySelector<HTMLInputElement>('input[value="naranja"]')!.checked).toBe(true);
+    expect(el.querySelector<HTMLInputElement>('input[value="coral"]')!.checked).toBe(true);
     const link = el.querySelector<HTMLAnchorElement>('a[target="_blank"]')!;
     expect(link.getAttribute('rel')).toBe('noopener');
     expect(link.getAttribute('href')).toMatch(/\/c\/demo$/);

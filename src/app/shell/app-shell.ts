@@ -102,7 +102,7 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
 
     @if (outbox.items().length) {
       <section
-        class="mx-auto mt-3 flex max-w-6xl flex-col gap-2 rounded-xl border-2 border-warning bg-warning-soft px-4 py-3"
+        class="mx-auto mt-3 flex max-w-6xl flex-col gap-2 rounded-2xl border-2 border-warning bg-warning-soft px-4 py-3"
         aria-labelledby="cola-titulo"
         role="status"
       >

@@ -38,7 +38,7 @@ export function cartaQrUrl(
 
       @if (form(); as f) {
         <form
-          class="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-5 print:hidden"
+          class="flex flex-col gap-5 rounded-3xl border border-line bg-surface shadow-md p-5 print:hidden"
           (submit)="save($event)"
           novalidate
         >
@@ -95,7 +95,7 @@ export function cartaQrUrl(
             </div>
           </div>
           @if (error()) {
-            <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+            <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
               <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
             </p>
           }
@@ -129,7 +129,7 @@ export function cartaQrUrl(
             <a routerLink="/admin/salon" class="underline">Salón</a>).
           </p>
           <div
-            class="mx-auto flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border border-line bg-surface p-6 text-center break-inside-avoid"
+            class="mx-auto flex w-full max-w-sm flex-col items-center gap-3 rounded-3xl border border-line bg-surface shadow-md p-6 text-center break-inside-avoid"
           >
             <p class="text-2xl font-bold">Nuestra carta</p>
             <app-qr-code class="w-full max-w-64" [text]="url" label="Código QR de la carta" />
@@ -141,7 +141,7 @@ export function cartaQrUrl(
 
       <section
         aria-labelledby="qr-mesa"
-        class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 print:hidden"
+        class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4 print:hidden"
       >
         <h2 id="qr-mesa" class="text-lg font-bold">QR de una mesa (opcional)</h2>
         <p class="text-muted">

@@ -33,7 +33,7 @@ export interface GroupDialogData {
         subtitle="Ej.: Adiciones (de 0 a 10), Término de la carne (exactamente 1)."
       >
         @if (apiError(); as e) {
-          <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ e.message }}
           </p>
         }

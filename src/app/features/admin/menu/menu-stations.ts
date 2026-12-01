@@ -34,7 +34,7 @@ import { StationDialog, type StationDialogData } from './station.dialog';
       <ul class="flex flex-col gap-3">
         @for (s of editor.stations(); track s.id; let i = $index) {
           <li
-            class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+            class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4 sm:flex-row sm:items-center sm:justify-between"
             [class.opacity-70]="!s.isActive"
           >
             <div class="min-w-0">

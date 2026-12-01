@@ -29,7 +29,7 @@ import { MoveButtons } from '../../../ui/move-buttons';
       }
       @for (g of editor.groups(); track g.id; let gi = $index) {
         <section
-          class="rounded-2xl border border-line bg-surface"
+          class="rounded-3xl border border-line bg-surface shadow-md"
           [class.opacity-70]="!g.isActive"
           [attr.aria-labelledby]="'grupo-' + g.id"
         >

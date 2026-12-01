@@ -32,7 +32,7 @@ describe('tema de la carta (WCAG AA)', () => {
       onPrimary: '#141211',
     });
     expect(cartaPalette('negra', 'dorado')).toMatchObject({ ink: '#e0a850', primary: '#e0a850' });
-    expect(cartaPalette()).toMatchObject({ ink: '#ff8a00', primary: '#ff8a00' });
+    expect(cartaPalette()).toMatchObject({ ink: '#ff5f57', primary: '#ff5f57' });
   });
 
   it('nombra las variables CSS como tokens.css', () => {
@@ -57,7 +57,7 @@ describe('tema de la carta (WCAG AA)', () => {
     expect(root.style.getPropertyValue('--carta-on-primary')).toBe('#141211');
   });
 
-  it('lo que manda la API se valida: lo desconocido cae en carbón + naranja', () => {
+  it('lo que manda la API se valida: lo desconocido cae en carbón + coral', () => {
     expect(themeFrom({ fondo: 'gris', color: 'azul' })).toEqual({ fondo: 'gris', color: 'azul' });
     expect(themeFrom({ fondo: 'oscura', color: '#7A2E8E' })).toEqual({
       fondo: 'oscura',
@@ -65,9 +65,9 @@ describe('tema de la carta (WCAG AA)', () => {
     });
     expect(themeFrom({ fondo: 'aji', color: 'url(x)' })).toEqual({
       fondo: 'carbon',
-      color: 'naranja',
+      color: 'coral',
     });
-    expect(themeFrom(null)).toEqual({ fondo: 'carbon', color: 'naranja' });
+    expect(themeFrom(null)).toEqual({ fondo: 'carbon', color: 'coral' });
   });
 
   it('guarda la apariencia en el teléfono para pintarla sin destello la próxima vez', () => {

@@ -26,7 +26,7 @@ import { ToastService } from '../../../ui/toast';
 const FONDO_LABELS: Record<CartaFondo, { name: string; text: string }> = {
   carbon: {
     name: 'Carbón',
-    text: 'Negro profundo con detalles naranja, de la paleta de la marca.',
+    text: 'Negro ciruela con tarjetas redondeadas: el estilo de la marca.',
   },
   arena: {
     name: 'Arena',
@@ -70,7 +70,7 @@ export function publicCartaUrl(
     @if (resource.isLoading() && !saved()) {
       <p class="text-muted" role="status">Cargando la apariencia de la carta…</p>
     } @else if (resource.error() && !saved()) {
-      <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+      <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
         <span aria-hidden="true" class="font-bold">! </span>No se pudo cargar. {{ loadError() }}
       </p>
     } @else {
@@ -162,7 +162,9 @@ export function publicCartaUrl(
             </div>
 
             @if (choice() === 'propio') {
-              <div class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+              <div
+                class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
+              >
                 <div class="flex flex-wrap items-end gap-3">
                   <label class="flex flex-col gap-1">
                     <span class="text-sm font-semibold">Elegir</span>
@@ -264,7 +266,7 @@ export function publicCartaUrl(
                 </button>
               </div>
               @if (error()) {
-                <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+                <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
                   <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
                 </p>
               }

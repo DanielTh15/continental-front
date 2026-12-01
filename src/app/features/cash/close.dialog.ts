@@ -18,7 +18,7 @@ import { CashApi, DENOMINATIONS } from './cash.api';
   template: `
     <app-dialog-frame title="Cerrar caja" [subtitle]="subtitle()">
       @if (error()) {
-        <p class="mb-3 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+        <p class="mb-3 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
           <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
         </p>
       }

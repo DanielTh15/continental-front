@@ -97,7 +97,7 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
             @if (selected(); as c) {
               <section aria-labelledby="carta-categoria" class="flex min-w-0 flex-col gap-3">
                 <header
-                  class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+                  class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div class="min-w-0">
                     <h2 id="carta-categoria" class="flex items-center gap-2 text-xl font-bold">
@@ -178,7 +178,7 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
 
     <ng-template #row let-p let-category="category" let-ids="ids" let-index="index">
       <li
-        class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 md:flex-row md:items-start md:justify-between"
+        class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4 md:flex-row md:items-start md:justify-between"
         [class.opacity-70]="!p.isActive"
       >
         <div class="flex min-w-0 gap-3">

@@ -24,7 +24,7 @@ export interface TablesDialogData {
       subtitle="Marca una mesa para moverlo, o varias para unirlas. La cocina ve el cambio."
     >
       @if (error()) {
-        <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+        <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
           <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
         </p>
       }
@@ -34,7 +34,7 @@ export interface TablesDialogData {
           <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
             @for (t of z.tables; track t.id) {
               <label
-                class="flex min-h-12 items-center gap-2 rounded-xl border-2 px-3"
+                class="flex min-h-12 items-center gap-2 rounded-full border-2 px-4"
                 [class]="
                   picked().has(t.id)
                     ? 'border-primary bg-primary-soft font-bold'

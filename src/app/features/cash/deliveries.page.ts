@@ -36,7 +36,7 @@ const STATE: Record<Delivery['deliveryStatus'], { label: string; tone: StatusTon
       />
 
       <form
-        class="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2"
+        class="grid gap-3 rounded-3xl border border-line bg-surface shadow-md p-4 sm:grid-cols-2"
         (submit)="start($event)"
         novalidate
       >
@@ -102,7 +102,7 @@ const STATE: Record<Delivery['deliveryStatus'], { label: string; tone: StatusTon
         </div>
         @if (formError()) {
           <p
-            class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3 sm:col-span-2"
+            class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3 sm:col-span-2"
             role="alert"
           >
             {{ formError() }}

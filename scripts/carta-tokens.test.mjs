@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CARTA_TOKEN_KEYS, cartaCssVar, cartaPalette } from '../src/shared/theme/carta-presets.ts';
 
-test('tokens.css de la carta = fondo Carbón con Naranja (paleta Continental)', () => {
+test('tokens.css de la carta = fondo Carbón con Coral (paleta Continental)', () => {
   const css = readFileSync(new URL('../projects/carta-qr/src/tokens.css', import.meta.url), 'utf8');
   const vars = Object.fromEntries(
     [...css.matchAll(/(--carta-[a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [

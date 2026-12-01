@@ -23,7 +23,7 @@ export interface ReasonDialogData {
     <form (submit)="onSubmit($event)" novalidate>
       <app-dialog-frame [title]="data.title" [subtitle]="data.description">
         @if (error()) {
-          <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
           </p>
         }

@@ -62,7 +62,7 @@ import { type StaffFormData, StaffFormDialog, type StaffFormResult } from './sta
         <ul class="flex flex-col gap-3">
           @for (m of staff.value(); track m.id) {
             <li
-              class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+              class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4 sm:flex-row sm:items-center sm:justify-between"
               [class.opacity-70]="!m.isActive"
             >
               <div class="min-w-0">

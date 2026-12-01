@@ -1,5 +1,5 @@
 /*
- * Colores de la carta pública: fondo "Carbón" con "Naranja", de la paleta de la marca
+ * Colores de la carta pública: fondo "Carbón" con "Coral", de la paleta de la marca
  * (src/shared/theme/carta-presets.ts). Junto con ese archivo, el ÚNICO lugar con colores literales
  * de la carta; una prueba verifica que coincidan. Las otras variantes (fondo y color) reemplazan
  * estas variables al cargar.
@@ -7,18 +7,18 @@
 
 :root {
   color-scheme: dark;
-  --carta-background: #121116;
-  --carta-surface: #1c1b22;
-  --carta-line: #2c2a33;
-  --carta-control: #46424f;
-  --carta-placeholder: #25232c;
-  --carta-text: #f5f3f8;
-  --carta-text-muted: #b4afbe;
-  --carta-notice-text: #dcd8e2;
-  --carta-primary: #ff8a00;
+  --carta-background: #1d1724;
+  --carta-surface: #29222f;
+  --carta-line: #3a3142;
+  --carta-control: #55495f;
+  --carta-placeholder: #342c3b;
+  --carta-text: #f7f3f9;
+  --carta-text-muted: #bfb5c7;
+  --carta-notice-text: #e2dbe7;
+  --carta-primary: #ff5f57;
   --carta-on-primary: #141211;
-  --carta-ink: #ff8a00;
-  --carta-on-ink: #17130f;
+  --carta-ink: #ff5f57;
+  --carta-on-ink: #1d1418;
   --carta-scrim: #000000;
 }
 

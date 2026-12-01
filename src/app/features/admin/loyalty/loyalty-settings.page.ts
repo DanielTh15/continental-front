@@ -37,7 +37,7 @@ export function loyaltyExample(s: LoyaltySettings): string {
 
       @if (form(); as f) {
         <form
-          class="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-5"
+          class="flex flex-col gap-5 rounded-3xl border border-line bg-surface shadow-md p-5"
           (submit)="save($event)"
           novalidate
         >
@@ -127,7 +127,7 @@ export function loyaltyExample(s: LoyaltySettings): string {
           </div>
           <p class="rounded-xl border border-line bg-surface-muted px-4 py-3">{{ example() }}</p>
           @if (error()) {
-            <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+            <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
               <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
             </p>
           }

@@ -13,7 +13,7 @@ import { MAX_FEATURED, MenuEditor } from './menu-editor';
   template: `
     <section
       aria-labelledby="destacados-titulo"
-      class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
+      class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
     >
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="destacados-titulo" class="text-lg font-bold">Destacados en la carta</h2>

@@ -35,7 +35,7 @@ export type StaffFormResult =
         "
       >
         @if (apiError(); as e) {
-          <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ e.message }}
           </p>
         }
