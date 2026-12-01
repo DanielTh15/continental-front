@@ -9,7 +9,7 @@ const code = /<script id="carta-boot">([\s\S]*?)<\/script>/.exec(html)?.[1];
 function run({ path = '/c/demo', store = {} } = {}) {
   assert.ok(code, 'index.html de la carta debe tener <script id="carta-boot">');
   const props = {};
-  const root = { style: { setProperty: (k, v) => (props[k] = v), colorScheme: '' } };
+  const root = { style: { setProperty: (k, v) => (props[k] = v), colorScheme: '' }, dataset: {} };
   const localStorage = { getItem: (k) => (k in store ? store[k] : null) };
   const fetched = [];
   const window = { fetch: (url) => (fetched.push(url), 'promesa') };

@@ -30,6 +30,7 @@ export function applyCartaTheme(root: HTMLElement, theme: CartaTheme): void {
   const palette = cartaPalette(theme.fondo, theme.color);
   for (const key of CARTA_TOKEN_KEYS) root.style.setProperty(cartaCssVar(key), palette[key]);
   root.style.colorScheme = isDarkFondo(theme.fondo) ? 'dark' : 'light';
+  root.dataset['scheme'] = root.style.colorScheme;
 }
 
 /**

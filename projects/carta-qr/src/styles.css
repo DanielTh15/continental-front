@@ -282,7 +282,16 @@
   }
 }
 
-/* Entrada con el logo (index.html): logo con fondo transparente, brillo naranja alrededor de las letras. */
+/* Logo sin fondo: versión clara sobre fondos oscuros y tinta oscura sobre fondos claros. */
+.logo-sobre-claro,
+[data-scheme='light'] .logo-sobre-oscuro {
+  display: none;
+}
+[data-scheme='light'] .logo-sobre-claro {
+  display: block;
+}
+
+/* Entrada con el logo (index.html): brillo naranja alrededor de las letras. */
 .carta-splash {
   position: fixed;
   inset: 0;

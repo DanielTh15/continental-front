@@ -172,3 +172,14 @@ app-shell.has-bottom-nav {
     margin: 6px 0;
   }
 }
+
+/* Logo de Continental sin fondo: una versión para cada tono de fondo. */
+.logo-sobre-claro {
+  display: none;
+}
+[data-theme='light'] .logo-sobre-claro {
+  display: block;
+}
+[data-theme='light'] .logo-sobre-oscuro {
+  display: none;
+}

@@ -14,13 +14,22 @@ import { Field, INPUT_CLASS } from '../../ui/field';
     <main class="flex min-h-dvh items-center justify-center px-4 py-10">
       <div class="w-full max-w-sm">
         <header class="mb-8 text-center">
+          <!-- Logo sin fondo: letras claras en el tema oscuro y tinta oscura en el claro. -->
           <img
             ngSrc="brand/logo.webp"
             width="800"
             height="267"
             priority
             alt="Continental Street Food. Un mundo de sabor"
-            class="mx-auto mb-6 h-auto w-full max-w-xs rounded-2xl"
+            class="logo-sobre-oscuro mx-auto mb-6 h-auto w-full max-w-xs"
+          />
+          <img
+            ngSrc="brand/logo-tinta.webp"
+            width="800"
+            height="267"
+            priority
+            alt="Continental Street Food. Un mundo de sabor"
+            class="logo-sobre-claro mx-auto mb-6 h-auto w-full max-w-xs"
           />
           <h1 class="text-3xl font-bold">Iniciar sesión</h1>
           <p class="mt-2 text-muted">

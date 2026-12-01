@@ -46,6 +46,9 @@ describe('tema de la carta (WCAG AA)', () => {
     expect(root.style.getPropertyValue('--carta-background')).toBe('#141211');
     expect(root.style.getPropertyValue('--carta-primary')).toBe('#4ade80');
     expect(root.style.colorScheme).toBe('dark');
+    expect(root.dataset['scheme']).toBe('dark');
+    applyCartaTheme(root, { fondo: 'vainilla', color: 'verde' });
+    expect(root.dataset['scheme']).toBe('light');
   });
 
   it('aplica un color propio y en el fondo oscuro usa su versión aclarada', () => {

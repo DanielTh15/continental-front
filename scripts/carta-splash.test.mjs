@@ -53,7 +53,8 @@ test('sin almacenamiento igual muestra el logo y no se queda pegado', () => {
 });
 
 test('el logo está en la carta y el HTML lo pide desde la carpeta brand', () => {
-  assert.match(html, /<img class="carta-splash__logo" src="brand\/logo-claro\.webp"/);
+  assert.match(html, /src="brand\/logo\.webp"/);
+  assert.match(html, /src="brand\/logo-tinta\.webp"/);
   const angular = JSON.parse(readFileSync(new URL('../angular.json', import.meta.url), 'utf8'));
   const assets = angular.projects['carta-qr'].architect.build.options.assets;
   assert.ok(assets.some((a) => a.input === 'public/brand' && a.output === 'brand'));

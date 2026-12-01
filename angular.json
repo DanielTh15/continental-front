@@ -91,7 +91,7 @@
                 "input": "projects/carta-qr/public"
               },
               {
-                "glob": "logo-claro.webp",
+                "glob": "logo*.webp",
                 "input": "public/brand",
                 "output": "brand"
               },
