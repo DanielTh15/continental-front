@@ -28,6 +28,9 @@ import { OrdersApi, showVariant } from './orders.service';
           <li class="rounded-xl border border-line bg-background p-3">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <p class="text-lg font-bold">
+                @if (r.ticket) {
+                  <span class="mr-1 text-primary tabular-nums">N.º {{ r.ticket }} ·</span>
+                }
                 {{ r.table ? r.table.label : 'Para llevar · ' + (r.customerName ?? '') }}
               </p>
               <p class="text-sm text-muted">

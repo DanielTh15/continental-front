@@ -221,6 +221,7 @@ const reducedMotion = () =>
                     <li>
                       <a
                         [href]="path + '#cat-' + cat.id"
+                        (click)="goTo($event, cat.id)"
                         class="flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold hover:bg-surface aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
                         [attr.aria-current]="active() === cat.id ? 'true' : null"
                         >{{ cap(cat.name) }}</a
@@ -242,6 +243,7 @@ const reducedMotion = () =>
                         <a
                           [href]="path + '#cat-' + cat.id"
                           [attr.data-chip]="cat.id"
+                          (click)="goTo($event, cat.id)"
                           class="btn inline-flex min-h-11 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
                           [attr.aria-current]="active() === cat.id ? 'true' : null"
                           >{{ cap(cat.name) }}</a
@@ -262,7 +264,8 @@ const reducedMotion = () =>
                   <section
                     [id]="'cat-' + cat.id"
                     [attr.data-category]="cat.id"
-                    class="px-4 pt-6 md:px-6 xl:px-0"
+                    tabindex="-1"
+                    class="scroll-mt-[72px] px-4 pt-6 outline-none md:px-6 xl:scroll-mt-0 xl:px-0"
                     [attr.aria-labelledby]="'cat-titulo-' + cat.id"
                   >
                     <div class="mb-3 flex items-baseline justify-between gap-3">
@@ -314,7 +317,10 @@ const reducedMotion = () =>
                     [totalCop]="cart.totalCop()"
                     (qty)="cart.setQty($event.key, $event.qty)"
                     (showWaiter)="waiter()?.show()"
-                    [table]="qr()?.canOrder() ? qr()!.table()!.label : null"
+                    [ordering]="qr()?.canOrder() ?? false"
+                    [table]="qr()?.table()?.label ?? null"
+                    [mesaNumero]="qr()?.mesaNumero() ?? ''"
+                    (mesaNumeroChange)="qr()?.mesaNumero.set($event)"
                     [sending]="qr()?.sending() ?? false"
                     [waiting]="qr()?.waiting() ?? false"
                     [error]="qr()?.error() ?? null"
@@ -379,7 +385,10 @@ const reducedMotion = () =>
               [totalCop]="cart.totalCop()"
               (qty)="cart.setQty($event.key, $event.qty)"
               (showWaiter)="waiter()?.show()"
-              [table]="qr()?.canOrder() ? qr()!.table()!.label : null"
+              [ordering]="qr()?.canOrder() ?? false"
+              [table]="qr()?.table()?.label ?? null"
+              [mesaNumero]="qr()?.mesaNumero() ?? ''"
+              (mesaNumeroChange)="qr()?.mesaNumero.set($event)"
               [sending]="qr()?.sending() ?? false"
               [waiting]="qr()?.waiting() ?? false"
               [error]="qr()?.error() ?? null"
@@ -436,7 +445,7 @@ export class CartaApp {
   /** En tableta el pedido está bajo la carta: cuando ya se ve, la barra flotante sobra. */
   protected readonly panelInView = signal(false);
   protected readonly cart = new CartStore(this.carta);
-  /** Pedir desde la mesa (QR con ?mesa=): se crea al saber el restaurante. */
+  /** Pedir desde la carta (QR único; el cliente escribe su mesa): se crea al saber el restaurante. */
   protected readonly qr = signal<QrOrder | null>(null);
   /** Puntos Continental (si el restaurante los tiene encendidos). */
   protected readonly points = signal<Loyalty | null>(null);
@@ -541,8 +550,7 @@ export class CartaApp {
       this.state.set({
         kind: 'error',
         retry: false,
-        message:
-          'Escanea el código QR de tu mesa o pide en el restaurante la dirección de su carta.',
+        message: 'Escanea el código QR del restaurante o pide la dirección de su carta.',
       });
       return;
     }
@@ -570,6 +578,19 @@ export class CartaApp {
       void l.init();
     }
     document.title = `Carta de ${result.carta.restaurant.name}`;
+  }
+
+  /**
+   * Tocar una categoría lleva a su sección (sin cambiar de página: la carta puede vivir en una ruta
+   * o dentro de otra página). El foco pasa a la sección para quien usa teclado o lector.
+   */
+  protected goTo(event: Event, id: string) {
+    const section = document.getElementById(`cat-${id}`);
+    if (!section) return;
+    event.preventDefault();
+    this.active.set(id);
+    section.scrollIntoView?.({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    section.focus?.({ preventScroll: true });
   }
 
   /** Marca la categoría que se está viendo (los chips y la lista la resaltan). */

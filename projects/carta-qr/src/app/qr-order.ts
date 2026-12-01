@@ -9,9 +9,21 @@ export interface QrTable {
 
 export type QrStatus = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'VENCIDO';
 
+/** Un plato del pedido enviado, con sus adiciones («2× Queso»). */
+export interface QrRequestLine {
+  productName: string;
+  variantName: string;
+  qty: number;
+  modifiers: string[];
+  notes: string | null;
+  lineTotalCop: number;
+}
+
 /** El pedido enviado, tal como lo ve el cliente. */
 export interface QrRequest {
   id: string;
+  /** Número corto del pedido (1, 2, 3… cada día) para tenerlo a mano. */
+  ticket: number | null;
   status: QrStatus;
   table: string | null;
   totalCop: number;
@@ -19,6 +31,7 @@ export interface QrRequest {
   rejectReason: string | null;
   createdAt: string;
   expiresAt: string;
+  lines: QrRequestLine[];
 }
 
 /** «?mesa=3f9a1c…» → el código de la mesa (o null si no hay o no tiene la forma de uno). */
@@ -66,17 +79,23 @@ async function call<T>(fetchFn: typeof fetch, url: string, init?: RequestInit): 
 }
 
 /**
- * Pedir desde la mesa. El envío lleva una clave que se reutiliza en los reintentos (si la red se
+ * Pedir desde la mesa. Hay un solo QR para todo el restaurante: el cliente escribe el número de su
+ * mesa (se recuerda en el teléfono). Los QR viejos de cada mesa (?mesa=código) siguen sirviendo. El envío lleva una clave que se reutiliza en los reintentos (si la red se
  * cae justo después de llegar, no se duplica). El pedido enviado se recuerda en el teléfono y se
  * consulta hasta que el mesero lo apruebe o lo rechace.
  */
 export class QrOrder {
+  /** La mesa del QR viejo (fija); con el QR único es null y el cliente escribe `mesaNumero`. */
   readonly table = signal<QrTable | null>(null);
+  /** El número de mesa que escribió el cliente. */
+  readonly mesaNumero = signal('');
   readonly request = signal<QrRequest | null>(null);
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
-  /** Se puede enviar desde aquí (hay mesa y el restaurante lo permite). */
-  readonly canOrder = computed(() => !!this.table()?.ordering);
+  /** El restaurante recibe pedidos desde la carta. */
+  readonly ordering = signal(false);
+  /** Se puede enviar desde aquí (el restaurante lo permite). */
+  readonly canOrder = computed(() => this.ordering());
   /** Mientras el mesero no responde, no se envía otro (se agrega cuando él lo apruebe). */
   readonly waiting = computed(() => this.request()?.status === 'PENDIENTE');
   private key: string | null = null;
@@ -96,40 +115,73 @@ export class QrOrder {
   private get storageKey() {
     return `carta:${this.code}:solicitud`;
   }
+  private get mesaKey() {
+    return `carta:${this.code}:mesa`;
+  }
 
-  /** La mesa del QR y, si había un pedido enviado desde este teléfono, cómo va. */
+  /** Si se puede pedir (y la mesa del QR viejo) y, si había un pedido enviado, cómo va. */
   async init() {
     if (this.mesa) {
       try {
-        this.table.set(await call<QrTable>(this.fetchFn, `${this.base}/mesa/${this.mesa}`));
+        const t = await call<QrTable>(this.fetchFn, `${this.base}/mesa/${this.mesa}`);
+        this.table.set(t);
+        this.ordering.set(t.ordering);
       } catch {
         this.table.set(null);
       }
     }
-    let saved: string | null = null;
-    try {
-      saved = this.storage?.getItem(this.storageKey) ?? null;
-    } catch {
-      saved = null;
+    if (!this.table()) {
+      try {
+        const r = await call<{ ordering: boolean }>(this.fetchFn, `${this.base}/pedir`);
+        this.ordering.set(r?.ordering === true);
+      } catch {
+        this.ordering.set(false);
+      }
     }
+    this.mesaNumero.set(this.read(this.mesaKey) ?? '');
+    const saved = this.read(this.storageKey);
     if (saved) await this.refresh(saved);
+  }
+
+  private read(key: string): string | null {
+    try {
+      return this.storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   /** Envía el pedido. Devuelve true si llegó (el carrito se puede vaciar). */
   async send(lines: readonly CartLine[]): Promise<boolean> {
-    if (!this.mesa || !lines.length || this.sending()) return false;
+    if (!lines.length || this.sending()) return false;
+    const fixed = this.table() ? this.mesa : null;
+    const numero = this.mesaNumero().trim();
+    if (!fixed && !numero) {
+      this.error.set('Escribe el número de tu mesa para enviar el pedido.');
+      return false;
+    }
     this.sending.set(true);
     this.error.set(null);
     // Reintentar lo mismo usa la misma clave; si el carrito cambió, es otro pedido.
-    const body = JSON.stringify(toLines(lines));
+    const body = JSON.stringify([fixed ?? numero, toLines(lines)]);
     if (body !== this.lastBody) this.key = null;
     this.lastBody = body;
     this.key ??= newKey();
     try {
       const r = await call<QrRequest>(this.fetchFn, `${this.base}/pedidos`, {
         method: 'POST',
-        body: JSON.stringify({ key: this.key, mesa: this.mesa, lines: toLines(lines) }),
+        body: JSON.stringify({
+          key: this.key,
+          ...(fixed ? { mesa: fixed } : { mesaNumero: numero }),
+          lines: toLines(lines),
+        }),
       });
+      if (!fixed)
+        try {
+          this.storage?.setItem(this.mesaKey, numero);
+        } catch {
+          /* sin almacenamiento */
+        }
       this.key = null;
       this.lastBody = null;
       this.remember(r);

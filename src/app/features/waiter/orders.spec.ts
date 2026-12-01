@@ -162,6 +162,7 @@ describe('pedidos del mesero (Fase 3)', () => {
       requests: [
         {
           id: 'q1',
+          ticket: 12,
           table: { id: 't1', label: 'Mesa 1' },
           openOrderNumber: null,
           customerName: null,
@@ -185,6 +186,7 @@ describe('pedidos del mesero (Fase 3)', () => {
     const el = fixture.nativeElement as HTMLElement;
     const t = text(el);
     expect(t).toContain('1 pedido de la carta por aprobar');
+    expect(t).toContain('N.º 12 · Mesa 1');
     expect(t).toContain('2× SENCILLO + 2× Queso');
     expect(t).not.toContain('· Único');
     expect(await a11yViolations(el)).toEqual([]);

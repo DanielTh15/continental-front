@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, model, output } from '@angular/core';
 import { type CartLine, MAX_QTY } from './cart';
 import { formatCop } from './money';
 import { Photo } from './photo';
@@ -92,15 +92,41 @@ export function lineDetails(l: CartLine): string {
           <span class="text-[16px] font-bold">Total</span>
           <span class="title text-[28px] tabular-nums">{{ money(totalCop()) }}</span>
         </p>
-        @if (table(); as t) {
-          <p class="rounded-[16px] bg-surface p-4 text-[13px] leading-relaxed text-notice">
-            <strong class="font-bold">{{ t }}.</strong>
-            @if (waiting()) {
-              Tu pedido anterior espera al mesero. Cuando lo confirme, podrás enviar este.
-            } @else {
+        @if (ordering()) {
+          @if (table(); as t) {
+            <p class="rounded-[16px] bg-surface p-4 text-[13px] leading-relaxed text-notice">
+              <strong class="font-bold">{{ t }}.</strong>
               El mesero revisa tu pedido y lo pasa a la cocina.
-            }
-          </p>
+            </p>
+          } @else {
+            <div class="flex flex-col gap-1.5">
+              <label [for]="idPrefix() + '-mesa'" class="text-[14px] font-bold"
+                >Número de tu mesa</label
+              >
+              <input
+                [id]="idPrefix() + '-mesa'"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                enterkeyhint="send"
+                maxlength="20"
+                placeholder="Ej. 4"
+                class="h-12 w-full rounded-full border border-control bg-surface px-5 text-[18px] font-bold placeholder:font-normal placeholder:text-muted"
+                [attr.aria-describedby]="idPrefix() + '-mesa-ayuda'"
+                [value]="mesaNumero()"
+                (input)="mesaNumero.set($any($event.target).value)"
+                (keydown.enter)="send.emit()"
+              />
+              <p [id]="idPrefix() + '-mesa-ayuda'" class="text-[13px] leading-snug text-muted">
+                Está marcado en tu mesa. El mesero revisa tu pedido y lo pasa a la cocina.
+              </p>
+            </div>
+          }
+          @if (waiting()) {
+            <p class="rounded-[16px] bg-surface p-4 text-[13px] leading-relaxed text-notice">
+              Tu pedido anterior espera al mesero. Cuando lo confirme, podrás enviar este.
+            </p>
+          }
           @if (error()) {
             <p
               class="rounded-[16px] border-2 border-primary p-4 text-[13px] leading-relaxed"
@@ -128,7 +154,7 @@ export function lineDetails(l: CartLine): string {
         } @else {
           <p class="rounded-[16px] bg-surface p-4 text-[13px] leading-relaxed text-notice">
             <strong class="font-bold">Muéstrale esta pantalla al mesero.</strong>
-            Para pedir desde el celular, escanea el código QR de tu mesa.
+            Él toma tu pedido y lo pasa a la cocina.
           </p>
           <button
             type="button"
@@ -150,8 +176,11 @@ export class CartView {
   readonly idPrefix = input('pedido');
   readonly qty = output<{ key: string; qty: number }>();
   readonly showWaiter = output();
-  /** «Mesa 4» cuando se puede pedir desde aquí (QR de la mesa con pedidos encendidos). */
+  /** El restaurante recibe pedidos desde la carta. */
+  readonly ordering = input(false);
+  /** «Mesa 4» si vino de un QR de mesa; si no, el cliente escribe el número (`mesaNumero`). */
   readonly table = input<string | null>(null);
+  readonly mesaNumero = model('');
   readonly sending = input(false);
   readonly waiting = input(false);
   readonly error = input<string | null>(null);

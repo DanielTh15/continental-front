@@ -313,6 +313,8 @@ export interface KitchenBoard {
 // ---- Pedidos desde la carta (QR) ------------------------------------------------------------
 
 export interface QrRequest {
+  /** Número corto del pedido (el mismo que ve el cliente; se reinicia cada día). */
+  ticket: number | null;
   id: string;
   table: { id: string; label: string } | null;
   /** Pedido abierto de la mesa: al aprobar, los platos se suman a ese pedido. */

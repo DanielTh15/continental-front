@@ -183,6 +183,30 @@ describe('carta pública', () => {
     );
   });
 
+  it('tocar una categoría lleva a su sección sin salir de la carta', async () => {
+    const { fixture, el } = await render(ok);
+    const scrolled: Element[] = [];
+    const proto = Element.prototype as Element & { scrollIntoView?: unknown };
+    const original = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      const chips = [...el.querySelectorAll<HTMLAnchorElement>('a[data-chip]')];
+      const last = chips.at(-1)!;
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+      last.dispatchEvent(click);
+      await settle(fixture);
+      expect(click.defaultPrevented).toBe(true);
+      const id = last.dataset['chip'];
+      expect(scrolled.map((x) => x.id)).toEqual([`cat-${id}`]);
+      expect(last.getAttribute('aria-current')).toBe('true');
+      expect(location.pathname).toBe('/c/demo');
+    } finally {
+      proto.scrollIntoView = original;
+    }
+  });
+
   it('el buscador filtra platos y categorías, y avisa si no hay nada', async () => {
     const { fixture, el } = await render(ok);
     const search = el.querySelector<HTMLInputElement>('input[type="search"]')!;
@@ -273,7 +297,7 @@ describe('carta pública', () => {
     expect(sheet).toContain('Nota: Sin cebolla');
     expect(sheet).toContain('Total$35.000');
     expect(sheet).toContain(
-      'Muéstrale esta pantalla al mesero. Para pedir desde el celular, escanea el código QR de tu mesa.',
+      'Muéstrale esta pantalla al mesero. Él toma tu pedido y lo pasa a la cocina.',
     );
     expect(await a11yViolations(screen)).toEqual([]);
 
@@ -292,15 +316,13 @@ describe('carta pública', () => {
     expect(text(screen)).toContain('$17.500');
   });
 
-  it('desde el QR de la mesa: envía el pedido, vacía el carrito y muestra cuando el mesero lo confirma', async () => {
-    history.replaceState(null, '', '/c/demo?mesa=abcdef123456');
+  it('QR único: escribe su mesa, envía, ve su número corto y el detalle con adiciones', async () => {
     let status = 'PENDIENTE';
     const posted: unknown[] = [];
     const { fixture, el } = await render(async () => ok());
     const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
       const u = String(url);
-      if (u.endsWith('/mesa/abcdef123456'))
-        return new Response(JSON.stringify({ label: 'Mesa 4', ordering: true }));
+      if (u.endsWith('/pedir')) return new Response(JSON.stringify({ ordering: true }));
       if (u.endsWith('/pedidos') && init?.method === 'POST') {
         posted.push(JSON.parse(String(init.body)));
         return new Response(JSON.stringify(req()), { status: 201 });
@@ -310,6 +332,17 @@ describe('carta pública', () => {
     });
     const req = () => ({
       id: 'r1',
+      ticket: 7,
+      lines: [
+        {
+          productName: 'SENCILLO',
+          variantName: 'Único',
+          qty: 1,
+          modifiers: ['2× Queso'],
+          notes: null,
+          lineTotalCop: 3700,
+        },
+      ],
       status,
       table: 'Mesa 4',
       totalCop: 3700,
@@ -319,7 +352,7 @@ describe('carta pública', () => {
       expiresAt: '2026-11-30T12:20:00Z',
     });
     vi.stubGlobal('fetch', fetchMock);
-    // Recarga con la mesa en la dirección.
+    // Recarga con los pedidos encendidos.
     fixture.destroy();
     const again = TestBed.createComponent(CartaApp);
     await settle(again);
@@ -327,25 +360,40 @@ describe('carta pública', () => {
     buttonWith(root, 'Agregar Sencillo').click();
     await settle(again);
     const sheet = root.querySelector('aside#pedido')!;
-    expect(text(sheet)).toContain('Mesa 4. El mesero revisa tu pedido y lo pasa a la cocina.');
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Sin el número de la mesa no se envía.
     buttonWith(sheet, 'Enviar pedido').click();
+    await settle(again);
+    expect(posted).toEqual([]);
+    expect(text(sheet)).toContain('Escribe el número de tu mesa');
+    const mesa = sheet.querySelector<HTMLInputElement>('input#panel-mesa')!;
+    expect(text(sheet.querySelector('label[for="panel-mesa"]'))).toBe('Número de tu mesa');
+    mesa.value = '4';
+    mesa.dispatchEvent(new Event('input'));
+    await settle(again);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    buttonWith(sheet, 'Reintentar envío').click();
     await settle(again);
     expect(posted).toEqual([
       {
         key: expect.any(String),
-        mesa: 'abcdef123456',
+        mesaNumero: '4',
         lines: [{ variantId: expect.any(String), qty: 1, modifierIds: [], notes: null }],
       },
     ]);
-    expect(text(root.querySelector('carta-order-status'))).toContain('Pedido enviado');
+    const status1 = text(root.querySelector('carta-order-status'));
+    expect(status1).toContain('Pedido enviado');
+    expect(status1).toContain('Tu número de pedido: 7');
+    expect(status1).toContain('1× Sencillo');
+    expect(status1).toContain('+ 2× Queso');
+    expect(status1).not.toContain('Único');
     expect(text(sheet)).toContain('Aún no has elegido nada');
     expect(await a11yViolations(root.querySelector('carta-order-status')!)).toEqual([]);
 
     status = 'APROBADO';
     await vi.advanceTimersByTimeAsync(5_000);
     await settle(again);
-    expect(text(root.querySelector('carta-order-status'))).toContain('Pedido confirmado · #12');
+    expect(text(root.querySelector('carta-order-status'))).toContain('Pedido confirmado');
+    expect(text(root.querySelector('carta-order-status'))).toContain('Tu número de pedido: 7');
     buttonWith(root, 'Entendido').click();
     await settle(again);
     expect(root.querySelector('carta-order-status')).toBeNull();
@@ -411,9 +459,9 @@ describe('carta pública', () => {
     fail = false;
     buttonWith(el, 'Intentar de nuevo').click();
     await settle(fixture);
-    // La carta se pidió dos veces (la otra llamada es la de Puntos Continental).
+    // La carta se pidió dos veces (las otras llamadas son de Puntos Continental y de pedidos).
     const carta = (fetchMock.mock.calls as unknown[][]).filter(
-      (c) => !String(c[0]).includes('/clientes/'),
+      (c) => !String(c[0]).includes('/clientes/') && !String(c[0]).endsWith('/pedir'),
     );
     expect(carta).toHaveLength(2);
     expect(text(el.querySelector('h1'))).toBe('FAST FOOD DEMO');
@@ -423,6 +471,6 @@ describe('carta pública', () => {
     history.replaceState(null, '', '/');
     const { el, fetchMock } = await render(ok);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(text(el.querySelector('main'))).toContain('Escanea el código QR de tu mesa');
+    expect(text(el.querySelector('main'))).toContain('Escanea el código QR del restaurante');
   });
 });

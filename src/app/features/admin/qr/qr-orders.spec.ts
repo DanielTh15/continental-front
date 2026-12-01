@@ -7,7 +7,7 @@ import { button, settle, text } from '../../../../testing/dom';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { fakeSession } from '../../../core/auth/testing';
 import { qrPath } from './qr-code';
-import { QrOrdersPage, tableQrUrl } from './qr-orders.page';
+import { cartaQrUrl, QrOrdersPage } from './qr-orders.page';
 
 describe('administración: pedidos por QR', () => {
   let http: HttpTestingController;
@@ -20,25 +20,21 @@ describe('administración: pedidos por QR', () => {
     TestBed.inject(AuthStore).session.set(fakeSession('ADMIN'));
   });
 
-  it('la dirección del QR lleva la carta del restaurante y el código de la mesa', () => {
+  it('el QR único lleva a la carta del restaurante (sin código de mesa)', () => {
     const prod = {
       protocol: 'https:',
       hostname: 'pos.ejemplo.co',
       port: '',
       origin: 'https://pos.ejemplo.co',
     };
-    expect(tableQrUrl('continental', 'abc123def456', prod)).toBe(
-      'https://pos.ejemplo.co/c/continental?mesa=abc123def456',
-    );
+    expect(cartaQrUrl('continental', prod)).toBe('https://pos.ejemplo.co/c/continental');
     const dev = {
       protocol: 'http:',
       hostname: 'localhost',
       port: '4200',
       origin: 'http://localhost:4200',
     };
-    expect(tableQrUrl('continental', 'abc123def456', dev)).toBe(
-      'http://localhost:4201/c/continental?mesa=abc123def456',
-    );
+    expect(cartaQrUrl('continental', dev)).toBe('http://localhost:4201/c/continental');
   });
 
   it('el QR tiene su margen blanco y dibuja celdas', () => {
@@ -47,7 +43,7 @@ describe('administración: pedidos por QR', () => {
     expect(d.length).toBeGreaterThan(100);
   });
 
-  it('enciende los pedidos, valida en la API y muestra un QR por mesa activa', async () => {
+  it('enciende los pedidos, valida en la API y muestra un solo QR para todas las mesas', async () => {
     const fixture = TestBed.createComponent(QrOrdersPage);
     TestBed.tick();
     http.expectOne('/api/qr/settings').flush({ enabled: false, ttlMin: 20, maxPending: 15 });
@@ -57,41 +53,12 @@ describe('administración: pedidos por QR', () => {
       version: 1,
       publicCode: 'continental',
     });
-    http.expectOne('/api/floor').flush({
-      zones: [
-        {
-          id: 'z1',
-          name: 'Salón',
-          sort: 0,
-          isActive: true,
-          tables: [
-            {
-              id: 't1',
-              zoneId: 'z1',
-              label: 'Mesa 1',
-              seats: 2,
-              sort: 0,
-              isActive: true,
-              qrToken: 'abc123def456',
-            },
-            {
-              id: 't2',
-              zoneId: 'z1',
-              label: 'Mesa 2',
-              seats: 2,
-              sort: 1,
-              isActive: false,
-              qrToken: 'abc123def457',
-            },
-          ],
-        },
-      ],
-    });
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('app-qr-code')).toHaveLength(1);
-    expect(el.querySelector('[aria-label="Código QR de Mesa 1"]')).not.toBeNull();
-    expect(text(el)).toContain('/c/continental?mesa=abc123def456');
+    expect(el.querySelector('[aria-label="Código QR de la carta"]')).not.toBeNull();
+    expect(text(el)).toContain('/c/continental');
+    expect(text(el)).not.toContain('?mesa=');
     expect(await a11yViolations(el)).toEqual([]);
 
     el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();

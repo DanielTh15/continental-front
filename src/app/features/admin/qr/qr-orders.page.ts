@@ -3,7 +3,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from '../../../core/api/api-error';
-import type { CartaThemeView, FloorZone, QrSettings } from '../../../core/api/types';
+import type { CartaThemeView, QrSettings } from '../../../core/api/types';
 import { Button } from '../../../ui/button';
 import { INPUT_CLASS } from '../../../ui/field';
 import { PageHeader } from '../../../ui/page-header';
@@ -11,18 +11,20 @@ import { ToastService } from '../../../ui/toast';
 import { publicCartaUrl } from '../appearance/carta-appearance';
 import { QrCode } from './qr-code';
 
-/** Dirección completa que va en el QR de una mesa (el celular del cliente la abre tal cual). */
-export function tableQrUrl(
+/**
+ * Dirección completa que va en el QR único del restaurante (el celular del cliente la abre tal
+ * cual). El cliente escribe el número de su mesa al pedir.
+ */
+export function cartaQrUrl(
   code: string,
-  token: string,
   loc: Pick<Location, 'protocol' | 'hostname' | 'port' | 'origin'>,
 ) {
-  return `${new URL(publicCartaUrl(code, loc), loc.origin).href}?mesa=${token}`;
+  return new URL(publicCartaUrl(code, loc), loc.origin).href;
 }
 
 /**
  * Administración → Pedidos por QR: encender que los clientes pidan desde la carta, cuánto esperan
- * antes de vencer y cuántos puede haber por atender; y la hoja con el QR de cada mesa para imprimir.
+ * antes de vencer y cuántos puede haber por atender; y el QR único del restaurante para imprimir.
  */
 @Component({
   selector: 'app-qr-orders-page',
@@ -107,10 +109,10 @@ export function tableQrUrl(
         <p class="text-muted" role="status">Cargando…</p>
       }
 
-      <section aria-labelledby="qr-mesas" class="flex flex-col gap-4">
+      <section aria-labelledby="qr-carta" class="flex flex-col gap-4">
         <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <h2 id="qr-mesas" class="text-xl font-bold">Códigos de las mesas</h2>
-          @if (cards().length) {
+          <h2 id="qr-carta" class="text-xl font-bold">Código QR del restaurante</h2>
+          @if (qrUrl()) {
             <button appButton variant="secondary" type="button" (click)="print()">Imprimir</button>
           }
         </div>
@@ -119,31 +121,21 @@ export function tableQrUrl(
             El restaurante aún no tiene dirección de carta. Pídele al soporte de la plataforma que
             la asigne.
           </p>
-        } @else if (cards().length === 0 && floor.hasValue()) {
-          <p class="rounded-xl border border-line bg-surface-muted px-4 py-3">
-            Aún no hay mesas. Créalas en <a routerLink="/admin/salon" class="underline">Salón</a>.
-          </p>
-        } @else {
+        } @else if (qrUrl(); as url) {
           <p class="text-muted print:hidden">
-            Imprime y pega cada código en su mesa: abre la carta de esa mesa y el pedido llega con
-            su número.
+            Es un solo código para todas las mesas: imprímelo las veces que quieras y pégalo donde
+            el cliente lo vea. Al pedir, el cliente escribe el número de su mesa, así que cada mesa
+            debe tener su número a la vista (los nombres están en
+            <a routerLink="/admin/salon" class="underline">Salón</a>).
           </p>
-          <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-3">
-            @for (c of cards(); track c.id) {
-              <li
-                class="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface p-4 text-center break-inside-avoid"
-              >
-                <p class="text-xl font-bold">{{ c.label }}</p>
-                <app-qr-code
-                  class="w-full max-w-48"
-                  [text]="c.url"
-                  [label]="'Código QR de ' + c.label"
-                />
-                <p class="text-sm">Escanea para ver la carta y pedir</p>
-                <p class="text-xs break-all text-muted print:hidden">{{ c.url }}</p>
-              </li>
-            }
-          </ul>
+          <div
+            class="mx-auto flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border border-line bg-surface p-6 text-center break-inside-avoid"
+          >
+            <p class="text-2xl font-bold">Nuestra carta</p>
+            <app-qr-code class="w-full max-w-64" [text]="url" label="Código QR de la carta" />
+            <p>Escanea para ver la carta y pedir desde tu mesa</p>
+            <p class="text-xs break-all text-muted print:hidden">{{ url }}</p>
+          </div>
         }
       </section>
     </div>
@@ -155,7 +147,6 @@ export class QrOrdersPage {
   protected readonly inputClass = INPUT_CLASS;
   protected readonly settings = httpResource<QrSettings>(() => '/api/qr/settings');
   protected readonly theme = httpResource<CartaThemeView>(() => '/api/theme/carta');
-  protected readonly floor = httpResource<{ zones: FloorZone[] }>(() => '/api/floor');
   protected readonly form = linkedSignal<QrSettings | null>(() =>
     this.settings.hasValue() ? this.settings.value() : null,
   );
@@ -165,15 +156,10 @@ export class QrOrdersPage {
     this.theme.hasValue() ? this.theme.value().publicCode : null,
   );
 
-  /** Una tarjeta por mesa activa, en el orden del salón. */
-  protected readonly cards = computed(() => {
+  /** La dirección que lleva el QR único (null mientras no hay dirección de carta). */
+  protected readonly qrUrl = computed(() => {
     const code = this.code();
-    if (!code || !this.floor.hasValue()) return [];
-    return this.floor
-      .value()
-      .zones.filter((z) => z.isActive)
-      .flatMap((z) => z.tables.filter((t) => t.isActive))
-      .map((t) => ({ id: t.id, label: t.label, url: tableQrUrl(code, t.qrToken, location) }));
+    return code ? cartaQrUrl(code, location) : null;
   });
 
   protected patch(p: Partial<QrSettings>) {

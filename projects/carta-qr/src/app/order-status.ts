@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { formatCop } from './money';
-import type { QrRequest } from './qr-order';
+import type { QrRequest, QrRequestLine } from './qr-order';
+import { sentenceCase } from './text';
 
 const TEXT = {
   PENDIENTE: {
@@ -42,15 +43,49 @@ const TEXT = {
         >{{ t().icon }}</span
       >
       <div class="min-w-0 flex-1">
-        <h2 id="estado-pedido" class="text-[16px] leading-tight font-bold">
-          {{ t().title }}{{ r().orderNumber ? ' · #' + r().orderNumber : '' }}
-        </h2>
+        <h2 id="estado-pedido" class="text-[16px] leading-tight font-bold">{{ t().title }}</h2>
+        @if (r().ticket) {
+          <p class="mt-1 text-[14px] leading-tight">
+            Tu número de pedido:
+            <strong class="title text-[24px] text-primary tabular-nums">{{ r().ticket }}</strong>
+          </p>
+        }
         <p class="mt-1 text-[13px] leading-snug text-muted">
           {{ r().table ? r().table + ' · ' : '' }}{{ money(r().totalCop) }}
         </p>
         <p class="mt-1 text-[14px] leading-snug">
           {{ r().status === 'RECHAZADO' ? 'Motivo: ' + (r().rejectReason ?? '') : t().body }}
         </p>
+        @if (r().lines.length) {
+          <details class="mt-2">
+            <summary
+              class="flex min-h-11 cursor-pointer items-center text-[14px] font-semibold underline"
+            >
+              Ver detalle ({{ count() }})
+            </summary>
+            <ul class="max-h-[40dvh] divide-y divide-line overflow-y-auto">
+              @for (l of r().lines; track $index) {
+                <li class="flex items-start justify-between gap-3 py-2">
+                  <div class="min-w-0">
+                    <p class="text-[14px] leading-tight font-bold">
+                      {{ l.qty }}× {{ cap(l.productName) }}
+                      @if (showVariant(l)) {
+                        <span class="font-normal text-muted">· {{ cap(l.variantName) }}</span>
+                      }
+                    </p>
+                    @for (m of l.modifiers; track $index) {
+                      <p class="text-[13px] leading-snug text-muted">+ {{ cap(m) }}</p>
+                    }
+                    @if (l.notes) {
+                      <p class="text-[13px] leading-snug text-muted">Nota: {{ l.notes }}</p>
+                    }
+                  </div>
+                  <p class="price shrink-0 text-[14px]">{{ money(l.lineTotalCop) }}</p>
+                </li>
+              }
+            </ul>
+          </details>
+        }
       </div>
       @if (r().status !== 'PENDIENTE') {
         <button
@@ -70,4 +105,15 @@ export class OrderStatus {
   protected readonly money = formatCop;
   protected readonly r = this.request;
   protected readonly t = computed(() => TEXT[this.request().status]);
+  protected readonly cap = sentenceCase;
+  protected readonly count = computed(() => {
+    const n = this.request().lines.reduce((s, l) => s + l.qty, 0);
+    return n === 1 ? '1 producto' : `${n} productos`;
+  });
+  /** El tamaño solo se nombra si no es el único («Doble»; no «Única» ni «Normal»). */
+  protected showVariant(l: QrRequestLine) {
+    return (
+      !!l.variantName && !/^([uú]nic[oa]|normal|est[aá]ndar|regular)$/i.test(l.variantName.trim())
+    );
+  }
 }

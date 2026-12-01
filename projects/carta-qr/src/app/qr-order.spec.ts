@@ -14,6 +14,8 @@ const LINE = {
 
 const REQ: QrRequest = {
   id: 'r1',
+  ticket: 7,
+  lines: [],
   status: 'PENDIENTE',
   table: 'Mesa 4',
   totalCop: 15400,
@@ -53,7 +55,7 @@ describe('pedir desde la mesa (QR)', () => {
     ]);
   });
 
-  it('sin mesa o con pedidos apagados no se puede enviar', async () => {
+  it('con pedidos apagados no se puede pedir; sin número de mesa no se envía', async () => {
     const fetchFn = vi.fn(async () => json(200, { label: 'Mesa 4', ordering: false }));
     const qr = new QrOrder('demo', 'abcdef12', fetchFn, memoryStorage());
     await qr.init();
@@ -61,6 +63,30 @@ describe('pedir desde la mesa (QR)', () => {
     expect(qr.canOrder()).toBe(false);
     const noTable = new QrOrder('demo', null, fetchFn, memoryStorage());
     expect(await noTable.send([LINE])).toBe(false);
+    expect(noTable.error()).toMatch(/número de tu mesa/);
+  });
+
+  it('QR único: pregunta si se puede pedir, manda el número escrito y lo recuerda', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const fetchFn = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).endsWith('/pedir')) return json(200, { ordering: true });
+      bodies.push(JSON.parse(String(init?.body)));
+      return json(201, REQ);
+    });
+    const storage = memoryStorage();
+    const qr = new QrOrder('demo', null, fetchFn as typeof fetch, storage);
+    await qr.init();
+    expect(qr.canOrder()).toBe(true);
+    qr.mesaNumero.set(' 4 ');
+    expect(await qr.send([LINE])).toBe(true);
+    expect(bodies[0]).toMatchObject({ mesaNumero: '4' });
+    expect(bodies[0]).not.toHaveProperty('mesa');
+    expect(storage.getItem('carta:demo:mesa')).toBe('4');
+    qr.stop();
+    const again = new QrOrder('demo', null, fetchFn as typeof fetch, storage);
+    storage.removeItem('carta:demo:solicitud');
+    await again.init();
+    expect(again.mesaNumero()).toBe('4');
   });
 
   it('un reintento tras un error usa la misma clave; un carrito distinto, otra', async () => {
@@ -72,7 +98,8 @@ describe('pedir desde la mesa (QR)', () => {
       return json(201, REQ);
     });
     const storage = memoryStorage();
-    const qr = new QrOrder('demo', 'abcdef12', fetchFn as typeof fetch, storage);
+    const qr = new QrOrder('demo', null, fetchFn as typeof fetch, storage);
+    qr.mesaNumero.set('4');
     expect(await qr.send([LINE])).toBe(false);
     expect(qr.error()).toMatch(/No hay conexión/);
     fail = false;
