@@ -3,6 +3,8 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toApiError } from '../../core/api/api-error';
 import type {
+  Order,
+  WaiterBootstrap,
   CashMethod,
   CashMovement,
   CashShift,
@@ -22,7 +24,9 @@ import { OrdersApi } from '../waiter/orders.service';
 import { CashApi } from './cash.api';
 import { ChargeDialog, type ChargeDialogData } from './charge.dialog';
 import { CloseDialog } from './close.dialog';
-import { orderTitle } from './receipts';
+import { contingencyLines, orderTitle } from './receipts';
+import { PaperDialog } from './paper.dialog';
+import { printLines } from '../../core/print/print';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
@@ -82,6 +86,13 @@ import { firstValueFrom } from 'rxjs';
             Entrada o salida <span class="text-sm text-muted">(F4)</span>
           </button>
           <a appButton variant="secondary" routerLink="/domicilios">Domicilios</a>
+          <a appButton variant="secondary" routerLink="/caja/gastos">Gastos</a>
+          <button appButton variant="secondary" type="button" (click)="paper()">
+            Comanda de papel
+          </button>
+          <button appButton variant="ghost" type="button" (click)="printContingency()">
+            Imprimir formato de papel
+          </button>
           <a appButton variant="secondary" routerLink="/mesas/carta" [queryParams]="{ llevar: 1 }"
             >Para llevar</a
           >
@@ -325,6 +336,25 @@ export class CashHomePage {
       .closed.subscribe((changed) => {
         if (changed) void this.load();
       });
+  }
+
+  /** Contingencia: cargar una hoja escrita a mano; queda en la lista para cobrarla. */
+  protected paper() {
+    this.dialog.open<Order>(PaperDialog, DIALOG_CONFIG).closed.subscribe((o) => {
+      if (!o) return;
+      this.toast.show(`Hoja cargada como pedido #${o.number}: ya está en la lista para cobrar.`);
+      void this.load();
+    });
+  }
+
+  /** Imprime la carta con precios y espacios para anotar (para cuando no haya sistema). */
+  protected async printContingency() {
+    try {
+      const boot = await firstValueFrom(this.http.get<WaiterBootstrap>('/api/bootstrap/mesero'));
+      printLines(contingencyLines(boot.tenant.name, boot.menu.categories));
+    } catch (e) {
+      this.toast.show(toApiError(e).message, 'error');
+    }
   }
 
   protected closeShift() {

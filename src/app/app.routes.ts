@@ -79,6 +79,13 @@ export const routes: Routes = [
           import('./features/cash/deliveries.page').then((m) => m.DeliveriesPage),
       },
       {
+        path: 'caja/gastos',
+        title: 'Gastos · POS Restaurante',
+        canActivate: [roleGuard(['CAJERO', 'ADMIN'])],
+        loadComponent: () =>
+          import('./features/cash/expenses.page').then((m) => m.CashExpensesPage),
+      },
+      {
         path: 'caja/puntos',
         title: 'Puntos Continental · POS Restaurante',
         canActivate: [roleGuard(['CAJERO', 'ADMIN'])],

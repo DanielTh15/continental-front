@@ -623,3 +623,70 @@ export interface RecipeView {
     costCop: number;
   }[];
 }
+
+// ---- Gastos, nómina y resumen (Fase 6) ----------------------------------------------------------
+
+export const EXPENSE_CATEGORIES = [
+  'Insumos',
+  'Servicios',
+  'Arriendo',
+  'Mantenimiento',
+  'Transporte',
+  'Aseo',
+  'Otros',
+] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+export type PaidFrom = 'CAJA' | 'OTRO';
+
+export interface Expense {
+  id: string;
+  category: string;
+  description: string;
+  amountCop: number;
+  paidFrom: PaidFrom;
+  createdBy: string;
+  createdAt: string;
+  voidReason: string | null;
+}
+
+export interface Employee {
+  id: string;
+  name: string;
+  position: string;
+  dailyPayCop: number;
+  isActive: boolean;
+  debtCop: number;
+  lastPaidAt: string | null;
+}
+
+export interface PayrollEntry {
+  id: string;
+  employeeName: string;
+  kind: 'PAGO' | 'ADELANTO' | 'DESCUENTO';
+  amountCop: number;
+  days: number | null;
+  note: string | null;
+  paidFrom: PaidFrom;
+  createdAt: string;
+}
+
+export interface BusinessSummary {
+  from: string;
+  to: string;
+  salesCop: number;
+  ordersCount: number;
+  avgTicketCop: number;
+  tipsCop: number;
+  discountsCop: number;
+  feesCop: number;
+  byMethod: { name: string; amountCop: number }[];
+  costOfSalesCop: number;
+  expensesCop: number;
+  expensesByCategory: { category: string; amountCop: number }[];
+  payrollCop: number;
+  profitCop: number;
+  voids: { name: string; lines: number; amountCop: number }[];
+  topProducts: { name: string; qty: number; amountCop: number }[];
+  byHour: { hour: number; amountCop: number }[];
+  alerts: string[];
+}

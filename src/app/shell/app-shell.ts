@@ -237,6 +237,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     { label: 'Usuarios', path: '/admin/usuarios' },
     { label: 'Turnos de caja', path: '/admin/caja' },
     { label: 'Inventario', path: '/admin/inventario' },
+    { label: 'Gastos y nómina', path: '/admin/gastos-y-nomina' },
     { label: 'Ajustes', path: '/admin/ajustes' },
     { label: 'Apariencia', path: '/admin/apariencia' },
   ];
@@ -254,6 +255,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     case 'CAJERO':
       return [
         { label: 'Caja', path: '/caja', exact: true },
+        { label: 'Gastos', path: '/caja/gastos' },
         { label: 'Domicilios', path: '/domicilios' },
         { label: 'Puntos', path: '/caja/puntos' },
         { label: 'Mesas', path: '/mesas' },

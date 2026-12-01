@@ -102,3 +102,35 @@ export function reportLines(r: ShiftReport, restaurant: string): PrintLine[] {
   out.push('hr', { text: when(new Date().toISOString()), center: true });
   return out;
 }
+
+/**
+ * Formato de contingencia (sin sistema o sin luz): la carta con precios y espacio para anotar
+ * cantidades, mesa y hora. Después se carga en Caja → «Comanda de papel» con el número de la hoja.
+ */
+export function contingencyLines(
+  restaurant: string,
+  categories: {
+    name: string;
+    products: { name: string; variants: { name: string; priceCop: number }[] }[];
+  }[],
+): PrintLine[] {
+  const out: PrintLine[] = [
+    { text: restaurant, bold: true, center: true },
+    { text: 'COMANDA DE PAPEL', bold: true, center: true },
+    'hr',
+    { text: 'Hoja N.º ______   Mesa ______' },
+    { text: 'Hora ______   Mesero ____________' },
+    'hr',
+  ];
+  for (const c of categories) {
+    out.push({ text: c.name.toUpperCase(), bold: true });
+    for (const p of c.products)
+      for (const v of p.variants)
+        out.push({
+          text: `___ ${p.name}${v.name === 'Único' ? '' : ' · ' + v.name}`,
+          value: formatCop(v.priceCop),
+        });
+  }
+  out.push('hr', { text: 'TOTAL $ ____________', bold: true }, { text: 'Pagó con ____________' });
+  return out;
+}

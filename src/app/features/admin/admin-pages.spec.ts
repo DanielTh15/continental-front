@@ -146,6 +146,7 @@ describe('administración', () => {
       'Usuarios',
       'Turnos de caja',
       'Inventario',
+      'Gastos y nómina',
       'Ajustes',
       'Apariencia',
     ]);
@@ -159,6 +160,7 @@ describe('administración', () => {
       'Usuarios',
       'Turnos de caja',
       'Inventario',
+      'Gastos y nómina',
       'Ajustes',
       'Apariencia',
       'Caja',
@@ -167,7 +169,7 @@ describe('administración', () => {
       'Mesas',
       'Cocina',
     ]);
-    expect(labels('CAJERO')).toEqual(['Caja', 'Domicilios', 'Puntos', 'Mesas', 'Cocina']);
+    expect(labels('CAJERO')).toEqual(['Caja', 'Gastos', 'Domicilios', 'Puntos', 'Mesas', 'Cocina']);
     expect(labels('MESERO')).toEqual(['Mesas']);
     expect(labels('COCINA')).toEqual([]);
   });
