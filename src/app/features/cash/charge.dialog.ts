@@ -177,6 +177,7 @@ interface Part {
                         appButton
                         variant="secondary"
                         type="button"
+                        class="whitespace-nowrap"
                         (click)="patch(i, { tip: suggested(p.amount) })"
                       >
                         {{ tipPct() }} %
