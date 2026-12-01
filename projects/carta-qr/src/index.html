@@ -44,6 +44,35 @@
     </script>
   </head>
   <body>
+    <!--
+      Entrada: el logo de Continental animado unos 2 segundos la primera vez que se abre la carta en
+      esta visita (sessionStorage "carta:entrada"). Va en el HTML para verse desde el primer
+      instante, mientras Angular y la carta cargan debajo.
+    -->
+    <div id="carta-splash" class="carta-splash" aria-hidden="true">
+      <img class="carta-splash__logo" src="brand/logo-claro.webp" alt="" width="800" height="267" />
+    </div>
+    <script id="carta-splash-boot">
+      (function () {
+        var el = document.getElementById('carta-splash');
+        if (!el) return;
+        var seen = false;
+        try {
+          seen = sessionStorage.getItem('carta:entrada') === '1';
+          sessionStorage.setItem('carta:entrada', '1');
+        } catch (e) {}
+        if (seen) {
+          el.remove();
+          return;
+        }
+        setTimeout(function () {
+          el.classList.add('carta-splash--out');
+          setTimeout(function () {
+            el.remove();
+          }, 400);
+        }, 2000);
+      })();
+    </script>
     <carta-root></carta-root>
   </body>
 </html>

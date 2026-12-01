@@ -281,3 +281,48 @@
     opacity: 0;
   }
 }
+
+/* Entrada con el logo (index.html): logo con fondo transparente, brillo naranja alrededor de las letras. */
+.carta-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: var(--carta-background);
+  transition: opacity 0.4s ease;
+}
+.carta-splash--out {
+  opacity: 0;
+  pointer-events: none;
+}
+.carta-splash__logo {
+  width: min(80vw, 26rem);
+  height: auto;
+  animation: carta-splash-in 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes carta-splash-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.04);
+    filter: drop-shadow(0 0 1.5rem color-mix(in oklab, var(--carta-ink) 55%, transparent));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: drop-shadow(0 0 0.6rem color-mix(in oklab, var(--carta-ink) 30%, transparent));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carta-splash,
+  .carta-splash__logo {
+    animation: none;
+    transition: none;
+  }
+}
