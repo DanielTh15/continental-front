@@ -1,11 +1,12 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, Injectable } from '@angular/core';
+import { Component, computed, inject, Injectable, signal } from '@angular/core';
 import { toApiError } from '../../../core/api/api-error';
 import type { FloorTable, FloorZone } from '../../../core/api/types';
 import { PageEditor } from '../../../core/editing/page-editor';
 import { Button } from '../../../ui/button';
 import { EmptyState } from '../../../ui/empty-state';
 import { MoveButtons } from '../../../ui/move-buttons';
+import { FloorPlan } from './floor-plan';
 import { PageHeader } from '../../../ui/page-header';
 import { StatusBadge } from '../../../ui/status-badge';
 import {
@@ -38,7 +39,7 @@ export function nextTableNumber(zones: FloorZone[]): number {
 /** Administración → Salón: zonas y mesas. La ocupación sale de los pedidos (Fase 3). */
 @Component({
   selector: 'app-floor-page',
-  imports: [PageHeader, Button, EmptyState, StatusBadge, MoveButtons],
+  imports: [PageHeader, Button, EmptyState, StatusBadge, MoveButtons, FloorPlan],
   providers: [FloorEditor],
   template: `
     <div class="flex flex-col gap-6">
@@ -126,9 +127,26 @@ export function nextTableNumber(zones: FloorZone[]): number {
                     <button appButton type="button" (click)="addTables(z)">+ Mesas</button>
                   }
                 }
+                @if (z.tables.length) {
+                  <button
+                    appButton
+                    variant="secondary"
+                    type="button"
+                    [attr.aria-pressed]="planOf() === z.id"
+                    (click)="planOf.set(planOf() === z.id ? null : z.id)"
+                  >
+                    {{ planOf() === z.id ? 'Ver lista' : 'Ver plano' }}
+                  </button>
+                }
               </div>
             </header>
-            @if (z.tables.length === 0) {
+            @if (planOf() === z.id) {
+              <app-floor-plan
+                [zone]="z"
+                [readOnly]="editor.readOnly()"
+                (saved)="editor.resource.reload()"
+              />
+            } @else if (z.tables.length === 0) {
               <p class="p-4 text-muted">Esta zona no tiene mesas.</p>
             } @else {
               <ul class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -194,6 +212,8 @@ export function nextTableNumber(zones: FloorZone[]): number {
 })
 export class FloorPage {
   protected readonly editor = inject(FloorEditor);
+  /** Zona que se ve como plano (arrastrar mesas) en lugar de lista. */
+  protected readonly planOf = signal<string | null>(null);
   protected readonly zoneIds = computed(() => this.editor.zones().map((z) => z.id));
   protected errorText = () => toApiError(this.editor.resource.error()).message;
 

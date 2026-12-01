@@ -11,6 +11,7 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { fakeSession } from '../../../core/auth/testing';
 import { MethodDialog, PaymentMethodsPage } from '../payments/payment-methods.page';
 import { TablesDialog } from './floor.dialogs';
+import { freeSpot } from './floor-plan';
 import { FloorPage, nextTableNumber } from './floor.page';
 
 const ZONES: FloorZone[] = [
@@ -28,6 +29,8 @@ const ZONES: FloorZone[] = [
         sort: 0,
         isActive: true,
         qrToken: 'abc123def456',
+        posX: 10,
+        posY: 20,
       },
       {
         id: 't2',
@@ -37,6 +40,8 @@ const ZONES: FloorZone[] = [
         sort: 1,
         isActive: true,
         qrToken: 'abc123def457',
+        posX: null,
+        posY: null,
       },
       {
         id: 't3',
@@ -46,6 +51,8 @@ const ZONES: FloorZone[] = [
         sort: 2,
         isActive: false,
         qrToken: 'abc123def458',
+        posX: null,
+        posY: null,
       },
     ],
   },
@@ -105,6 +112,38 @@ describe('salón y medios de pago (administración)', () => {
     req.flush({});
     await new Promise((r) => setTimeout(r));
     http.expectOne('/api/floor').flush({ zones: ZONES });
+  });
+
+  it('plano: mueve una mesa con las flechas, ubica otra y guarda solo lo que cambió', async () => {
+    const fixture = TestBed.createComponent(FloorPage);
+    TestBed.tick();
+    http.expectOne('/api/floor').flush({ zones: ZONES });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    button(el, 'Ver plano').click();
+    await fixture.whenStable();
+    expect(text(el)).toContain('Sin ubicar');
+    const mesa1 = el.querySelector<HTMLButtonElement>('[aria-label="Mesa 1, 2 puestos"]')!;
+    mesa1.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    button(el, '+ Mesa 2').click();
+    await fixture.whenStable();
+    expect(await a11yViolations(el)).toEqual([]);
+    button(el, 'Guardar plano').click();
+    const req = http.expectOne('/api/floor/layout');
+    expect(req.request.body).toEqual({
+      positions: [
+        { id: 't1', posX: 12, posY: 20 },
+        { id: 't2', posX: 4, posY: 6 },
+      ],
+    });
+    req.flush({ updated: 2 });
+    await new Promise((r) => setTimeout(r));
+    http.expectOne('/api/floor').flush({ zones: ZONES });
+  }, 20_000);
+
+  it('plano: el lugar libre salta las mesas ya ubicadas', () => {
+    expect(freeSpot([])).toEqual({ x: 4, y: 6 });
+    expect(freeSpot([{ x: 4, y: 6 }])).toEqual({ x: 20, y: 6 });
   });
 
   it('la numeración de mesas nuevas sigue a la más alta de todo el salón', () => {

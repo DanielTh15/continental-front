@@ -92,6 +92,25 @@ describe('mesero (carta y mesas)', () => {
     expect(el.querySelector('[aria-label="Mesa 9, libre, 4 puestos"]')).not.toBeNull();
   });
 
+  it('mesas: si el salón tiene plano, se ven como en el salón', async () => {
+    localStorage.removeItem('pos:mesas:plano');
+    const fixture = TestBed.createComponent(TablesHomePage);
+    TestBed.tick();
+    const boot = structuredClone(BOOT);
+    boot.zones[1]!.tables[0] = { ...boot.zones[1]!.tables[0]!, posX: 40, posY: 30 };
+    http.expectOne('/api/bootstrap/mesero').flush(boot);
+    http.expectOne('/api/orders/open').flush({ orders: [] });
+    http.expectOne('/api/qr-requests').flush({ requests: [] });
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    button(el, 'Ver plano').click();
+    await fixture.whenStable();
+    const li = el.querySelector('[aria-label="Mesa 9, libre, 4 puestos"]')!.closest('li')!;
+    expect(li.style.left).toBe('40%');
+    expect(await a11yViolations(el)).toEqual([]);
+    localStorage.removeItem('pos:mesas:plano');
+  }, 20_000);
+
   it('carta: categorías, agotado con texto, varios precios y búsqueda sin tildes', async () => {
     const fixture = TestBed.createComponent(WaiterMenuPage);
     fixture.componentRef.setInput('mesa', 't7');

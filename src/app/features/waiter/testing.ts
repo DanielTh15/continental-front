@@ -14,7 +14,7 @@ export const product = (over: Partial<WaiterProduct>): WaiterProduct => ({
 export const BOOT: WaiterBootstrap = {
   version: 'c7-t1',
   tenant: { name: 'FAST FOOD DEMO' },
-  theme: { preset: 'indigo', defaultMode: 'system', version: 1 },
+  theme: { preset: 'indigo', defaultMode: 'system', customColor: null, version: 1 },
   menu: {
     categories: [
       {

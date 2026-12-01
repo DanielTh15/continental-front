@@ -14,6 +14,15 @@ import { QrRequests } from './qr-requests';
  * Mesas del mesero (celular, una mano). Una mesa libre abre la carta para tomar el pedido; una
  * ocupada abre su pedido (total, platos listos para llevar, cuenta pedida).
  */
+const PLAN_KEY = 'pos:mesas:plano';
+function readPlanPref(): boolean {
+  try {
+    return localStorage.getItem(PLAN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 @Component({
   selector: 'app-tables-home-page',
   imports: [EmptyState, SyncStatus, RouterLink, Button, QrRequests],
@@ -76,10 +85,34 @@ import { QrRequests } from './qr-requests';
 
         @for (z of visibleZones(); track z.id) {
           <section [attr.aria-labelledby]="'zona-' + z.id">
-            <h2 [id]="'zona-' + z.id" class="mb-2 text-lg font-bold">{{ z.name }}</h2>
-            <ul class="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <h2 [id]="'zona-' + z.id" class="text-lg font-bold">{{ z.name }}</h2>
+              @if (placed(z)) {
+                <button
+                  type="button"
+                  class="min-h-11 rounded-xl border border-line px-3 text-sm font-semibold"
+                  [attr.aria-pressed]="planView()"
+                  (click)="togglePlan()"
+                >
+                  {{ planView() ? 'Ver cuadrícula' : 'Ver plano' }}
+                </button>
+              }
+            </div>
+            <ul
+              [class]="
+                isPlan(z)
+                  ? 'relative w-full overflow-hidden rounded-2xl border border-line bg-background'
+                  : 'grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6'
+              "
+              [style.aspect-ratio]="isPlan(z) ? '16 / 10' : null"
+            >
               @for (t of z.tables; track t.id) {
-                <li>
+                <li
+                  [class.absolute]="isPlan(z)"
+                  [class.w-24]="isPlan(z)"
+                  [style.left.%]="isPlan(z) ? t.posX : null"
+                  [style.top.%]="isPlan(z) ? t.posY : null"
+                >
                   @if (byTable().get(t.id); as o) {
                     <a
                       class="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-primary bg-primary-soft p-2 text-center"
@@ -177,6 +210,23 @@ export class TablesHomePage {
   });
   protected readonly takeaway = computed(() => this.open().filter((o) => o.type === 'LLEVAR'));
   protected readonly zone = signal<string | null>(null);
+  /** Ver las mesas como en el salón (si el administrador armó el plano). Se recuerda en el equipo. */
+  protected readonly planView = signal(readPlanPref());
+  protected placed(z: { tables: { posX?: number | null }[] }) {
+    return z.tables.length > 0 && z.tables.every((t) => t.posX != null);
+  }
+  protected isPlan(z: { tables: { posX?: number | null }[] }) {
+    return this.planView() && this.placed(z);
+  }
+  protected togglePlan() {
+    const v = !this.planView();
+    this.planView.set(v);
+    try {
+      localStorage.setItem(PLAN_KEY, v ? '1' : '0');
+    } catch {
+      // Sin almacenamiento: vale solo mientras la pantalla esté abierta.
+    }
+  }
   protected readonly zones = computed(() =>
     (this.waiter.data()?.zones ?? []).filter((z) => z.tables.length > 0),
   );

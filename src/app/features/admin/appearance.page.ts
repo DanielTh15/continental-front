@@ -19,6 +19,8 @@ import {
   type Preset,
   type PresetId,
 } from '../../core/theme/presets';
+import { contrastRatio } from '../../core/theme/contrast';
+import { customPalette, HEX } from '../../core/theme/custom-color';
 import { type ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { Button } from '../../ui/button';
 import { PageHeader } from '../../ui/page-header';
@@ -177,6 +179,75 @@ const MODES: { value: ThemeMode; label: string; text: string }[] = [
             </div>
           </section>
 
+          <section aria-labelledby="color-propio" class="flex flex-col gap-3">
+            <h2 id="color-propio" class="text-xl font-bold">Color propio</h2>
+            <p class="text-muted">
+              Elige el color de tu marca. Con él se generan los botones y los acentos, en claro y en
+              oscuro. Si no se lee bien, lo ajustamos solos para que cumpla el contraste.
+            </p>
+            <div class="flex flex-wrap items-end gap-3">
+              <label class="flex flex-col gap-1 font-semibold" for="color-base">
+                Color base
+                <input
+                  id="color-base"
+                  type="color"
+                  class="h-12 w-20 cursor-pointer rounded-lg border border-line bg-surface"
+                  [value]="customColor() ?? suggestedBase()"
+                  [disabled]="readOnly()"
+                  (input)="setColor($any($event.target).value)"
+                />
+              </label>
+              <label class="flex flex-col gap-1 font-semibold" for="color-hex">
+                En código
+                <input
+                  id="color-hex"
+                  class="min-h-12 w-32 rounded-lg border border-line bg-surface px-3 font-mono"
+                  placeholder="#rrggbb"
+                  maxlength="7"
+                  [value]="customColor() ?? ''"
+                  [disabled]="readOnly()"
+                  (change)="setColor($any($event.target).value)"
+                />
+              </label>
+              @if (customColor() && !readOnly()) {
+                <button appButton variant="ghost" type="button" (click)="customColor.set(null)">
+                  Restaurar colores del tema
+                </button>
+              }
+            </div>
+            @if (hexError()) {
+              <p class="text-danger" role="alert">{{ hexError() }}</p>
+            }
+            @if (customPreview(); as cp) {
+              @if (cp.corrected) {
+                <p class="rounded-xl border border-warning bg-warning-soft px-4 py-3" role="status">
+                  <span aria-hidden="true">⚠ </span>Tu color no se leía bien sobre el fondo; lo
+                  ajustamos a {{ cp.palette.primary }} (contraste {{ cp.ratio }}:1, mínimo 4,5:1).
+                </p>
+              } @else {
+                <p class="text-sm text-muted" role="status">
+                  ✓ Se lee bien: contraste {{ cp.ratio }}:1 (mínimo 4,5:1).
+                </p>
+              }
+              <div
+                class="flex flex-col gap-3 rounded-xl border border-line bg-background p-4 text-text"
+                [style]="cp.vars"
+                aria-label="Vista previa del color propio"
+              >
+                <div class="rounded-lg bg-surface p-3">
+                  <p class="font-bold text-primary">Mesa 7 · $ 45.000</p>
+                  <div class="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
+                    <span class="rounded-lg bg-primary px-3 py-2 text-on-primary"
+                      >Enviar a cocina</span
+                    >
+                    <span class="rounded-lg bg-accent px-3 py-2 text-on-accent">Cobrar</span>
+                    <span class="rounded-lg border border-line px-3 py-2">Cancelar</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </section>
+
           @if (!readOnly()) {
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
               <button
@@ -203,9 +274,8 @@ const MODES: { value: ThemeMode; label: string; text: string }[] = [
           }
 
           <p class="text-sm text-muted">
-            El editor de colores propio (elegir tu color base, vista previa en vivo, contraste y
-            corrección automática) llega en la Fase 2. Cada persona también puede elegir claro u
-            oscuro solo para su equipo con el botón ☀/☾ de arriba.
+            Cada persona también puede elegir claro u oscuro solo para su equipo con el botón ☀/☾ de
+            arriba.
           </p>
         }
       </div>
@@ -252,9 +322,41 @@ export class AppearancePage {
     () => (this.saved()?.preset as PresetId) ?? 'continental',
   );
   protected readonly mode = linkedSignal<ThemeMode>(() => this.saved()?.defaultMode ?? 'dark');
-  protected readonly dirty = computed(
-    () => this.preset() !== this.saved()?.preset || this.mode() !== this.saved()?.defaultMode,
+  protected readonly customColor = linkedSignal<string | null>(
+    () => this.saved()?.customColor ?? null,
   );
+  protected readonly hexError = signal<string | null>(null);
+  protected readonly dirty = computed(
+    () =>
+      this.preset() !== this.saved()?.preset ||
+      this.mode() !== this.saved()?.defaultMode ||
+      this.customColor() !== (this.saved()?.customColor ?? null),
+  );
+  /** El color principal del tema elegido: punto de partida del selector. */
+  protected readonly suggestedBase = computed(() => PRESETS[this.preset()].dark.primary);
+  /** Vista previa del color propio sobre el tema elegido, en el modo de este equipo. */
+  protected readonly customPreview = computed(() => {
+    const c = this.customColor();
+    if (!c) return null;
+    const theme = PRESETS[this.preset()][this.theme.resolved()];
+    const r = customPalette(c, theme, this.theme.resolved() === 'dark');
+    return {
+      ...r,
+      vars: paletteVars(r.palette),
+      ratio: contrastRatio(r.palette.primary, r.palette.surface).toFixed(1).replace('.', ','),
+    };
+  });
+
+  protected setColor(value: string) {
+    const v = value.trim().toLowerCase();
+    const hex = v.startsWith('#') ? v : `#${v}`;
+    if (!HEX.test(hex)) {
+      this.hexError.set('Escribe el color en código, por ejemplo c9a227.');
+      return;
+    }
+    this.hexError.set(null);
+    this.customColor.set(hex);
+  }
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -266,6 +368,8 @@ export class AppearancePage {
   protected discard() {
     this.preset.set((this.saved()?.preset as PresetId) ?? 'continental');
     this.mode.set(this.saved()?.defaultMode ?? 'dark');
+    this.customColor.set(this.saved()?.customColor ?? null);
+    this.hexError.set(null);
   }
 
   protected async save() {
@@ -273,7 +377,11 @@ export class AppearancePage {
     this.error.set(null);
     try {
       const saved = await firstValueFrom(
-        this.http.put<ThemeView>('/api/theme', { preset: this.preset(), defaultMode: this.mode() }),
+        this.http.put<ThemeView>('/api/theme', {
+          preset: this.preset(),
+          defaultMode: this.mode(),
+          customColor: this.customColor(),
+        }),
       );
       this.theme.setTenantTheme(saved);
       await this.auth.reload();

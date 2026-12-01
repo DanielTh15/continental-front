@@ -10,6 +10,8 @@ export type ThemeModeApi = 'light' | 'dark' | 'system';
 export interface ThemeView {
   preset: string;
   defaultMode: ThemeModeApi;
+  /** Color base propio (#rrggbb); null = los colores del tema. */
+  customColor: string | null;
   version: number;
 }
 
@@ -174,6 +176,9 @@ export interface FloorTable {
   isActive: boolean;
   /** Código del QR de la mesa: /c/<restaurante>?mesa=<qrToken>. */
   qrToken: string;
+  /** Posición en el plano del salón (% del ancho y alto, 0–100); null = sin ubicar. */
+  posX: number | null;
+  posY: number | null;
 }
 
 export interface FloorZone {
@@ -221,7 +226,18 @@ export interface WaiterBootstrap {
       modifiers: { id: string; name: string; priceDeltaCop: number }[];
     }[];
   };
-  zones: { id: string; name: string; tables: { id: string; label: string; seats: number }[] }[];
+  zones: {
+    id: string;
+    name: string;
+    tables: {
+      id: string;
+      label: string;
+      seats: number;
+      /** Posición en el plano del salón (%); null = sin ubicar. */
+      posX?: number | null;
+      posY?: number | null;
+    }[];
+  }[];
   frequentProductIds: string[];
 }
 

@@ -108,6 +108,31 @@ describe('administración', () => {
     expect(await a11yViolations(el)).toEqual([]);
   });
 
+  it('apariencia: un color propio que no se lee se corrige, se ve en la vista previa y se guarda', async () => {
+    TestBed.inject(AuthStore).session.set(fakeSession('ADMIN'));
+    const fixture = TestBed.createComponent(AppearancePage);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const hex = el.querySelector<HTMLInputElement>('#color-hex')!;
+    hex.value = 'zz';
+    hex.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Escribe el color en código');
+    hex.value = '#FFE066';
+    hex.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(el.textContent).toMatch(/lo\s+ajustamos|Se lee bien/);
+    expect(el.textContent).toContain('Enviar a cocina');
+    expect(el.textContent).toContain('Restaurar colores del tema');
+    expect(await a11yViolations(el)).toEqual([]);
+    const save = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Guardar'),
+    )!;
+    save.click();
+    const req = TestBed.inject(HttpTestingController).expectOne('/api/theme');
+    expect(req.request.body).toMatchObject({ customColor: '#ffe066' });
+  });
+
   it('la navegación muestra solo lo de cada rol', () => {
     const labels = (r: Parameters<typeof navFor>[0], s = false) => navFor(r, s).map((i) => i.label);
     expect(labels('SUPER_ADMIN')).toEqual(['Restaurantes']);

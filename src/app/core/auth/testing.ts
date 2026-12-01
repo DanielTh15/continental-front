@@ -9,7 +9,7 @@ export function fakeSession(
     user: { id: 'u1', username: 'ana', fullName: 'Ana Admin', role, mustChangePassword: false },
     tenant: role === 'SUPER_ADMIN' ? null : { id: 't1', name: 'FAST FOOD DEMO', active: true },
     support: null,
-    theme: { preset: 'indigo', defaultMode: 'system', version: 1 },
+    theme: { preset: 'indigo', defaultMode: 'system', customColor: null, version: 1 },
     ...overrides,
   };
 }

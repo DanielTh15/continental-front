@@ -1,10 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, firstValueFrom } from 'rxjs';
 import { toApiError } from '../core/api/api-error';
 import { type DisplayRole, ROLE_LABEL } from '../core/api/types';
 import { AuthStore } from '../core/auth/auth.store';
+import { RealtimeService } from '../core/realtime/realtime.service';
 import { type ThemeMode, ThemeService } from '../core/theme/theme.service';
 import { Button } from '../ui/button';
 import { ToastService } from '../ui/toast';
@@ -139,6 +141,11 @@ export class AppShell {
         void this.afterSupportEnds('El modo soporte terminó (60 minutos).');
     }, 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    // Si el administrador cambia la apariencia, todos los equipos la toman sin recargar.
+    inject(RealtimeService)
+      .on('ajustes')
+      .pipe(debounceTime(500), takeUntilDestroyed())
+      .subscribe(() => void this.auth.reload().catch(() => undefined));
   }
 
   /** Tema del restaurante → según el dispositivo → claro → oscuro → … (solo en este equipo). */
