@@ -1,23 +1,33 @@
 /*
- * Colores de la carta pública: fondo "Negra" con Dorado, los de Continental
+ * Colores de la carta pública: fondo "Arena" con "Coral", de la paleta de la marca
  * (src/shared/theme/carta-presets.ts). Junto con ese archivo, el ÚNICO lugar con colores literales
  * de la carta; una prueba verifica que coincidan. Las otras variantes (fondo y color) reemplazan
  * estas variables al cargar.
  */
 
 :root {
-  color-scheme: dark;
-  --carta-background: #0b0a08;
-  --carta-surface: #171511;
-  --carta-line: #2b271f;
-  --carta-control: #4a4334;
-  --carta-placeholder: #221f19;
-  --carta-text: #f7f2e8;
-  --carta-text-muted: #bdb3a0;
-  --carta-notice-text: #e3dacb;
-  --carta-primary: #e0a850;
-  --carta-on-primary: #141211;
-  --carta-ink: #e0a850;
-  --carta-on-ink: #0b0a08;
-  --carta-scrim: #000000;
+  color-scheme: light;
+  --carta-background: #efe8dd;
+  --carta-surface: #f9f5ef;
+  --carta-line: #e2d8c9;
+  --carta-control: #d3c7b5;
+  --carta-placeholder: #e8dfd1;
+  --carta-text: #211c29;
+  --carta-text-muted: #5f5668;
+  --carta-notice-text: #3a3342;
+  --carta-primary: #b8302a;
+  --carta-on-primary: #ffffff;
+  --carta-ink: #211c29;
+  --carta-on-ink: #ffffff;
+  --carta-scrim: #211c29;
+}
+
+/* Los seis colores de la marca, solo para la franja decorativa de arriba (nunca llevan texto). */
+:root {
+  --brand-hue-red: #d33a34;
+  --brand-hue-orange: #ff8a00;
+  --brand-hue-yellow: #ffdc4f;
+  --brand-hue-mint: #39dbb0;
+  --brand-hue-blue: #166aea;
+  --brand-hue-lavender: #b07ff6;
 }

@@ -281,3 +281,17 @@
     opacity: 0;
   }
 }
+
+/* Franja con los seis colores de la marca, arriba de la carta. Decorativa. */
+.brand-stripe {
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--brand-hue-red) 0 16.66%,
+    var(--brand-hue-orange) 16.66% 33.33%,
+    var(--brand-hue-yellow) 33.33% 50%,
+    var(--brand-hue-mint) 50% 66.66%,
+    var(--brand-hue-blue) 66.66% 83.33%,
+    var(--brand-hue-lavender) 83.33% 100%
+  );
+}

@@ -4,9 +4,9 @@
  *
  * El diseño es uno solo y la carta usa SOLO estos tokens: una variante es únicamente otro juego de
  * valores. El administrador elegirá un FONDO y un COLOR (botones y precios); `cartaPalette()` los
- * combina. projects/carta-qr/src/tokens.css lleva la combinación por defecto (Clara + Rojo tomate)
- * para pintar sin esperar a JavaScript; una prueba verifica que coincidan y que las 16
- * combinaciones cumplan contraste WCAG AA.
+ * combina. projects/carta-qr/src/tokens.css lleva la combinación por defecto (Arena + Coral, de la
+ * paleta de la marca) para pintar sin esperar a JavaScript; una prueba verifica que coincidan y que
+ * todas las combinaciones cumplan contraste WCAG AA.
  */
 
 // ---- Color: contraste WCAG y mezclas en sRGB (sin dependencias) -------------------------------
@@ -89,6 +89,20 @@ export type CartaPalette = Record<CartaTokenKey, string>;
 type Fondo = Omit<CartaPalette, 'primary' | 'onPrimary'> & { dark: boolean };
 
 export const CARTA_FONDOS = {
+  arena: {
+    dark: false,
+    background: '#efe8dd',
+    surface: '#f9f5ef',
+    line: '#e2d8c9',
+    control: '#d3c7b5',
+    placeholder: '#e8dfd1',
+    text: '#211c29',
+    textMuted: '#5f5668',
+    noticeText: '#3a3342',
+    ink: '#211c29',
+    onInk: '#ffffff',
+    scrim: '#211c29',
+  },
   negra: {
     dark: true,
     background: '#0b0a08',
@@ -165,16 +179,17 @@ export const CARTA_FONDO_IDS = Object.keys(CARTA_FONDOS) as CartaFondo[];
 
 /** Color de botones y precios: versión para fondos claros (texto blanco) y para el oscuro. */
 export const CARTA_COLORES = {
+  coral: { light: '#b8302a', dark: '#ff8f86' },
   dorado: { light: '#8a5d14', dark: '#e0a850' },
-  tomate: { light: '#c4341a', dark: '#ff7a5c' },
-  naranja: { light: '#c2410c', dark: '#fb923c' },
-  verde: { light: '#15803d', dark: '#4ade80' },
+  tomate: { light: '#bd3018', dark: '#ff7a5c' },
+  naranja: { light: '#b23c0a', dark: '#fb923c' },
+  verde: { light: '#137538', dark: '#4ade80' },
   azul: { light: '#1d4ed8', dark: '#7aa2ff' },
 } as const;
 export type CartaColor = keyof typeof CARTA_COLORES;
 export const CARTA_COLOR_IDS = Object.keys(CARTA_COLORES) as CartaColor[];
 
-export const CARTA_DEFAULT = { fondo: 'negra', color: 'dorado' } as const;
+export const CARTA_DEFAULT = { fondo: 'arena', color: 'coral' } as const;
 
 /** Texto sobre el color de los botones: blanco en fondos claros, el fondo oscuro en el oscuro. */
 const ON_PRIMARY = { light: '#ffffff', dark: CARTA_FONDOS.oscura.background };

@@ -8,7 +8,7 @@ const BASE =
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-on-primary hover:opacity-90',
+  primary: 'bg-primary text-on-primary shadow-sm hover:opacity-90',
   secondary: 'border border-line bg-surface text-text hover:bg-surface-muted',
   ghost: 'text-text hover:bg-surface-muted',
   danger: 'bg-danger text-on-danger hover:opacity-90',

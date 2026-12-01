@@ -9,6 +9,7 @@ import { AuthStore } from '../core/auth/auth.store';
 import { OutboxService } from '../core/offline/outbox.service';
 import { RealtimeService } from '../core/realtime/realtime.service';
 import { type ThemeMode, ThemeService } from '../core/theme/theme.service';
+import { BrandStripe } from '../ui/brand-stripe';
 import { Button } from '../ui/button';
 import { ToastService } from '../ui/toast';
 
@@ -27,7 +28,7 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Button, BrandStripe],
   template: `
     <a
       href="#contenido"
@@ -58,6 +59,7 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
     }
 
     <header class="border-b border-line bg-surface">
+      <app-brand-stripe />
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div class="min-w-0">
           <p class="truncate text-lg font-bold">{{ place() }}</p>
@@ -85,10 +87,10 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
               <li>
                 <a
                   [routerLink]="item.path"
-                  routerLinkActive="border-primary text-primary"
+                  routerLinkActive="border-primary bg-primary-soft text-primary"
                   [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                   ariaCurrentWhenActive="page"
-                  class="inline-flex min-h-12 items-center border-b-4 border-transparent px-4 font-semibold whitespace-nowrap hover:bg-surface-muted"
+                  class="inline-flex min-h-12 items-center rounded-t-xl border-b-4 border-transparent px-4 font-semibold whitespace-nowrap transition-colors hover:bg-surface-muted"
                   >{{ item.label }}</a
                 >
               </li>

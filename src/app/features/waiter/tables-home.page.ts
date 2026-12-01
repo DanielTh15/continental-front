@@ -115,7 +115,7 @@ function readPlanPref(): boolean {
                 >
                   @if (byTable().get(t.id); as o) {
                     <a
-                      class="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-primary bg-primary-soft p-2 text-center"
+                      class="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-hue-orange bg-hue-orange-soft p-2 text-center shadow-sm"
                       [routerLink]="['/mesas/pedido', o.id]"
                       [attr.aria-label]="tableAria(t.label, o)"
                     >
@@ -135,7 +135,7 @@ function readPlanPref(): boolean {
                     </a>
                   } @else {
                     <a
-                      class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 text-center hover:border-primary"
+                      class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 text-center shadow-sm transition-colors hover:border-hue-mint"
                       [routerLink]="['/mesas/carta']"
                       [queryParams]="{ mesa: t.id }"
                       [attr.aria-label]="t.label + ', libre, ' + t.seats + ' puestos'"
@@ -160,7 +160,7 @@ function readPlanPref(): boolean {
             @for (o of takeaway(); track o.id) {
               <li>
                 <a
-                  class="flex min-h-20 flex-col justify-center gap-1 rounded-2xl border-2 border-primary bg-primary-soft p-3"
+                  class="flex min-h-20 flex-col justify-center gap-1 rounded-2xl border-2 border-hue-lavender bg-hue-lavender-soft p-3 shadow-sm"
                   [routerLink]="['/mesas/pedido', o.id]"
                 >
                   <span class="font-bold">#{{ o.number }} {{ o.customerName ?? '' }}</span>

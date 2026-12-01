@@ -140,11 +140,12 @@ const reducedMotion = () =>
       }
       @case ('ready') {
         @if (carta(); as c) {
+          <div class="brand-stripe" aria-hidden="true"></div>
           <div class="mx-auto max-w-[90rem] pb-28 xl:pb-12">
             <header
               class="flex flex-col gap-3 px-4 pt-4 md:px-6 xl:flex-row xl:items-center xl:justify-between xl:gap-8 xl:px-8 xl:pt-6"
             >
-              <div class="flex items-center gap-3">
+              <div class="flex flex-wrap items-center gap-3">
                 @if (c.restaurant.logo; as logo) {
                   <img
                     [src]="logo.small"
@@ -160,7 +161,7 @@ const reducedMotion = () =>
                     >{{ monogram() }}</span
                   >
                 }
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1 basis-44">
                   <h1 class="title truncate text-[18px] leading-tight">{{ c.restaurant.name }}</h1>
                   <p class="text-[13px] text-muted">Mira la carta y arma tu pedido</p>
                 </div>

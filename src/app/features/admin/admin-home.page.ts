@@ -44,6 +44,14 @@ export function summaryCsv(s: BusinessSummary): string {
   return '﻿' + rows.map((r) => r.map(cell).join(';')).join('\r\n');
 }
 
+/** Cada cifra principal con un color de la marca (franja arriba y fondo suave; el texto va encima del suave). */
+const TONE = {
+  blue: 'border-hue-blue bg-hue-blue-soft',
+  orange: 'border-hue-orange bg-hue-orange-soft',
+  lavender: 'border-hue-lavender bg-hue-lavender-soft',
+  mint: 'border-hue-mint bg-hue-mint-soft',
+} as const;
+
 /** Administración → Resumen: cómo va el negocio en un día o un rango, con alertas. */
 @Component({
   selector: 'app-admin-home-page',
@@ -128,7 +136,7 @@ export function summaryCsv(s: BusinessSummary): string {
 
         <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Cifras principales">
           @for (k of kpis(); track k.label) {
-            <li class="rounded-2xl border border-line bg-surface p-4">
+            <li class="rounded-2xl border-t-4 p-4 shadow-sm" [class]="k.tone">
               <p class="text-sm text-muted">{{ k.label }}</p>
               <p class="text-2xl font-bold tabular-nums" [class.text-danger]="k.negative">
                 {{ k.value }}
@@ -220,7 +228,7 @@ export function summaryCsv(s: BusinessSummary): string {
                 >
                   <span>{{ h.hour }}:00</span>
                   <span
-                    class="h-3 rounded-full bg-primary"
+                    class="h-3 rounded-full bg-hue-orange"
                     [style.width.%]="barOf(h.amountCop)"
                     aria-hidden="true"
                   ></span>
@@ -300,10 +308,20 @@ export class AdminHomePage {
     const s = this.data.value();
     if (!s) return [];
     return [
-      { label: 'Ventas', value: formatCop(s.salesCop), negative: false },
-      { label: 'Pedidos', value: String(s.ordersCount), negative: false },
-      { label: 'Ticket promedio', value: formatCop(s.avgTicketCop), negative: false },
-      { label: 'Ganancia estimada', value: formatCop(s.profitCop), negative: s.profitCop < 0 },
+      { label: 'Ventas', value: formatCop(s.salesCop), negative: false, tone: TONE.blue },
+      { label: 'Pedidos', value: String(s.ordersCount), negative: false, tone: TONE.orange },
+      {
+        label: 'Ticket promedio',
+        value: formatCop(s.avgTicketCop),
+        negative: false,
+        tone: TONE.lavender,
+      },
+      {
+        label: 'Ganancia estimada',
+        value: formatCop(s.profitCop),
+        negative: s.profitCop < 0,
+        tone: TONE.mint,
+      },
     ];
   });
 

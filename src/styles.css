@@ -34,6 +34,20 @@
   --color-on-danger: var(--pos-on-danger);
   --color-danger-soft: var(--pos-danger-soft);
 
+  /* Colores de la marca para detalles (franjas, íconos, puntos) y sus fondos suaves. */
+  --color-hue-red: var(--pos-hue-red);
+  --color-hue-red-soft: var(--pos-hue-red-soft);
+  --color-hue-orange: var(--pos-hue-orange);
+  --color-hue-orange-soft: var(--pos-hue-orange-soft);
+  --color-hue-yellow: var(--pos-hue-yellow);
+  --color-hue-yellow-soft: var(--pos-hue-yellow-soft);
+  --color-hue-mint: var(--pos-hue-mint);
+  --color-hue-mint-soft: var(--pos-hue-mint-soft);
+  --color-hue-blue: var(--pos-hue-blue);
+  --color-hue-blue-soft: var(--pos-hue-blue-soft);
+  --color-hue-lavender: var(--pos-hue-lavender);
+  --color-hue-lavender-soft: var(--pos-hue-lavender-soft);
+
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 

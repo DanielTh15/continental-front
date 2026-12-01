@@ -42,7 +42,7 @@ describe('Apariencia → Carta del cliente', () => {
   it('la vista previa cambia en vivo con el fondo y el color, antes de guardar', async () => {
     const { el, preview, pick } = await render();
     expect(preview().style.getPropertyValue('--carta-background')).toBe('#ffffff');
-    expect(preview().style.getPropertyValue('--carta-primary')).toBe('#c4341a');
+    expect(preview().style.getPropertyValue('--carta-primary')).toBe('#bd3018');
     const save = button(el, 'Guardar la apariencia de la carta');
     expect(save.disabled).toBe(true);
 
@@ -96,13 +96,13 @@ describe('Apariencia → Carta del cliente', () => {
     expect(button(el, 'Guardar la apariencia de la carta').disabled).toBe(true);
   });
 
-  it('restaurar por defecto vuelve a negra + dorado; "Ver la carta" abre la carta pública', async () => {
+  it('restaurar por defecto vuelve a arena + coral; "Ver la carta" abre la carta pública', async () => {
     const { el, fixture } = await render({ ...SAVED, fondo: 'vainilla', color: '#7a2e8e' });
     expect(el.querySelector<HTMLInputElement>('input[value="propio"]')!.checked).toBe(true);
     button(el, 'Restaurar por defecto').click();
     await fixture.whenStable();
-    expect(el.querySelector<HTMLInputElement>('input[value="negra"]')!.checked).toBe(true);
-    expect(el.querySelector<HTMLInputElement>('input[value="dorado"]')!.checked).toBe(true);
+    expect(el.querySelector<HTMLInputElement>('input[value="arena"]')!.checked).toBe(true);
+    expect(el.querySelector<HTMLInputElement>('input[value="coral"]')!.checked).toBe(true);
     const link = el.querySelector<HTMLAnchorElement>('a[target="_blank"]')!;
     expect(link.getAttribute('rel')).toBe('noopener');
     expect(link.getAttribute('href')).toMatch(/\/c\/demo$/);
@@ -139,14 +139,14 @@ describe('Apariencia → Carta del cliente', () => {
     const el = fixture.nativeElement as HTMLElement;
     const tabs = [...el.querySelectorAll('[role="tab"]')].map((t) => text(t).trim());
     expect(tabs).toEqual(['Personal', 'Carta del cliente']);
-    expect(el.querySelectorAll('input[name="tema"]').length).toBe(7);
+    expect(el.querySelectorAll('input[name="tema"]').length).toBe(8);
     el.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!.click();
     TestBed.tick();
     http.expectOne('/api/theme/carta').flush(SAVED);
     http.expectOne('/api/menu').flush(MENU);
     await fixture.whenStable();
     expect(el.querySelectorAll('input[name="tema"]').length).toBe(0);
-    expect(el.querySelectorAll('input[name="carta-fondo"]').length).toBe(5);
+    expect(el.querySelectorAll('input[name="carta-fondo"]').length).toBe(6);
     expect(await a11yViolations(el)).toEqual([]);
   });
 });

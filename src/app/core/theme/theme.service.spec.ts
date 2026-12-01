@@ -81,6 +81,6 @@ describe('ThemeService', () => {
     s.setTenantTheme({ preset: 'arcoiris', defaultMode: 'noche' });
     TestBed.tick();
     expect(s.preset()).toBe('continental');
-    expect(s.tenantMode()).toBe('dark');
+    expect(s.tenantMode()).toBe('light');
   });
 });

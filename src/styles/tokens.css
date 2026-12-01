@@ -3,62 +3,78 @@
  * Los componentes usan solo los nombres semánticos (bg-primary, text-danger, border-line...).
  * `npm run lint:colors` falla si aparece un color fijo en cualquier otro archivo.
  *
- * Paleta por defecto "Continental" (negro y dorado, la del logo): oscura salvo que el equipo o el
- * restaurante pidan la clara. La paleta de cada restaurante reemplaza estas variables al cargar.
+ * Paleta por defecto "Continental": la paleta de la marca (rojo, naranja, amarillo, menta, azul,
+ * lavanda y negro). Fondos arena suaves, ni muy claros ni muy oscuros; azul para las acciones.
+ * Modo claro salvo que el equipo o el restaurante pidan el oscuro (un violeta profundo, no negro).
+ * La paleta de cada restaurante reemplaza estas variables al cargar.
  */
 
 :root,
-[data-theme='dark'] {
-  color-scheme: dark;
-  --pos-primary: #e0a850;
-  --pos-on-primary: #0b0a08;
-  --pos-secondary: #f3e6c4;
-  --pos-on-secondary: #0b0a08;
-  --pos-accent: #f8d888;
-  --pos-on-accent: #0b0a08;
-  --pos-background: #0b0a08;
-  --pos-surface: #161410;
-  --pos-surface-muted: #211e18;
-  --pos-text: #f7f2e8;
-  --pos-text-muted: #bdb3a0;
-  --pos-line: #3d362a;
-  --pos-success: #4ade80;
-  --pos-on-success: #0b1020;
-  --pos-warning: #fbbf24;
-  --pos-on-warning: #0b1020;
-  --pos-danger: #fca5a5;
-  --pos-on-danger: #0b1020;
-}
-
 [data-theme='light'] {
   color-scheme: light;
-  --pos-primary: #8a5d14;
+  --pos-primary: #1559d0;
   --pos-on-primary: #ffffff;
-  --pos-secondary: #15120d;
-  --pos-on-secondary: #f2cf7f;
-  --pos-accent: #9a4a12;
+  --pos-secondary: #39dbb0;
+  --pos-on-secondary: #0e2f27;
+  --pos-accent: #7a4bd3;
   --pos-on-accent: #ffffff;
-  --pos-background: #faf6ee;
-  --pos-surface: #ffffff;
-  --pos-surface-muted: #f3ecdf;
-  --pos-text: #15120d;
-  --pos-text-muted: #5c5345;
-  --pos-line: #d8cab0;
-  --pos-success: #15803d;
+  --pos-background: #e6dfd4;
+  --pos-surface: #f7f3ec;
+  --pos-surface-muted: #ebe4d9;
+  --pos-text: #211c29;
+  --pos-text-muted: #564e60;
+  --pos-line: #cfc4b4;
+  --pos-success: #0d7a5c;
   --pos-on-success: #ffffff;
-  --pos-warning: #b45309;
+  --pos-warning: #a85200;
   --pos-on-warning: #ffffff;
-  --pos-danger: #b91c1c;
+  --pos-danger: #c4302b;
   --pos-on-danger: #ffffff;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --pos-primary: #7eabff;
+  --pos-on-primary: #16131c;
+  --pos-secondary: #39dbb0;
+  --pos-on-secondary: #0e2f27;
+  --pos-accent: #ffdc4f;
+  --pos-on-accent: #211c29;
+  --pos-background: #24202c;
+  --pos-surface: #2f2a39;
+  --pos-surface-muted: #3a3446;
+  --pos-text: #f6f2fa;
+  --pos-text-muted: #c3bacf;
+  --pos-line: #4d465c;
+  --pos-success: #5fe3bd;
+  --pos-on-success: #0e2f27;
+  --pos-warning: #ffb24d;
+  --pos-on-warning: #211c29;
+  --pos-danger: #ff8f86;
+  --pos-on-danger: #211c29;
 }
 
 /* Velo detrás de los diálogos: oscuro en los dos modos (no depende del color del texto). */
 :root {
-  --pos-scrim: rgb(2 6 23 / 0.55);
+  --pos-scrim: rgb(33 28 41 / 0.5);
 }
 
 [data-theme='dark'] {
-  --pos-scrim: rgb(0 0 0 / 0.7);
+  --pos-scrim: rgb(10 8 14 / 0.7);
+}
+
+/*
+ * Colores de la marca para DETALLES (franjas, íconos, puntos, fondos suaves de tarjetas): los mismos
+ * en todos los temas. El texto nunca va encima del color puro, solo sobre su versión suave
+ * (--pos-hue-*-soft), que se mezcla con la superficie y por eso siempre se lee.
+ */
+:root {
+  --pos-hue-red: #d33a34;
+  --pos-hue-orange: #ff8a00;
+  --pos-hue-yellow: #ffdc4f;
+  --pos-hue-mint: #39dbb0;
+  --pos-hue-blue: #166aea;
+  --pos-hue-lavender: #b07ff6;
 }
 
 /* Fondos suaves derivados: siguen a cualquier paleta sin escribir más colores. */
@@ -67,4 +83,10 @@
   --pos-success-soft: color-mix(in oklab, var(--pos-success) 14%, var(--pos-surface));
   --pos-warning-soft: color-mix(in oklab, var(--pos-warning) 14%, var(--pos-surface));
   --pos-danger-soft: color-mix(in oklab, var(--pos-danger) 14%, var(--pos-surface));
+  --pos-hue-red-soft: color-mix(in oklab, var(--pos-hue-red) 18%, var(--pos-surface));
+  --pos-hue-orange-soft: color-mix(in oklab, var(--pos-hue-orange) 20%, var(--pos-surface));
+  --pos-hue-yellow-soft: color-mix(in oklab, var(--pos-hue-yellow) 28%, var(--pos-surface));
+  --pos-hue-mint-soft: color-mix(in oklab, var(--pos-hue-mint) 22%, var(--pos-surface));
+  --pos-hue-blue-soft: color-mix(in oklab, var(--pos-hue-blue) 16%, var(--pos-surface));
+  --pos-hue-lavender-soft: color-mix(in oklab, var(--pos-hue-lavender) 20%, var(--pos-surface));
 }

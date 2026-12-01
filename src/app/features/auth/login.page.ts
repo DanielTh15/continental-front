@@ -4,12 +4,13 @@ import { NgOptimizedImage } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { toApiError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth.store';
+import { BrandStripe } from '../../ui/brand-stripe';
 import { Button } from '../../ui/button';
 import { Field, INPUT_CLASS } from '../../ui/field';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormField, Field, Button, RouterLink, NgOptimizedImage],
+  imports: [FormField, Field, Button, RouterLink, NgOptimizedImage, BrandStripe],
   template: `
     <main class="flex min-h-dvh items-center justify-center px-4 py-10">
       <div class="w-full max-w-sm">
@@ -29,10 +30,11 @@ import { Field, INPUT_CLASS } from '../../ui/field';
         </header>
 
         <form
-          class="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6"
+          class="flex flex-col gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-6 shadow-sm"
           (submit)="onSubmit($event)"
           novalidate
         >
+          <app-brand-stripe class="-mx-6 -mt-6 mb-2" />
           @if (error()) {
             <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
               <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
