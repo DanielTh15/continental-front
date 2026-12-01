@@ -15,7 +15,7 @@ import { CartStore, quickItem } from './cart';
 import { CartView } from './cart-view';
 import {
   codeFromPath,
-  featuredList,
+  slideList,
   fetchCarta,
   isAddonGroup,
   matches,
@@ -226,10 +226,34 @@ const reducedMotion = () =>
               </div>
             </header>
 
+            @if (!query()) {
+              <!-- Bienvenida: lo primero que ve el cliente, antes de los destacados y la carta. -->
+              <section
+                class="mx-4 mt-6 md:mx-6 xl:mx-8 xl:mt-8"
+                aria-labelledby="bienvenida-titulo"
+              >
+                <p class="text-[13px] font-extrabold tracking-[0.08em] text-primary">
+                  BIENVENIDO A
+                </p>
+                <h2
+                  id="bienvenida-titulo"
+                  class="title mt-1 text-[30px] leading-[1.05] md:text-[40px] xl:text-[52px]"
+                >
+                  {{ c.restaurant.name }}
+                </h2>
+                <p class="mt-1 text-[18px] font-bold md:text-[22px]">Un mundo de sabor.</p>
+                <p class="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted md:text-[16px]">
+                  Comida callejera hecha al momento, con ingredientes frescos y el sabor de siempre.
+                  Mira nuestros recomendados, elige lo que se te antoje y arma tu pedido.
+                </p>
+              </section>
+            }
+
             @if (!query() && featured().length) {
               <carta-featured
                 class="mx-4 mt-4 md:mx-6 xl:mx-8 xl:mt-6"
                 [products]="featured()"
+                [labels]="featuredLabels()"
                 (add)="quickAdd($event)"
               />
             }
@@ -543,10 +567,12 @@ export class CartaApp {
   protected readonly path = globalThis.location?.pathname ?? '';
 
   /** Los platos de la portada: los destacados (carrusel) o uno elegido por la regla. */
-  protected readonly featured = computed(() => {
+  private readonly slides = computed(() => {
     const c = this.carta();
-    return c ? featuredList(c) : [];
+    return c ? slideList(c) : [];
   });
+  protected readonly featured = computed(() => this.slides().map((s) => s.product));
+  protected readonly featuredLabels = computed(() => this.slides().map((s) => s.label));
   protected readonly skeletonChips = [80, 96, 90, 84, 104];
   protected readonly skeletonCards = [1, 2, 3, 4, 5, 6];
   private readonly devPreview = inject(DEV_THEME_PREVIEW, { optional: true });

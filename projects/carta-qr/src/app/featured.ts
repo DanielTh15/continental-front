@@ -59,7 +59,7 @@ const reducedMotion = () =>
               class="flex flex-col gap-2 p-5 xl:min-w-0 xl:flex-1 xl:justify-center xl:gap-4 xl:p-12"
             >
               <p class="text-[12px] font-extrabold tracking-[0.06em] text-primary xl:text-[13px]">
-                EL FAVORITO DE LA CASA
+                {{ labels()[i] ?? 'EL FAVORITO DE LA CASA' }}
               </p>
               <h2
                 [id]="'destacado-nombre-' + i"
@@ -178,6 +178,8 @@ const reducedMotion = () =>
 })
 export class Featured {
   readonly products = input.required<CartaProduct[]>();
+  /** Etiqueta de cada diapositiva (misma posición que `products`). */
+  readonly labels = input<readonly string[]>([]);
   readonly add = output<CartaProduct>();
 
   protected readonly index = signal(0);

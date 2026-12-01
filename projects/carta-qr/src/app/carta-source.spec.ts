@@ -5,6 +5,7 @@ import {
   fetchCarta,
   matches,
   priceFrom,
+  slideList,
 } from './carta-source';
 import { fakeCarta, product } from './testing';
 
@@ -65,6 +66,19 @@ describe('de dónde sale la carta', () => {
     carta.featured = ['p-suizo', 'p-borrado', 'p-agotado', 'p-sencillo'];
     // Lo que ya no existe o se agotó no sale.
     expect(featuredList(carta).map((p) => p.id)).toEqual(['p-suizo', 'p-sencillo']);
+  });
+
+  it('las diapositivas: primero los recomendados de la casa, luego lo más pedido, sin repetir', () => {
+    const carta = fakeCarta();
+    carta.featured = ['p-suizo'];
+    carta.popular = ['p-suizo', 'p-agotado', 'p-sencillo'];
+    expect(slideList(carta).map((s) => [s.product.id, s.label])).toEqual([
+      ['p-suizo', 'EL FAVORITO DE LA CASA'],
+      ['p-sencillo', 'LO MÁS PEDIDO'],
+    ]);
+    carta.featured = [];
+    carta.popular = [];
+    expect(slideList(carta).map((s) => s.product.id)).toEqual(['p-especial']);
   });
 
   it('usa la petición que index.html ya empezó, una sola vez', async () => {

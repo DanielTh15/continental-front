@@ -48,6 +48,8 @@ export interface PublicCarta {
   theme: { fondo: string; color: string };
   /** Platos destacados para el carrusel de la portada, en su orden (solo los disponibles). */
   featured: string[];
+  /** Lo más pedido en los últimos 30 días (ids, de más a menos pedido). */
+  popular?: string[];
   categories: CartaCategory[];
   modifierGroups: CartaModifierGroup[];
 }

@@ -7,14 +7,14 @@
 
 :root {
   color-scheme: dark;
-  --carta-background: #121116;
-  --carta-surface: #1c1b22;
-  --carta-line: #2c2a33;
-  --carta-control: #46424f;
-  --carta-placeholder: #25232c;
-  --carta-text: #f5f3f8;
-  --carta-text-muted: #b4afbe;
-  --carta-notice-text: #dcd8e2;
+  --carta-background: #2a2a2e;
+  --carta-surface: #353539;
+  --carta-line: #46464b;
+  --carta-control: #5f5f66;
+  --carta-placeholder: #404045;
+  --carta-text: #f5f5f7;
+  --carta-text-muted: #c8c8ce;
+  --carta-notice-text: #e4e4e8;
   --carta-primary: #ff8a00;
   --carta-on-primary: #141211;
   --carta-ink: #ff8a00;

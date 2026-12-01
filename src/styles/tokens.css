@@ -3,7 +3,7 @@
  * Los componentes usan solo los nombres semánticos (bg-primary, text-danger, border-line...).
  * `npm run lint:colors` falla si aparece un color fijo en cualquier otro archivo.
  *
- * Paleta por defecto "Continental": negros profundos con los colores de la marca (naranja para las
+ * Paleta por defecto "Continental": gris oscuro con los colores de la marca (naranja para las
  * acciones; menta, amarillo, lavanda, azul y rojo en los detalles). Oscura salvo que el equipo o el
  * restaurante pidan la clara (fondos arena con naranja tostado).
  * La paleta de cada restaurante reemplaza estas variables al cargar.
@@ -18,17 +18,17 @@
   --pos-on-secondary: #0e2f27;
   --pos-accent: #c4a0ff;
   --pos-on-accent: #17130f;
-  --pos-background: #121116;
-  --pos-surface: #1c1b22;
-  --pos-surface-muted: #26242e;
-  --pos-text: #f5f3f8;
-  --pos-text-muted: #b4afbe;
-  --pos-line: #36333f;
+  --pos-background: #2a2a2e;
+  --pos-surface: #353539;
+  --pos-surface-muted: #404045;
+  --pos-text: #f5f5f7;
+  --pos-text-muted: #c8c8ce;
+  --pos-line: #55555b;
   --pos-success: #4fe0b5;
   --pos-on-success: #0e2f27;
   --pos-warning: #ffd84d;
   --pos-on-warning: #17130f;
-  --pos-danger: #ff7b72;
+  --pos-danger: #ff8a80;
   --pos-on-danger: #17130f;
 }
 

@@ -85,6 +85,38 @@ export function featuredList(carta: PublicCarta): CartaProduct[] {
   return fallback ? [fallback] : [];
 }
 
+/** Una diapositiva de la portada: el plato y su etiqueta (recomendado o de lo más pedido). */
+export interface Slide {
+  product: CartaProduct;
+  label: string;
+}
+
+export const LABEL_CASA = 'EL FAVORITO DE LA CASA';
+export const LABEL_POPULAR = 'LO MÁS PEDIDO';
+
+/**
+ * Las diapositivas de la portada: primero los recomendados de la casa, luego lo más pedido (sin
+ * repetir), hasta 8. Sin ninguno de los dos, un plato elegido por la regla de `featuredProduct`.
+ */
+export function slideList(carta: PublicCarta): Slide[] {
+  const byId = new Map(carta.categories.flatMap((c) => c.products).map((p) => [p.id, p]));
+  const out: Slide[] = [];
+  const seen = new Set<string>();
+  const push = (id: string, label: string) => {
+    const p = byId.get(id);
+    if (!p || p.isSoldOut || seen.has(id)) return;
+    seen.add(id);
+    out.push({ product: p, label });
+  };
+  for (const id of carta.featured ?? []) push(id, LABEL_CASA);
+  for (const id of carta.popular ?? []) push(id, LABEL_POPULAR);
+  if (!out.length) {
+    const p = featuredProduct(carta);
+    if (p) out.push({ product: p, label: LABEL_CASA });
+  }
+  return out.slice(0, 8);
+}
+
 /** El buscador: por nombre, descripción o categoría, sin importar tildes ni mayúsculas. */
 export function matches(product: CartaProduct, category: string, query: string): boolean {
   const q = normalize(query);

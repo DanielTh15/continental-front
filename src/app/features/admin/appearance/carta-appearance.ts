@@ -25,8 +25,8 @@ import { ToastService } from '../../../ui/toast';
 
 const FONDO_LABELS: Record<CartaFondo, { name: string; text: string }> = {
   carbon: {
-    name: 'Carbón',
-    text: 'Negro profundo con detalles naranja, de la paleta de la marca.',
+    name: 'Gris carbón',
+    text: 'Gris oscuro con detalles naranja, suave a la vista.',
   },
   arena: {
     name: 'Arena',
