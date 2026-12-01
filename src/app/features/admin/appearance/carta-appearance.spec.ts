@@ -139,14 +139,14 @@ describe('Apariencia → Carta del cliente', () => {
     const el = fixture.nativeElement as HTMLElement;
     const tabs = [...el.querySelectorAll('[role="tab"]')].map((t) => text(t).trim());
     expect(tabs).toEqual(['Personal', 'Carta del cliente']);
-    expect(el.querySelectorAll('input[name="tema"]').length).toBe(6);
+    expect(el.querySelectorAll('input[name="tema"]').length).toBe(7);
     el.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!.click();
     TestBed.tick();
     http.expectOne('/api/theme/carta').flush(SAVED);
     http.expectOne('/api/menu').flush(MENU);
     await fixture.whenStable();
     expect(el.querySelectorAll('input[name="tema"]').length).toBe(0);
-    expect(el.querySelectorAll('input[name="carta-fondo"]').length).toBe(4);
+    expect(el.querySelectorAll('input[name="carta-fondo"]').length).toBe(5);
     expect(await a11yViolations(el)).toEqual([]);
   });
 });

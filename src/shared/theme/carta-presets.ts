@@ -145,6 +145,21 @@ export const CARTA_FONDOS = {
     onInk: '#141211',
     scrim: '#000000',
   },
+  /** Continental: negro con dorado. */
+  negra: {
+    dark: true,
+    background: '#0b0a08',
+    surface: '#171511',
+    line: '#2b271f',
+    control: '#4a4334',
+    placeholder: '#221f19',
+    text: '#f7f2e8',
+    textMuted: '#bdb3a0',
+    noticeText: '#e3dacb',
+    ink: '#e0a850',
+    onInk: '#0b0a08',
+    scrim: '#000000',
+  },
 } as const satisfies Record<string, Fondo>;
 export type CartaFondo = keyof typeof CARTA_FONDOS;
 export const CARTA_FONDO_IDS = Object.keys(CARTA_FONDOS) as CartaFondo[];
@@ -155,6 +170,8 @@ export const CARTA_COLORES = {
   naranja: { light: '#c2410c', dark: '#fb923c' },
   verde: { light: '#15803d', dark: '#4ade80' },
   azul: { light: '#1d4ed8', dark: '#7aa2ff' },
+  /** Continental. */
+  dorado: { light: '#8a5d14', dark: '#e0a850' },
 } as const;
 export type CartaColor = keyof typeof CARTA_COLORES;
 export const CARTA_COLOR_IDS = Object.keys(CARTA_COLORES) as CartaColor[];

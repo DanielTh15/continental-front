@@ -29,8 +29,8 @@ export interface GroupDialogData {
   template: `
     <form (submit)="onSubmit($event)" novalidate>
       <app-dialog-frame
-        [title]="data.group ? 'Editar grupo' : 'Nuevo grupo de adicionales'"
-        subtitle="Ej.: Adicionales (de 0 a 10), Término de la carne (exactamente 1)."
+        [title]="data.group ? 'Editar grupo' : 'Nuevo grupo de adiciones'"
+        subtitle="Ej.: Adiciones (de 0 a 10), Término de la carne (exactamente 1)."
       >
         @if (apiError(); as e) {
           <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">

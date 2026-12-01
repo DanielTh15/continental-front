@@ -213,7 +213,7 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
               }
             </p>
             @if (groupNames(p); as names) {
-              <p class="text-sm text-muted">Adicionales: {{ names }}</p>
+              <p class="text-sm text-muted">Adiciones: {{ names }}</p>
             }
           </div>
         </div>

@@ -4,78 +4,16 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { a11yViolations } from '../../../testing/a11y';
 import { button, settle, text, type } from '../../../testing/dom';
-import type { WaiterBootstrap, WaiterProduct } from '../../core/api/types';
 import { AuthStore } from '../../core/auth/auth.store';
 import { fakeSession } from '../../core/auth/testing';
 import { TablesHomePage } from './tables-home.page';
+import { BOOT, product } from './testing';
 import { WaiterData } from './waiter-data';
 import { priceLabel, WaiterMenuPage } from './waiter-menu.page';
 
-const product = (over: Partial<WaiterProduct>): WaiterProduct => ({
-  id: 'p1',
-  name: 'SENCILLO',
-  description: null,
-  isSoldOut: false,
-  variants: [{ id: 'v1', name: 'Único', priceCop: 3700 }],
-  modifierGroupIds: [],
-  ...over,
-});
-
-const BOOT: WaiterBootstrap = {
-  version: 'c7-t1',
-  tenant: { name: 'FAST FOOD DEMO' },
-  theme: { preset: 'indigo', defaultMode: 'system', version: 1 },
-  menu: {
-    categories: [
-      {
-        id: 'c1',
-        name: 'PERROS',
-        color: '#ef4444',
-        products: [
-          product({}),
-          product({
-            id: 'p2',
-            name: 'SUIZO',
-            isSoldOut: true,
-            variants: [{ id: 'v2', name: 'Único', priceCop: 8500 }],
-          }),
-        ],
-      },
-      {
-        id: 'c2',
-        name: 'JUGOS',
-        color: '#22c55e',
-        products: [
-          product({
-            id: 'p3',
-            name: 'JUGO DE MORA',
-            variants: [
-              { id: 'v3', name: 'En agua', priceCop: 5000 },
-              { id: 'v4', name: 'En leche', priceCop: 6000 },
-            ],
-          }),
-        ],
-      },
-    ],
-    modifierGroups: [],
-  },
-  zones: [
-    {
-      id: 'z1',
-      name: 'Salón',
-      tables: [
-        { id: 't1', label: 'Mesa 1', seats: 2 },
-        { id: 't7', label: 'Mesa 7', seats: 4 },
-      ],
-    },
-    { id: 'z2', name: 'Terraza', tables: [{ id: 't9', label: 'Mesa 9', seats: 4 }] },
-  ],
-  frequentProductIds: [],
-};
-
 const KEY = 'pos:bootstrap:t1';
 
-describe('mesero (Fase 2: consulta)', () => {
+describe('mesero (carta y mesas)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -141,6 +79,8 @@ describe('mesero (Fase 2: consulta)', () => {
     const fixture = TestBed.createComponent(TablesHomePage);
     TestBed.tick();
     http.expectOne('/api/bootstrap/mesero').flush(BOOT);
+    http.expectOne('/api/orders/open').flush({ orders: [] });
+    http.expectOne('/api/qr-requests').flush({ requests: [] });
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(text(el)).toContain('Carta al día');
@@ -160,7 +100,7 @@ describe('mesero (Fase 2: consulta)', () => {
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     let t = text(el);
-    expect(t).toContain('Carta · Mesa 7');
+    expect(t).toContain('Pedido · Mesa 7');
     expect(t).toMatch(/SENCILLO\s*\$ 3\.700/);
     expect(t).toContain('Agotado');
     expect(await a11yViolations(el)).toEqual([]);

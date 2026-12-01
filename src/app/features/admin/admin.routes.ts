@@ -18,6 +18,17 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./floor/floor.page').then((m) => m.FloorPage),
   },
   {
+    path: 'pedidos-qr',
+    title: 'Pedidos por QR · POS Restaurante',
+    loadComponent: () => import('./qr/qr-orders.page').then((m) => m.QrOrdersPage),
+  },
+  {
+    path: 'puntos',
+    title: 'Puntos Continental · POS Restaurante',
+    loadComponent: () =>
+      import('./loyalty/loyalty-settings.page').then((m) => m.LoyaltySettingsPage),
+  },
+  {
     path: 'medios-de-pago',
     title: 'Medios de pago · POS Restaurante',
     loadComponent: () =>

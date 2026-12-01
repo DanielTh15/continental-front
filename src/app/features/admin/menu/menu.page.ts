@@ -11,7 +11,7 @@ import { MenuStations } from './menu-stations';
 type Tab = 'productos' | 'adicionales' | 'estaciones';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'productos', label: 'Productos' },
-  { id: 'adicionales', label: 'Adicionales' },
+  { id: 'adicionales', label: 'Adiciones' },
   { id: 'estaciones', label: 'Estaciones de cocina' },
 ];
 

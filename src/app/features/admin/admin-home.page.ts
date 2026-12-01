@@ -55,10 +55,16 @@ export class AdminHomePage {
       phase: null,
     },
     {
-      title: 'Carta y salón',
-      text: 'Productos, precios, adicionales, zonas y mesas.',
-      link: null,
-      phase: 'Fase 2',
+      title: 'Pedidos por QR',
+      text: 'Que el cliente pida desde su mesa; imprime el código de cada mesa.',
+      link: '/admin/pedidos-qr',
+      phase: null,
+    },
+    {
+      title: 'Puntos Continental',
+      text: 'Cuánto vale cada punto, cuándo vencen y el mínimo para canjear.',
+      link: '/admin/puntos',
+      phase: null,
     },
     {
       title: 'Caja',

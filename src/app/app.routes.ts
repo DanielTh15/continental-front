@@ -72,6 +72,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/cash-home.page').then((m) => m.CashHomePage),
       },
       {
+        path: 'caja/puntos',
+        title: 'Puntos Continental · POS Restaurante',
+        canActivate: [roleGuard(['CAJERO', 'ADMIN'])],
+        loadComponent: () => import('./features/cash/points.page').then((m) => m.PointsPage),
+      },
+      {
         path: 'mesas',
         title: 'Mesas · POS Restaurante',
         canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
@@ -84,6 +90,13 @@ export const routes: Routes = [
         canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
         loadComponent: () =>
           import('./features/waiter/waiter-menu.page').then((m) => m.WaiterMenuPage),
+      },
+      {
+        path: 'mesas/pedido/:id',
+        title: 'Pedido · POS Restaurante',
+        canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
+        loadComponent: () =>
+          import('./features/waiter/order-detail.page').then((m) => m.OrderDetailPage),
       },
     ],
   },
