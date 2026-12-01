@@ -53,6 +53,29 @@ describe('administración: pedidos por QR', () => {
       version: 1,
       publicCode: 'continental',
     });
+    http.expectOne('/api/floor').flush({
+      zones: [
+        {
+          id: 'z1',
+          name: 'Salón',
+          sort: 0,
+          isActive: true,
+          tables: [
+            {
+              id: 't7',
+              zoneId: 'z1',
+              label: 'Mesa 7',
+              seats: 4,
+              sort: 0,
+              isActive: true,
+              qrToken: 'abc123def456',
+              posX: null,
+              posY: null,
+            },
+          ],
+        },
+      ],
+    });
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('app-qr-code')).toHaveLength(1);
@@ -70,5 +93,18 @@ describe('administración: pedidos por QR', () => {
     req.flush({ enabled: true, ttlMin: 20, maxPending: 15 });
     await settle(fixture);
     expect(el.querySelector<HTMLInputElement>('input[type=checkbox]')!.checked).toBe(true);
-  });
+
+    // QR de una mesa: cambiar su código muestra el nuevo.
+    const sel = el.querySelector<HTMLSelectElement>('#qr-mesa-sel')!;
+    sel.value = 't7';
+    sel.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(text(el)).toContain('?mesa=abc123def456');
+    globalThis.confirm = () => true;
+    button(el, 'Cambiar su código').click();
+    http.expectOne('/api/floor/tables/t7/rotate-qr').flush({ qrToken: 'fff000fff000' });
+    await settle(fixture);
+    expect(text(el)).toContain('?mesa=fff000fff000');
+    expect(await a11yViolations(el)).toEqual([]);
+  }, 20_000);
 });

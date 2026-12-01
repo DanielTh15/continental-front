@@ -3,7 +3,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from '../../../core/api/api-error';
-import type { CartaThemeView, QrSettings } from '../../../core/api/types';
+import type { CartaThemeView, FloorTable, FloorZone, QrSettings } from '../../../core/api/types';
 import { Button } from '../../../ui/button';
 import { INPUT_CLASS } from '../../../ui/field';
 import { PageHeader } from '../../../ui/page-header';
@@ -138,10 +138,100 @@ export function cartaQrUrl(
           </div>
         }
       </section>
+
+      <section
+        aria-labelledby="qr-mesa"
+        class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 print:hidden"
+      >
+        <h2 id="qr-mesa" class="text-lg font-bold">QR de una mesa (opcional)</h2>
+        <p class="text-muted">
+          Si usas QR por mesa y uno se dañó o alguien lo copió, cámbiale el código: el impreso deja
+          de funcionar y aparece el nuevo para imprimir.
+        </p>
+        <div class="flex flex-wrap items-end gap-2">
+          <label class="flex flex-col gap-1 font-semibold" for="qr-mesa-sel">
+            Mesa
+            <select
+              id="qr-mesa-sel"
+              [class]="inputClass"
+              [value]="tableId()"
+              (change)="pickTable($any($event.target).value)"
+            >
+              <option value="">Elige…</option>
+              @for (t of tables(); track t.id) {
+                <option [value]="t.id">{{ t.label }}</option>
+              }
+            </select>
+          </label>
+          <button
+            appButton
+            variant="danger"
+            type="button"
+            [disabled]="!tableId()"
+            [loading]="rotating()"
+            (click)="rotate()"
+          >
+            Cambiar su código
+          </button>
+        </div>
+        @if (tableUrl(); as url) {
+          <div class="mx-auto flex w-full max-w-xs flex-col items-center gap-2 text-center">
+            <app-qr-code
+              class="w-full max-w-48"
+              [text]="url"
+              [label]="'Código QR de ' + selectedLabel()"
+            />
+            <p class="font-bold">{{ selectedLabel() }}</p>
+            <p class="text-xs break-all text-muted">{{ url }}</p>
+          </div>
+        }
+      </section>
     </div>
   `,
 })
 export class QrOrdersPage {
+  protected readonly floor = httpResource<{ zones: FloorZone[] }>(() => '/api/floor');
+  protected readonly tables = computed(() =>
+    (this.floor.value()?.zones ?? []).flatMap((z) => z.tables).filter((t) => t.isActive),
+  );
+  protected readonly tableId = signal('');
+  protected readonly rotating = signal(false);
+  private readonly tokenOverride = signal<Record<string, string>>({});
+  protected readonly selectedLabel = computed(
+    () => this.tables().find((t) => t.id === this.tableId())?.label ?? '',
+  );
+  /** El QR de la mesa elegida: la carta con ?mesa=<código>. */
+  protected readonly tableUrl = computed(() => {
+    const t = this.tables().find((x) => x.id === this.tableId());
+    const base = this.qrUrl();
+    if (!t || !base) return null;
+    const url = new URL(base);
+    url.searchParams.set('mesa', this.tokenOverride()[t.id] ?? t.qrToken);
+    return url.href;
+  });
+
+  protected pickTable(id: string) {
+    this.tableId.set(id);
+  }
+
+  protected async rotate() {
+    const t = this.tables().find((x) => x.id === this.tableId());
+    if (!t || !confirm(`¿Cambiar el código de ${t.label}? El QR impreso dejará de funcionar.`))
+      return;
+    this.rotating.set(true);
+    try {
+      const r = await firstValueFrom(
+        this.http.post<FloorTable>(`/api/floor/tables/${t.id}/rotate-qr`, {}),
+      );
+      this.tokenOverride.update((o) => ({ ...o, [t.id]: r.qrToken }));
+      this.toast.show(`${t.label} tiene un QR nuevo. Imprímelo y cambia el de la mesa.`);
+    } catch (e) {
+      this.toast.show(toApiError(e).message, 'error');
+    } finally {
+      this.rotating.set(false);
+    }
+  }
+
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   protected readonly inputClass = INPUT_CLASS;
