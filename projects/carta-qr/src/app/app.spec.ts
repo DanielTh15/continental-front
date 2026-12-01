@@ -84,7 +84,7 @@ describe('carta pública', () => {
     for (const link of el.querySelectorAll('nav a'))
       expect(link.getAttribute('href')).toMatch(/^\/c\/demo#cat-/);
     const cards = [...el.querySelectorAll('carta-product-card')].map(text);
-    expect(cards[0]).toBe('Sencillo El clásico de la calle.$3.700');
+    expect(cards[0]).toBe('Sencillo El clásico de siempre.$3.700');
     expect(cards[2]).toBe('Gemelo Agotado');
     // Sin foto: recuadro con la cámara, sin texto. Con foto: carga diferida.
     expect(el.querySelector('carta-product-card carta-photo svg')).not.toBeNull();

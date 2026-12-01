@@ -53,8 +53,7 @@ export function groupRule(g: CartaModifierGroup): string {
               />
               <button
                 type="button"
-                class="btn absolute top-4 left-4 grid size-11 place-items-center rounded-full bg-background text-text"
-                aria-label="Volver a la carta"
+                class="btn absolute top-4 left-4 flex min-h-12 items-center gap-1.5 rounded-full pr-5 pl-3.5 text-[15px] font-bold bg-background text-text"
                 (click)="close()"
               >
                 <svg
@@ -69,6 +68,7 @@ export function groupRule(g: CartaModifierGroup): string {
                 >
                   <path d="M15 5l-7 7 7 7" />
                 </svg>
+                Atrás
               </button>
             </div>
 

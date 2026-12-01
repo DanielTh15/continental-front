@@ -243,8 +243,9 @@ const reducedMotion = () =>
                 </h2>
                 <p class="mt-1 text-[18px] font-bold md:text-[22px]">Un mundo de sabor.</p>
                 <p class="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted md:text-[16px]">
-                  Comida callejera hecha al momento, con ingredientes frescos y el sabor de siempre.
-                  Mira nuestros recomendados, elige lo que se te antoje y arma tu pedido.
+                  Comida de calidad, preparada al momento con los mejores ingredientes y sabores
+                  únicos que no vas a encontrar en otro lugar. Mira nuestros recomendados, elige lo
+                  que se te antoje y arma tu pedido.
                 </p>
               </section>
             }
@@ -264,6 +265,15 @@ const reducedMotion = () =>
               <!-- Escritorio: categorías en una lista vertical. -->
               <nav aria-label="Categorías" class="sticky top-6 hidden pt-6 xl:block">
                 <ul class="flex flex-col gap-1">
+                  <li>
+                    <button
+                      type="button"
+                      (click)="goHome()"
+                      class="btn flex min-h-12 w-full items-center gap-2 rounded-full border border-control px-4 text-[15px] font-bold"
+                    >
+                      <span aria-hidden="true">⌂</span> Inicio
+                    </button>
+                  </li>
                   @for (cat of visible(); track cat.id) {
                     <li>
                       <a
@@ -296,6 +306,16 @@ const reducedMotion = () =>
                   class="sticky top-0 z-20 bg-background pt-4 pb-3 xl:hidden"
                 >
                   <ul #chips class="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:px-6">
+                    <!-- Siempre a la vista (la barra es fija): vuelve al comienzo de la carta. -->
+                    <li class="shrink-0">
+                      <button
+                        type="button"
+                        (click)="goHome()"
+                        class="btn inline-flex min-h-12 items-center gap-1.5 rounded-full border border-primary px-4 text-[14px] font-bold whitespace-nowrap text-primary"
+                      >
+                        <span aria-hidden="true">⌂</span> Inicio
+                      </button>
+                    </li>
                     @for (cat of visible(); track cat.id) {
                       <li class="shrink-0">
                         <a
@@ -501,8 +521,7 @@ const reducedMotion = () =>
             >
               <button
                 type="button"
-                class="btn grid size-11 shrink-0 place-items-center rounded-full border border-control"
-                aria-label="Volver a la carta"
+                class="btn flex min-h-12 shrink-0 items-center gap-1.5 rounded-full pr-5 pl-3.5 text-[15px] font-bold border border-control"
                 (click)="closeCart()"
               >
                 <svg
@@ -517,6 +536,7 @@ const reducedMotion = () =>
                 >
                   <path d="M15 5l-7 7 7 7" />
                 </svg>
+                Atrás
               </button>
             </carta-cart-view>
           </dialog>
@@ -706,6 +726,12 @@ export class CartaApp {
    * Tocar una categoría lleva a su sección (sin cambiar de página: la carta puede vivir en una ruta
    * o dentro de otra página). El foco pasa a la sección para quien usa teclado o lector.
    */
+  /** Inicio: borra la búsqueda y sube al comienzo de la carta (bienvenida y recomendados). */
+  protected goHome() {
+    this.query.set('');
+    globalThis.scrollTo?.({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
+
   protected goTo(event: Event, id: string) {
     const section = document.getElementById(`cat-${id}`);
     if (!section) return;

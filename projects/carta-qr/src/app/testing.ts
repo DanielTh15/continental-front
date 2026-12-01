@@ -32,7 +32,7 @@ export function fakeCarta(): PublicCarta {
           product({
             id: 'p-sencillo',
             name: 'SENCILLO',
-            description: 'El clásico de la calle.',
+            description: 'El clásico de siempre.',
             modifierGroupIds: ['g-adic'],
           }),
           product({ id: 'p-suizo', name: 'SUIZO', photo: photo('suizo') }),

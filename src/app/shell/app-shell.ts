@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -70,7 +71,16 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
 
     <header class="border-b border-line bg-surface">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div class="min-w-0">
+        <!-- Siempre a mano: volver a la pantalla anterior y al inicio de la sección. -->
+        <nav class="flex items-center gap-2" aria-label="Navegación rápida">
+          <button appButton variant="secondary" type="button" (click)="back()">
+            <span aria-hidden="true" class="text-xl leading-none">←</span> Atrás
+          </button>
+          <a appButton variant="secondary" [routerLink]="homePath()">
+            <span aria-hidden="true" class="text-xl leading-none">⌂</span> Inicio
+          </a>
+        </nav>
+        <div class="min-w-0 flex-1">
           <p class="truncate text-lg font-bold">{{ place() }}</p>
           <p class="truncate text-sm text-muted">{{ auth.user()?.fullName }} · {{ roleLabel() }}</p>
         </div>
@@ -256,6 +266,16 @@ export class AppShell {
   protected readonly outbox = inject(OutboxService);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  /** Inicio: la primera sección del rol (Resumen, Mesas, Caja, Cocina...). */
+  protected readonly homePath = computed(() => this.nav()[0]?.path ?? '/');
+
+  /** Vuelve a la pantalla anterior; si se entró directo (sin historial), va al inicio. */
+  protected back(): void {
+    const state = this.location.getState() as { navigationId?: number } | null;
+    if ((state?.navigationId ?? 1) > 1) this.location.back();
+    else void this.router.navigateByUrl(this.homePath());
+  }
   private readonly toasts = inject(ToastService);
 
   protected readonly support = this.auth.support;

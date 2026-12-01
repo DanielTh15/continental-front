@@ -57,8 +57,7 @@ const KIND = { ACUMULA: 'Compra', CANJE: 'Canje', AJUSTE: 'Ajuste' } as const;
         <div class="flex items-center gap-3 border-b border-line px-4 py-3">
           <button
             type="button"
-            class="btn grid size-11 place-items-center rounded-full bg-surface text-text"
-            aria-label="Volver a la carta"
+            class="btn flex min-h-12 items-center gap-1.5 rounded-full pr-5 pl-3.5 text-[15px] font-bold bg-surface text-text"
             (click)="close()"
           >
             <svg
@@ -73,6 +72,7 @@ const KIND = { ACUMULA: 'Compra', CANJE: 'Canje', AJUSTE: 'Ajuste' } as const;
             >
               <path d="M15 5l-7 7 7 7" />
             </svg>
+            Atrás
           </button>
           <h2 id="puntos-titulo" class="title text-[20px] leading-tight">Puntos Continental</h2>
         </div>
