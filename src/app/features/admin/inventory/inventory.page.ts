@@ -74,7 +74,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
       @if (data.hasValue()) {
         @if (lowStock().length || data.value().soldWithoutRecipe.length) {
           <section
-            class="flex flex-col gap-2 rounded-2xl border-2 border-warning bg-warning-soft px-4 py-3"
+            class="flex flex-col gap-2 rounded-xl border-2 border-warning bg-warning-soft px-4 py-3"
             aria-labelledby="inv-alertas"
           >
             <h2 id="inv-alertas" class="font-bold">
@@ -139,7 +139,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
             @if (!readOnly()) {
               <section
                 aria-labelledby="inv-mov"
-                class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
+                class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
               >
                 <h2 id="inv-mov" class="text-lg font-bold">Registrar compra o merma</h2>
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -218,7 +218,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
             }
 
             @if (data.hasValue()) {
-              <div class="overflow-x-auto rounded-3xl border border-line bg-surface shadow-md">
+              <div class="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table class="w-full text-left">
                   <caption class="sr-only">
                     Insumos con su stock y costo
@@ -277,7 +277,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
             @if (!readOnly()) {
               <section
                 aria-labelledby="inv-nuevo"
-                class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
+                class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
               >
                 <h2 id="inv-nuevo" class="text-lg font-bold">Nuevo insumo</h2>
                 <div class="grid gap-3 sm:grid-cols-4">
@@ -350,7 +350,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
             @if (current(); as r) {
               <section
                 aria-labelledby="rec-titulo"
-                class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
+                class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
               >
                 <h2 id="rec-titulo" class="text-lg font-bold">Receta de {{ dish(r) }}</h2>
                 <p class="text-muted">
@@ -425,7 +425,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
             }
 
             @if (recipes.hasValue()) {
-              <div class="overflow-x-auto rounded-3xl border border-line bg-surface shadow-md">
+              <div class="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table class="w-full text-left">
                   <caption class="sr-only">
                     Costo y margen de cada plato
@@ -502,7 +502,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
             @if (variance(); as v) {
               <section
                 aria-labelledby="var-titulo"
-                class="overflow-x-auto rounded-3xl border border-line bg-surface shadow-md"
+                class="overflow-x-auto rounded-2xl border border-line bg-surface"
               >
                 <h2 id="var-titulo" class="p-3 text-lg font-bold">Resultado del conteo</h2>
                 <table class="w-full text-left">
@@ -540,7 +540,7 @@ export function unitCostLabel(milli: number, unit: IngredientUnit): string {
 
           @case ('libro') {
             @if (moves.hasValue()) {
-              <div class="overflow-x-auto rounded-3xl border border-line bg-surface shadow-md">
+              <div class="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table class="w-full text-left">
                   <caption class="sr-only">
                     Últimos movimientos del inventario

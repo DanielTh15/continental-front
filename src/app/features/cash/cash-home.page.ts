@@ -59,7 +59,7 @@ import { firstValueFrom } from 'rxjs';
         <p class="text-muted" role="status">Cargando caja…</p>
       } @else if (!shift()) {
         <form
-          class="flex max-w-md flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-5"
+          class="flex max-w-md flex-col gap-3 rounded-2xl border border-line bg-surface p-5"
           (submit)="open($event)"
           novalidate
         >
@@ -74,7 +74,7 @@ import { firstValueFrom } from 'rxjs';
             (input)="float.set(+$any($event.target).value)"
           />
           @if (error()) {
-            <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+            <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
               <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
             </p>
           }
@@ -103,7 +103,7 @@ import { firstValueFrom } from 'rxjs';
 
         @if (moveOpen()) {
           <form
-            class="grid gap-3 rounded-3xl border border-line bg-surface shadow-md p-4 sm:grid-cols-4"
+            class="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-4"
             (submit)="addMove($event)"
             novalidate
           >
@@ -113,7 +113,7 @@ import { firstValueFrom } from 'rxjs';
                 @for (d of directions; track d.value) {
                   <button
                     type="button"
-                    class="min-h-11 rounded-full border-2 px-4 font-semibold"
+                    class="min-h-11 rounded-xl border-2 px-3 font-semibold"
                     [class]="
                       moveDir() === d.value ? 'border-primary bg-primary-soft' : 'border-line'
                     "
@@ -149,7 +149,7 @@ import { firstValueFrom } from 'rxjs';
             </div>
             @if (error()) {
               <p
-                class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3 sm:col-span-4"
+                class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3 sm:col-span-4"
                 role="alert"
               >
                 {{ error() }}

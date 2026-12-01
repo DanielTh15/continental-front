@@ -267,7 +267,7 @@ const MODES: { value: ThemeMode; label: string; text: string }[] = [
               }
             </div>
             @if (error()) {
-              <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+              <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
                 <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
               </p>
             }

@@ -46,15 +46,7 @@
 
   body {
     margin: 0;
-    /* Brillo suave del color de los botones arriba, como luz de ambiente. */
-    background:
-      radial-gradient(
-          ellipse 90% 40% at 50% 0%,
-          color-mix(in oklab, var(--color-primary) 9%, transparent),
-          transparent 70%
-        )
-        fixed,
-      var(--color-background);
+    background: var(--color-background);
     color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

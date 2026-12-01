@@ -3,38 +3,38 @@
  * Los componentes usan solo los nombres semánticos (bg-primary, text-danger, border-line...).
  * `npm run lint:colors` falla si aparece un color fijo en cualquier otro archivo.
  *
- * Paleta por defecto "Continental": negro ciruela con el rojo coral de la marca en las acciones
- * (menta, amarillo, naranja, lavanda y azul en los detalles). Oscura salvo que el equipo o el
- * restaurante pidan la clara (fondos arena con rojo).
+ * Paleta por defecto "Continental": negros profundos con los colores de la marca (naranja para las
+ * acciones; menta, amarillo, lavanda, azul y rojo en los detalles). Oscura salvo que el equipo o el
+ * restaurante pidan la clara (fondos arena con naranja tostado).
  * La paleta de cada restaurante reemplaza estas variables al cargar.
  */
 
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --pos-primary: #ff5f57;
-  --pos-on-primary: #1d1418;
+  --pos-primary: #ff8a00;
+  --pos-on-primary: #17130f;
   --pos-secondary: #39dbb0;
   --pos-on-secondary: #0e2f27;
-  --pos-accent: #ffdc4f;
-  --pos-on-accent: #1d1418;
-  --pos-background: #1d1724;
-  --pos-surface: #29222f;
-  --pos-surface-muted: #342c3b;
-  --pos-text: #f7f3f9;
-  --pos-text-muted: #bfb5c7;
-  --pos-line: #453b4e;
+  --pos-accent: #c4a0ff;
+  --pos-on-accent: #17130f;
+  --pos-background: #121116;
+  --pos-surface: #1c1b22;
+  --pos-surface-muted: #26242e;
+  --pos-text: #f5f3f8;
+  --pos-text-muted: #b4afbe;
+  --pos-line: #36333f;
   --pos-success: #4fe0b5;
   --pos-on-success: #0e2f27;
-  --pos-warning: #ffb347;
-  --pos-on-warning: #1d1418;
-  --pos-danger: #ff8ab4;
-  --pos-on-danger: #1d1418;
+  --pos-warning: #ffd84d;
+  --pos-on-warning: #17130f;
+  --pos-danger: #ff7b72;
+  --pos-on-danger: #17130f;
 }
 
 [data-theme='light'] {
   color-scheme: light;
-  --pos-primary: #c0322c;
+  --pos-primary: #a84500;
   --pos-on-primary: #ffffff;
   --pos-secondary: #39dbb0;
   --pos-on-secondary: #0e2f27;
@@ -50,14 +50,14 @@
   --pos-on-success: #ffffff;
   --pos-warning: #8a6100;
   --pos-on-warning: #ffffff;
-  --pos-danger: #a3175a;
+  --pos-danger: #c4302b;
   --pos-on-danger: #ffffff;
 }
 
 /* Velo detrás de los diálogos: oscuro en los dos modos (no depende del color del texto). */
 :root,
 [data-theme='dark'] {
-  --pos-scrim: rgb(10 6 14 / 0.72);
+  --pos-scrim: rgb(5 4 8 / 0.72);
 }
 
 [data-theme='light'] {

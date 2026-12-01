@@ -27,12 +27,12 @@ import { ToastService } from '../../ui/toast';
         </header>
 
         <form
-          class="flex flex-col gap-4 rounded-3xl border border-line bg-surface shadow-md p-6"
+          class="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6"
           (submit)="onSubmit($event)"
           novalidate
         >
           @if (error()) {
-            <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+            <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
               <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
             </p>
           }

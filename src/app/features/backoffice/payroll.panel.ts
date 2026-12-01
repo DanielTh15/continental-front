@@ -52,7 +52,7 @@ export function netPay(daily: number, days: number, bonus: number, deduct: numbe
 
     <section
       aria-labelledby="nom-pagar"
-      class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
+      class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
     >
       <h2 id="nom-pagar" class="text-lg font-bold">Pagar o adelantar</h2>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -147,7 +147,7 @@ export function netPay(daily: number, days: number, bonus: number, deduct: numbe
 
     <section
       aria-labelledby="nom-nuevo"
-      class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
+      class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
     >
       <h2 id="nom-nuevo" class="text-lg font-bold">Nuevo empleado</h2>
       <div class="grid gap-3 sm:grid-cols-4">

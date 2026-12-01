@@ -17,7 +17,7 @@ export interface CartaTheme {
   color: string;
 }
 
-/** Lo que manda la API, validado: lo que no se reconoce cae en carbón + coral. */
+/** Lo que manda la API, validado: lo que no se reconoce cae en carbón + naranja. */
 export function themeFrom(raw: { fondo?: string; color?: string } | null | undefined): CartaTheme {
   const fondo = raw?.fondo && isCartaFondo(raw.fondo) ? raw.fondo : CARTA_DEFAULT.fondo;
   const c = raw?.color ?? '';

@@ -142,9 +142,7 @@ export const GROUPS: Group[] = [
       @if (form(); as f) {
         <form class="flex flex-col gap-5" (submit)="save($event)" novalidate>
           @for (g of groups; track g.title) {
-            <fieldset
-              class="flex flex-col gap-4 rounded-3xl border border-line bg-surface shadow-md p-5"
-            >
+            <fieldset class="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
               <legend class="px-1 text-lg font-bold">{{ g.title }}</legend>
               @for (c of g.checks; track c.key) {
                 <label class="flex cursor-pointer items-start gap-3">
@@ -189,9 +187,7 @@ export const GROUPS: Group[] = [
               </div>
             </fieldset>
           }
-          <fieldset
-            class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-5"
-          >
+          <fieldset class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
             <legend class="px-1 text-lg font-bold">Inventario</legend>
             <p class="text-muted">¿Cuándo se descuentan los insumos de las recetas?</p>
             @for (o of depleteOptions; track o.value) {
@@ -208,7 +204,7 @@ export const GROUPS: Group[] = [
             }
           </fieldset>
           @if (error()) {
-            <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+            <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
               <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
             </p>
           }

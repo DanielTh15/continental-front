@@ -38,7 +38,7 @@ interface Part {
     <app-dialog-frame [title]="title()" [subtitle]="subtitle()">
       @if (order(); as o) {
         @if (error()) {
-          <p class="mb-3 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-3 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
           </p>
         }
@@ -111,7 +111,7 @@ interface Part {
               @for (n of [1, 2, 3, 4, 5, 6]; track n) {
                 <button
                   type="button"
-                  class="min-h-11 min-w-11 rounded-full border-2 px-4 font-semibold"
+                  class="min-h-11 min-w-11 rounded-xl border-2 px-3 font-semibold"
                   [class]="split() === n ? 'border-primary bg-primary-soft' : 'border-line'"
                   [attr.aria-pressed]="split() === n"
                   (click)="setSplit(n)"
@@ -138,7 +138,7 @@ interface Part {
                   <button
                     type="button"
                     role="radio"
-                    class="min-h-11 rounded-full border-2 px-4 font-semibold"
+                    class="min-h-11 rounded-xl border-2 px-3 font-semibold"
                     [class]="p.methodId === m.id ? 'border-primary bg-primary-soft' : 'border-line'"
                     [attr.aria-checked]="p.methodId === m.id"
                     (click)="patch(i, { methodId: m.id, tendered: null })"

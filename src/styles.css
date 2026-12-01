@@ -59,15 +59,7 @@
 
   body {
     margin: 0;
-    /* Un brillo suave del color principal arriba, sobre el fondo (como luz de ambiente). */
-    background:
-      radial-gradient(
-          ellipse 90% 45% at 50% 0%,
-          color-mix(in oklab, var(--color-primary) 10%, transparent),
-          transparent 70%
-        )
-        fixed,
-      var(--color-background);
+    background: var(--color-background);
     color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

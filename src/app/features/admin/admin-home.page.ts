@@ -59,8 +59,7 @@ const TONE = {
   template: `
     <div class="flex flex-col gap-6">
       <app-page-header
-        title="Hola,"
-        [accent]="firstName()"
+        [title]="'Hola, ' + firstName()"
         description="Cómo va tu restaurante: ventas, costos, gastos y lo que hay que revisar."
       />
 
@@ -69,7 +68,7 @@ const TONE = {
           @for (p of presets; track p.label) {
             <button
               type="button"
-              class="min-h-11 rounded-full border-2 px-4 font-semibold"
+              class="min-h-11 rounded-xl border-2 px-3 font-semibold"
               [class.border-primary]="isPreset(p.days)"
               [class.border-line]="!isPreset(p.days)"
               [attr.aria-pressed]="isPreset(p.days)"
@@ -84,7 +83,7 @@ const TONE = {
           <input
             id="res-desde"
             type="date"
-            class="min-h-11 rounded-full border-2 border-line bg-surface px-4"
+            class="min-h-11 rounded-xl border border-line bg-surface px-3"
             [value]="from()"
             (change)="from.set($any($event.target).value)"
           />
@@ -94,7 +93,7 @@ const TONE = {
           <input
             id="res-hasta"
             type="date"
-            class="min-h-11 rounded-full border-2 border-line bg-surface px-4"
+            class="min-h-11 rounded-xl border border-line bg-surface px-3"
             [value]="to()"
             (change)="to.set($any($event.target).value)"
           />
@@ -113,7 +112,7 @@ const TONE = {
       @if (data.isLoading() && !data.hasValue()) {
         <p class="text-muted" role="status">Cargando resumen…</p>
       } @else if (data.error()) {
-        <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+        <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
           No se pudo cargar el resumen.
         </p>
       }
@@ -121,7 +120,7 @@ const TONE = {
       @if (data.value(); as s) {
         @if (s.alerts.length) {
           <section
-            class="rounded-2xl border-2 border-warning bg-warning-soft px-4 py-3"
+            class="rounded-xl border-2 border-warning bg-warning-soft px-4 py-3"
             aria-labelledby="res-alertas"
           >
             <h2 id="res-alertas" class="font-bold">
@@ -148,7 +147,7 @@ const TONE = {
 
         <div class="grid gap-4 lg:grid-cols-2">
           <section
-            class="rounded-3xl border border-line bg-surface shadow-md p-4"
+            class="rounded-2xl border border-line bg-surface p-4"
             aria-labelledby="res-cuentas"
           >
             <h2 id="res-cuentas" class="mb-2 text-lg font-bold">De dónde sale la ganancia</h2>
@@ -178,7 +177,7 @@ const TONE = {
           </section>
 
           <section
-            class="rounded-3xl border border-line bg-surface shadow-md p-4"
+            class="rounded-2xl border border-line bg-surface p-4"
             aria-labelledby="res-medios"
           >
             <h2 id="res-medios" class="mb-2 text-lg font-bold">Por medio de pago</h2>
@@ -203,10 +202,7 @@ const TONE = {
             }
           </section>
 
-          <section
-            class="rounded-3xl border border-line bg-surface shadow-md p-4"
-            aria-labelledby="res-top"
-          >
+          <section class="rounded-2xl border border-line bg-surface p-4" aria-labelledby="res-top">
             <h2 id="res-top" class="mb-2 text-lg font-bold">Lo más vendido</h2>
             <ol class="flex flex-col gap-1 tabular-nums">
               @for (p of s.topProducts; track p.name; let i = $index) {
@@ -221,7 +217,7 @@ const TONE = {
           </section>
 
           <section
-            class="rounded-3xl border border-line bg-surface shadow-md p-4"
+            class="rounded-2xl border border-line bg-surface p-4"
             aria-labelledby="res-horas"
           >
             <h2 id="res-horas" class="mb-2 text-lg font-bold">Ventas por hora</h2>
@@ -245,7 +241,7 @@ const TONE = {
           </section>
 
           <section
-            class="rounded-3xl border border-line bg-surface shadow-md p-4 lg:col-span-2"
+            class="rounded-2xl border border-line bg-surface p-4 lg:col-span-2"
             aria-labelledby="res-anulaciones"
           >
             <h2 id="res-anulaciones" class="mb-2 text-lg font-bold">Anulaciones por persona</h2>

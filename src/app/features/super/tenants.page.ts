@@ -51,7 +51,7 @@ import { CreateTenantDialog, type CreateTenantResult } from './create-tenant.dia
       } @else if (tenants.hasValue()) {
         <ul class="grid gap-4 md:grid-cols-2">
           @for (t of tenants.value(); track t.id) {
-            <li class="flex flex-col gap-4 rounded-3xl border border-line bg-surface shadow-md p-5">
+            <li class="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <h2 class="truncate text-xl font-bold">{{ t.name }}</h2>

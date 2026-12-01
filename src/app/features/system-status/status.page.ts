@@ -30,7 +30,7 @@ interface Check {
       </header>
 
       <section
-        class="flex flex-col divide-y divide-line rounded-3xl border border-line bg-surface shadow-md"
+        class="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface"
         aria-live="polite"
         aria-label="Comprobaciones"
       >

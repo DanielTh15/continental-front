@@ -4,7 +4,7 @@
  *
  * El diseño es uno solo y la carta usa SOLO estos tokens: una variante es únicamente otro juego de
  * valores. El administrador elegirá un FONDO y un COLOR (botones y precios); `cartaPalette()` los
- * combina. projects/carta-qr/src/tokens.css lleva la combinación por defecto (Carbón + Coral, de la
+ * combina. projects/carta-qr/src/tokens.css lleva la combinación por defecto (Carbón + Naranja, de la
  * paleta de la marca) para pintar sin esperar a JavaScript; una prueba verifica que coincidan y que
  * todas las combinaciones cumplan contraste WCAG AA.
  */
@@ -91,16 +91,16 @@ type Fondo = Omit<CartaPalette, 'primary' | 'onPrimary'> & { dark: boolean };
 export const CARTA_FONDOS = {
   carbon: {
     dark: true,
-    background: '#1d1724',
-    surface: '#29222f',
-    line: '#3a3142',
-    control: '#55495f',
-    placeholder: '#342c3b',
-    text: '#f7f3f9',
-    textMuted: '#bfb5c7',
-    noticeText: '#e2dbe7',
-    ink: '#ff5f57',
-    onInk: '#1d1418',
+    background: '#121116',
+    surface: '#1c1b22',
+    line: '#2c2a33',
+    control: '#46424f',
+    placeholder: '#25232c',
+    text: '#f5f3f8',
+    textMuted: '#b4afbe',
+    noticeText: '#dcd8e2',
+    ink: '#ff8a00',
+    onInk: '#17130f',
     scrim: '#000000',
   },
   arena: {
@@ -193,7 +193,7 @@ export const CARTA_FONDO_IDS = Object.keys(CARTA_FONDOS) as CartaFondo[];
 
 /** Color de botones y precios: versión para fondos claros (texto blanco) y para el oscuro. */
 export const CARTA_COLORES = {
-  coral: { light: '#b8302a', dark: '#ff5f57' },
+  coral: { light: '#b8302a', dark: '#ff8f86' },
   dorado: { light: '#8a5d14', dark: '#e0a850' },
   tomate: { light: '#bd3018', dark: '#ff7a5c' },
   naranja: { light: '#b23c0a', dark: '#ff8a00' },
@@ -203,7 +203,7 @@ export const CARTA_COLORES = {
 export type CartaColor = keyof typeof CARTA_COLORES;
 export const CARTA_COLOR_IDS = Object.keys(CARTA_COLORES) as CartaColor[];
 
-export const CARTA_DEFAULT = { fondo: 'carbon', color: 'coral' } as const;
+export const CARTA_DEFAULT = { fondo: 'carbon', color: 'naranja' } as const;
 
 /** Texto sobre el color de los botones: blanco en fondos claros, el fondo oscuro en el oscuro. */
 const ON_PRIMARY = { light: '#ffffff', dark: CARTA_FONDOS.oscura.background };

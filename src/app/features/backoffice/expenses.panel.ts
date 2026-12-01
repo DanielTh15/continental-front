@@ -18,7 +18,7 @@ export const todayCo = () => new Date(Date.now() - 5 * 3_600_000).toISOString().
   template: `
     <section
       aria-labelledby="gasto-nuevo"
-      class="flex flex-col gap-3 rounded-3xl border border-line bg-surface shadow-md p-4"
+      class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
     >
       <h2 id="gasto-nuevo" class="text-lg font-bold">Registrar gasto</h2>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

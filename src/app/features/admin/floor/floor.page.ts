@@ -75,7 +75,7 @@ export function nextTableNumber(zones: FloorZone[]): number {
       } @else {
         @for (z of editor.zones(); track z.id; let zi = $index) {
           <section
-            class="rounded-3xl border border-line bg-surface shadow-md"
+            class="rounded-2xl border border-line bg-surface"
             [class.opacity-70]="!z.isActive"
             [attr.aria-labelledby]="'zona-' + z.id"
           >

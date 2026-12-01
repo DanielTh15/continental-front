@@ -35,7 +35,7 @@ export interface ZoneDialogData {
         subtitle="Ej.: Salón, Terraza, Segundo piso."
       >
         @if (apiError(); as e) {
-          <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ e.message }}
           </p>
         }
@@ -115,7 +115,7 @@ export interface TablesDialogData {
     <form (submit)="onSubmit($event)" novalidate>
       <app-dialog-frame [title]="'Agregar mesas a ' + data.zone.name" [subtitle]="preview()">
         @if (apiError(); as e) {
-          <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ e.message }}
           </p>
         }
@@ -254,7 +254,7 @@ export interface TableDialogData {
     <form (submit)="onSubmit($event)" novalidate>
       <app-dialog-frame [title]="'Editar ' + data.table.label">
         @if (apiError(); as e) {
-          <p class="mb-4 rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+          <p class="mb-4 rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
             <span aria-hidden="true" class="font-bold">! </span>{{ e.message }}
           </p>
         }

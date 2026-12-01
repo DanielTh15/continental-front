@@ -23,20 +23,20 @@ import { Field, INPUT_CLASS } from '../../ui/field';
             alt="Continental Street Food. Un mundo de sabor"
             class="mx-auto mb-6 h-auto w-full max-w-xs rounded-2xl"
           />
-          <h1 class="text-3xl font-bold">Iniciar <span class="text-primary">sesión</span></h1>
+          <h1 class="text-3xl font-bold">Iniciar sesión</h1>
           <p class="mt-2 text-muted">
             Entra con el usuario y la clave que te dio el administrador.
           </p>
         </header>
 
         <form
-          class="flex flex-col gap-4 overflow-hidden rounded-3xl border border-line bg-surface shadow-md p-6 shadow-sm"
+          class="flex flex-col gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-6 shadow-sm"
           (submit)="onSubmit($event)"
           novalidate
         >
           <app-brand-stripe class="-mx-6 -mt-6 mb-2" />
           @if (error()) {
-            <p class="rounded-2xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
+            <p class="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3" role="alert">
               <span aria-hidden="true" class="font-bold">! </span>{{ error() }}
             </p>
           }
