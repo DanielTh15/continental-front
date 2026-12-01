@@ -10,6 +10,7 @@ import { DIALOG_CONFIG } from '../../ui/dialog-frame';
 import { EmptyState } from '../../ui/empty-state';
 import { INPUT_CLASS } from '../../ui/field';
 import { ToastService } from '../../ui/toast';
+import { OutboxService } from '../../core/offline/outbox.service';
 import { type DraftLine, newKey, OrderDraft, OrdersApi } from './orders.service';
 import { ProductDialog, type ProductDialogData } from './product.dialog';
 import { ReviewDialog, type ReviewDialogData } from './review.dialog';
@@ -187,6 +188,7 @@ export class WaiterMenuPage {
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly outbox = inject(OutboxService);
   /** ?mesa=<id> (mesa libre), ?pedido=<id> (agregar platos) o ?llevar=1. */
   readonly mesa = input<string | undefined>();
   readonly pedido = input<string | undefined>();
@@ -305,6 +307,11 @@ export class WaiterMenuPage {
       })
       .closed.subscribe((sent) => {
         if (!sent) return;
+        if (this.queued) {
+          this.toast.show('Sin conexión: el pedido quedó guardado y se enviará solo.', 'info');
+          void this.router.navigate(['/mesas']);
+          return;
+        }
         const id = this.sentId;
         this.toast.show('Pedido enviado a cocina');
         if (this.domicilio()) void this.router.navigate(['/domicilios']);
@@ -313,6 +320,7 @@ export class WaiterMenuPage {
   }
 
   private sentId: string | null = null;
+  private queued = false;
 
   /** Envía con la misma clave en cada reintento: si la API ya lo guardó, no se duplica. */
   private async send() {
@@ -321,28 +329,46 @@ export class WaiterMenuPage {
     const key = this.draft.sendKey() ?? newKey();
     this.draft.sendKey.set(key);
     const lines = this.draft.toInput();
+    const req =
+      target.kind === 'pedido'
+        ? { url: `/api/orders/${target.orderId}/lines`, body: { lines } }
+        : {
+            url: '/api/orders',
+            body:
+              target.kind === 'domicilio'
+                ? {
+                    type: 'DOMICILIO',
+                    ...(target.customerName ? { customerName: target.customerName } : {}),
+                    delivery: target.delivery,
+                    lines,
+                  }
+                : {
+                    type: target.kind === 'mesa' ? 'MESA' : 'LLEVAR',
+                    ...(target.kind === 'mesa' ? { tableId: target.tableId } : {}),
+                    ...(target.kind === 'llevar' && this.draft.customerName().trim()
+                      ? { customerName: this.draft.customerName().trim() }
+                      : {}),
+                    lines,
+                  },
+          };
+    this.queued = false;
     try {
-      const order =
-        target.kind === 'pedido'
-          ? await this.api.addLines(target.orderId, key, lines)
-          : target.kind === 'domicilio'
-            ? await this.api.create(key, {
-                type: 'DOMICILIO',
-                ...(target.customerName ? { customerName: target.customerName } : {}),
-                delivery: target.delivery,
-                lines,
-              })
-            : await this.api.create(key, {
-                type: target.kind === 'mesa' ? 'MESA' : 'LLEVAR',
-                ...(target.kind === 'mesa' ? { tableId: target.tableId } : {}),
-                ...(target.kind === 'llevar' && this.draft.customerName().trim()
-                  ? { customerName: this.draft.customerName().trim() }
-                  : {}),
-                lines,
-              });
+      const order = await this.api.post(req.url, key, req.body);
       this.sentId = order.id;
       this.draft.clear();
     } catch (e) {
+      // Sin red: queda en la cola del equipo con la misma clave y se envía solo al volver.
+      if (e instanceof HttpErrorResponse && e.status === 0) {
+        await this.outbox.enqueue({
+          ...req,
+          key,
+          label: `${this.heading()} · ${this.draft.count()} plato${this.draft.count() === 1 ? '' : 's'}`,
+        });
+        this.queued = true;
+        this.sentId = null;
+        this.draft.clear();
+        return;
+      }
       const body = e instanceof HttpErrorResponse ? (e.error as ApiErrorBody | null) : null;
       // Otro mesero abrió la mesa mientras tanto: lo armado pasa a ese pedido y se reintenta.
       if (body?.code === 'MESA_OCUPADA') {

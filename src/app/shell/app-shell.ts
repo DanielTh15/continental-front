@@ -6,6 +6,7 @@ import { debounceTime, firstValueFrom } from 'rxjs';
 import { toApiError } from '../core/api/api-error';
 import { type DisplayRole, ROLE_LABEL } from '../core/api/types';
 import { AuthStore } from '../core/auth/auth.store';
+import { OutboxService } from '../core/offline/outbox.service';
 import { RealtimeService } from '../core/realtime/realtime.service';
 import { type ThemeMode, ThemeService } from '../core/theme/theme.service';
 import { Button } from '../ui/button';
@@ -97,6 +98,51 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
       }
     </header>
 
+    @if (outbox.items().length) {
+      <section
+        class="mx-auto mt-3 flex max-w-6xl flex-col gap-2 rounded-xl border-2 border-warning bg-warning-soft px-4 py-3"
+        aria-labelledby="cola-titulo"
+        role="status"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="cola-titulo" class="font-bold">
+            <span aria-hidden="true">⟳ </span>
+            {{ outbox.pending() }} envío{{ outbox.pending() === 1 ? '' : 's' }} esperando conexión
+          </h2>
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            [loading]="outbox.sending()"
+            (click)="outbox.flush()"
+          >
+            Reintentar ahora
+          </button>
+        </div>
+        <ul class="flex flex-col gap-1 text-sm">
+          @for (i of outbox.items(); track i.id) {
+            <li class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold">{{ i.label }}</span>
+              @if (i.error) {
+                <span class="text-danger">· No se pudo enviar: {{ i.error }}</span>
+                <button
+                  appButton
+                  variant="ghost"
+                  type="button"
+                  (click)="outbox.discard(i.id)"
+                  [attr.aria-label]="'Descartar ' + i.label"
+                >
+                  Descartar
+                </button>
+              } @else {
+                <span class="text-muted">· se envía solo al volver la red</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     <main id="contenido" class="mx-auto max-w-6xl px-4 py-6" tabindex="-1">
       <router-outlet />
     </main>
@@ -105,6 +151,7 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
 export class AppShell {
   protected readonly auth = inject(AuthStore);
   protected readonly theme = inject(ThemeService);
+  protected readonly outbox = inject(OutboxService);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
@@ -146,6 +193,9 @@ export class AppShell {
       .on('ajustes')
       .pipe(debounceTime(500), takeUntilDestroyed())
       .subscribe(() => void this.auth.reload().catch(() => undefined));
+    this.outbox.sent
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ item }) => this.toasts.show(`Enviado al volver la red: ${item.label}.`));
   }
 
   /** Tema del restaurante → según el dispositivo → claro → oscuro → … (solo en este equipo). */

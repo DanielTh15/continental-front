@@ -94,6 +94,8 @@ export class RealtimeService {
     return fetch('/api/events', {
       headers: {
         Accept: 'text/event-stream',
+        // El service worker no debe meterse en una conexión que no termina.
+        'ngsw-bypass': 'true',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       signal: abort.signal,

@@ -31,6 +31,12 @@ export class OrdersApi {
       this.http.post<Order>('/api/orders', body, { headers: { 'Idempotency-Key': key } }),
     );
   }
+  /** Crear pedido o agregar platos, con su clave de idempotencia (la misma en cada reintento). */
+  post(url: string, key: string, body: unknown) {
+    return firstValueFrom(
+      this.http.post<Order>(url, body, { headers: { 'Idempotency-Key': key } }),
+    );
+  }
   addLines(orderId: string, key: string, lines: LineInput[]) {
     return firstValueFrom(
       this.http.post<Order>(
