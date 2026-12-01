@@ -1,15 +1,39 @@
-import { inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, InjectionToken } from '@angular/core';
 import { type CanActivateFn, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { publicCartaUrl } from '../../features/admin/appearance/carta-appearance';
 import type { DisplayRole } from '../api/types';
 import { AuthStore } from './auth.store';
 
-/** Con sesión. Sin ella, al login (y de vuelta a donde iba). */
-export const authGuard: CanActivateFn = (_route, state) => {
+/** Abre otra dirección (la carta es otra app). Se reemplaza en las pruebas. */
+export const OPEN_URL = new InjectionToken<(url: string) => void>('abrir dirección', {
+  factory: () => (url) => globalThis.location.assign(url),
+});
+
+/**
+ * Con sesión. Sin ella: la pantalla principal (/) abre la carta general del restaurante, que tiene
+ * «Iniciar sesión»; cualquier otra ruta va al login (y de vuelta a donde iba).
+ */
+export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthStore);
   if (auth.session()) return true;
-  return inject(Router).createUrlTree(['/login'], {
-    queryParams: state.url && state.url !== '/' ? { vuelta: state.url } : {},
-  });
+  const router = inject(Router);
+  if (!state.url || state.url === '/') {
+    const open = inject(OPEN_URL);
+    const code = await firstValueFrom(
+      inject(HttpClient).get<{ code: string | null }>('/api/public/principal'),
+    ).then(
+      (r) => r?.code ?? null,
+      () => null,
+    );
+    if (code) {
+      open(publicCartaUrl(code, globalThis.location));
+      return false;
+    }
+    return router.createUrlTree(['/login']);
+  }
+  return router.createUrlTree(['/login'], { queryParams: { vuelta: state.url } });
 };
 
 /** Pantallas para quien NO ha iniciado sesión (login). */

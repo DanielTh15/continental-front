@@ -78,7 +78,7 @@ describe('carta pública', () => {
     expect(featured).toContain('EL FAVORITO DE LA CASA');
     expect(featured).toContain('Especial Fast Food');
     expect(featured).toContain('$10.000');
-    expect(sections(el)).toEqual(['Perros', 'Hamburguesas']);
+    expect(sections(el)).toEqual(['Perros', 'Hamburguesas', 'Adiciones']);
     expect(text(el.querySelector('section[data-category] p'))).toBe('3 platos');
     // Los chips llevan la ruta de la carta: con <base href="/">, '#cat-x' saldría de ella.
     for (const link of el.querySelectorAll('nav a'))
@@ -183,6 +183,21 @@ describe('carta pública', () => {
     );
   });
 
+  it('tiene «Iniciar sesión» para el personal y las adiciones al final, con precio', async () => {
+    const { el } = await render(ok);
+    const login = el.querySelector<HTMLAnchorElement>('a[data-staff-login]')!;
+    expect(text(login)).toBe('Iniciar sesión');
+    expect(login.getAttribute('href')).toBe('/login');
+    const all = [...el.querySelectorAll('section[data-category]')];
+    const last = all.at(-1)!;
+    expect(last.id).toBe('cat-adiciones');
+    expect(text(last.querySelector('h2'))).toBe('Adiciones');
+    expect(text(last)).toContain('Queso+$1.500');
+    expect(text(last)).not.toContain('Bbq');
+    expect(text([...el.querySelectorAll('a[data-chip]')].at(-1)!)).toBe('Adiciones');
+    expect(await a11yViolations(el)).toEqual([]);
+  });
+
   it('tocar una categoría lleva a su sección sin salir de la carta', async () => {
     const { fixture, el } = await render(ok);
     const scrolled: Element[] = [];
@@ -213,7 +228,8 @@ describe('carta pública', () => {
     search.value = 'tocineta';
     search.dispatchEvent(new Event('input'));
     await settle(fixture);
-    expect(sections(el)).toEqual(['Hamburguesas']);
+    // La tocineta también es una adición: sale al final.
+    expect(sections(el)).toEqual(['Hamburguesas', 'Adiciones']);
     expect(el.querySelector('carta-featured')).toBeNull();
     expect(text(el.querySelector('main [aria-live]'))).toBe('1 plato encontrado');
     search.value = 'pizza';

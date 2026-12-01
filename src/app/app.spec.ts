@@ -21,8 +21,11 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('sin sesión, la raíz lleva al login', async () => {
-    const harness = await RouterTestingHarness.create('/');
+  it('sin sesión y sin carta principal, la raíz lleva al login', async () => {
+    const created = RouterTestingHarness.create('/');
+    await new Promise((r) => setTimeout(r));
+    TestBed.inject(HttpTestingController).expectOne('/api/public/principal').flush({ code: null });
+    const harness = await created;
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(
       'Iniciar sesión',
     );

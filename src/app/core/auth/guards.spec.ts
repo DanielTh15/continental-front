@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import {
   type ActivatedRouteSnapshot,
   provideRouter,
@@ -9,7 +9,7 @@ import {
 } from '@angular/router';
 import type { DisplayRole } from '../api/types';
 import { AuthStore } from './auth.store';
-import { accountReadyGuard, authGuard, roleGuard } from './guards';
+import { accountReadyGuard, authGuard, OPEN_URL, roleGuard } from './guards';
 import { fakeSession } from './testing';
 
 const route = {} as ActivatedRouteSnapshot;
@@ -28,8 +28,27 @@ describe('guards de rutas', () => {
   const as = (role: DisplayRole, extra: Parameters<typeof fakeSession>[1] = {}) =>
     TestBed.inject(AuthStore).session.set(fakeSession(role, extra));
 
-  it('sin sesión lleva al login recordando a dónde iba', () => {
-    expect(target(run(authGuard, '/admin/usuarios'))).toBe('/login?vuelta=%2Fadmin%2Fusuarios');
+  it('sin sesión lleva al login recordando a dónde iba', async () => {
+    expect(target(await run(authGuard, '/admin/usuarios'))).toBe(
+      '/login?vuelta=%2Fadmin%2Fusuarios',
+    );
+  });
+
+  it('sin sesión, la pantalla principal abre la carta general (o el login si no hay)', async () => {
+    const opened: string[] = [];
+    TestBed.overrideProvider(OPEN_URL, { useValue: (u: string) => opened.push(u) });
+    const http = TestBed.inject(HttpTestingController);
+    const first = run(authGuard, '/') as Promise<unknown>;
+    await Promise.resolve();
+    http.expectOne('/api/public/principal').flush({ code: 'continental' });
+    expect(await first).toBe(false);
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toMatch(/\/c\/continental$/);
+
+    const second = run(authGuard, '/') as Promise<unknown>;
+    await Promise.resolve();
+    http.expectOne('/api/public/principal').flush({ code: null });
+    expect(target(await second)).toBe('/login');
   });
 
   it('cada zona solo para sus roles', () => {

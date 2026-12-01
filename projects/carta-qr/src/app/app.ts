@@ -13,7 +13,15 @@ import {
 } from '@angular/core';
 import { CartStore, quickItem } from './cart';
 import { CartView } from './cart-view';
-import { codeFromPath, featuredList, fetchCarta, matches } from './carta-source';
+import {
+  codeFromPath,
+  featuredList,
+  fetchCarta,
+  isAddonGroup,
+  matches,
+  normalize,
+  staffLoginUrl,
+} from './carta-source';
 import { Featured } from './featured';
 import { formatCop } from './money';
 import { type Added, ProductDetail } from './product-detail';
@@ -156,15 +164,24 @@ const reducedMotion = () =>
                   <h1 class="title truncate text-[18px] leading-tight">{{ c.restaurant.name }}</h1>
                   <p class="text-[13px] text-muted">Mira la carta y arma tu pedido</p>
                 </div>
-                @if (points()?.enabled()) {
-                  <button
-                    type="button"
-                    class="btn ml-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:hidden"
-                    (click)="openPoints()"
+                <div class="ml-auto flex shrink-0 items-center gap-2">
+                  @if (points()?.enabled()) {
+                    <button
+                      type="button"
+                      class="btn flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:hidden"
+                      (click)="openPoints()"
+                    >
+                      {{ pointsButton() }}
+                    </button>
+                  }
+                  <!-- El personal entra desde aquí; según su rol ve su menú. -->
+                  <a
+                    data-staff-login
+                    [href]="loginUrl"
+                    class="btn flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-[14px] font-bold whitespace-nowrap text-on-primary"
+                    >Iniciar sesión</a
                   >
-                    {{ pointsButton() }}
-                  </button>
-                }
+                </div>
               </div>
               <div class="flex items-center gap-3 xl:w-[520px]">
                 @if (points()?.enabled()) {
@@ -228,6 +245,17 @@ const reducedMotion = () =>
                       >
                     </li>
                   }
+                  @if (addons().length) {
+                    <li>
+                      <a
+                        [href]="path + '#cat-adiciones'"
+                        (click)="goTo($event, 'adiciones')"
+                        class="flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold hover:bg-surface aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                        [attr.aria-current]="active() === 'adiciones' ? 'true' : null"
+                        >Adiciones</a
+                      >
+                    </li>
+                  }
                 </ul>
               </nav>
 
@@ -250,11 +278,23 @@ const reducedMotion = () =>
                         >
                       </li>
                     }
+                    @if (addons().length) {
+                      <li class="shrink-0">
+                        <a
+                          [href]="path + '#cat-adiciones'"
+                          data-chip="adiciones"
+                          (click)="goTo($event, 'adiciones')"
+                          class="btn inline-flex min-h-11 items-center rounded-full border border-control bg-background px-4 text-[14px] font-semibold whitespace-nowrap aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-on-primary"
+                          [attr.aria-current]="active() === 'adiciones' ? 'true' : null"
+                          >Adiciones</a
+                        >
+                      </li>
+                    }
                   </ul>
                 </nav>
 
                 <p class="sr-only" aria-live="polite">{{ searchStatus() }}</p>
-                @if (query() && visible().length === 0) {
+                @if (query() && visible().length === 0 && addons().length === 0) {
                   <p class="px-4 pt-6 text-[15px] text-muted md:px-6 xl:px-0">
                     No encontramos “{{ query() }}” en la carta. Prueba con otra palabra.
                   </p>
@@ -289,6 +329,41 @@ const reducedMotion = () =>
                             (open)="openProduct(p)"
                             (add)="quickAdd(p)"
                           />
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+
+                <!-- Adiciones: al final, con su precio. Se eligen dentro de cada plato. -->
+                @if (addons().length) {
+                  <section
+                    id="cat-adiciones"
+                    data-category="adiciones"
+                    tabindex="-1"
+                    class="scroll-mt-[72px] px-4 pt-6 outline-none md:px-6 xl:scroll-mt-0 xl:px-0"
+                    aria-labelledby="cat-titulo-adiciones"
+                  >
+                    <div class="mb-1 flex items-baseline justify-between gap-3">
+                      <h2 id="cat-titulo-adiciones" class="title text-[22px] xl:text-[28px]">
+                        Adiciones
+                      </h2>
+                      <p class="text-[13px] text-muted">
+                        {{ addons().length === 1 ? '1 adición' : addons().length + ' adiciones' }}
+                      </p>
+                    </div>
+                    <p class="mb-3 text-[14px] text-muted">
+                      Se agregan a tu plato: tócalo y elige las que quieras.
+                    </p>
+                    <ul
+                      class="grid grid-cols-1 divide-y divide-line rounded-[22px] border border-line px-4 md:grid-cols-2 md:gap-x-8 md:divide-y-0"
+                    >
+                      @for (a of addons(); track a.id) {
+                        <li class="flex min-h-12 items-center justify-between gap-3 py-2">
+                          <span class="text-[15px] font-semibold">{{ cap(a.name) }}</span>
+                          <span class="price shrink-0 text-[15px]"
+                            >+{{ money(a.priceDeltaCop) }}</span
+                          >
                         </li>
                       }
                     </ul>
@@ -477,10 +552,25 @@ export class CartaApp {
       .map((c) => ({ ...c, products: c.products.filter((p) => matches(p, c.name, q)) }))
       .filter((c) => c.products.length > 0);
   });
+  /**
+   * Las adiciones (grupos «Adicionales»/«Adiciones») van como última sección, con su precio, para
+   * que el cliente las vea; se eligen dentro de cada plato. Siguen la búsqueda.
+   */
+  protected readonly addons = computed(() => {
+    const q = this.query();
+    const seen = new Set<string>();
+    return (this.carta()?.modifierGroups ?? [])
+      .filter((g) => isAddonGroup(g.name))
+      .flatMap((g) => g.modifiers)
+      .filter((m) => !seen.has(m.id) && (seen.add(m.id), true))
+      .filter((m) => !q.trim() || normalize(m.name).includes(normalize(q)));
+  });
+  /** «Iniciar sesión» lleva a la app del personal (según el rol, ve su menú). */
+  protected readonly loginUrl = staffLoginUrl(globalThis.location);
   protected readonly searchStatus = computed(() => {
     if (!this.query().trim()) return '';
     const n = this.visible().reduce((s, c) => s + c.products.length, 0);
-    if (n === 0) return 'Sin resultados';
+    if (n === 0) return this.addons().length ? 'Solo se encontraron adiciones' : 'Sin resultados';
     return n === 1 ? '1 plato encontrado' : `${n} platos encontrados`;
   });
   private readonly groups = computed(

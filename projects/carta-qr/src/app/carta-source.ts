@@ -98,3 +98,16 @@ export function priceFrom(product: CartaProduct): { cop: number; varies: boolean
   const cop = Math.min(...prices);
   return { cop, varies: prices.some((p) => p !== cop) };
 }
+
+/** «Adicionales» o «Adiciones»: el grupo que la carta muestra al final con sus precios. */
+export function isAddonGroup(name: string): boolean {
+  return /^adicion/.test(normalize(name));
+}
+
+/**
+ * «Iniciar sesión» de la carta: la app del personal en el mismo sitio (/login). En desarrollo la
+ * carta corre en el puerto 4201 y el personal en el 4200.
+ */
+export function staffLoginUrl(loc?: Pick<Location, 'protocol' | 'hostname' | 'port'>): string {
+  return loc?.port === '4201' ? `${loc.protocol}//${loc.hostname}:4200/login` : '/login';
+}
