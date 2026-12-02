@@ -1,0 +1,50 @@
+# Servidor web de Continental: sirve la app del personal y la carta pública, y pasa /api a la API.
+# - En un servidor propio: SITE_ADDRESS=tudominio.com y Caddy saca el certificado HTTPS solo.
+# - En Railway (u otra nube que ya pone el HTTPS): SITE_ADDRESS=:8080 (o el puerto que den).
+# API_URL: dónde escucha la API (por defecto el servicio «api» de docker compose).
+{
+	admin off
+	servers {
+		# Para leer la IP real del cliente cuando hay otro proxy delante (Railway).
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS::8080} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy {$API_URL:api:3000} {
+			# Tiempo real (Server-Sent Events): enviar cada aviso apenas llega.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv/web
+		header {
+			X-Content-Type-Options nosniff
+			Referrer-Policy strict-origin-when-cross-origin
+			X-Frame-Options SAMEORIGIN
+			-Server
+		}
+
+		# Archivos con huella en el nombre (main-AB12CD34.js): se guardan un año. Si no existe, 404
+		# (nunca la página de inicio guardada un año).
+		@huella path_regexp -[A-Za-z0-9_-]{8}\.(js|css)$
+		handle @huella {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+
+		# El resto se revalida siempre (así una versión nueva se ve al recargar).
+		handle {
+			header Cache-Control "no-cache"
+			# La carta pública: /c/<código del restaurante>.
+			@carta path /c /c/*
+			rewrite @carta /carta.html
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}
