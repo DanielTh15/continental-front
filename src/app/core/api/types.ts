@@ -690,3 +690,85 @@ export interface BusinessSummary {
   byHour: { hour: number; amountCop: number }[];
   alerts: string[];
 }
+
+// ---- Modo contingencia (solo administrador) -----------------------------------------------------
+
+/** Un pedido escrito en papel; se cobra con un medio por el total de la carta (+ propina). */
+export interface PaperSale {
+  paperRef: string;
+  paperAt: string;
+  type: 'MESA' | 'LLEVAR';
+  tableId?: string | null;
+  customerName?: string | null;
+  lines: { variantId: string; qty: number; modifierIds?: string[] }[];
+  methodId: string;
+  tipCop: number;
+}
+export interface PaperIncome {
+  at: string;
+  amountCop: number;
+  reason: string;
+}
+export interface PaperExpense {
+  at: string;
+  category: ExpenseCategory;
+  description: string;
+  amountCop: number;
+  paidFrom: PaidFrom;
+}
+export interface PaperInventory {
+  at: string;
+  kind: 'COMPRA' | 'MERMA' | 'CONTEO';
+  ingredientId: string;
+  qty: number;
+  totalCop?: number | null;
+  note?: string | null;
+}
+export interface ContingencyData {
+  sales: PaperSale[];
+  incomes: PaperIncome[];
+  expenses: PaperExpense[];
+  inventory: PaperInventory[];
+}
+export interface ContingencyDayInput {
+  day: string;
+  openedAt: string;
+  closedAt: string;
+  openingFloatCop: number;
+  countedCashCop: number | null;
+  notes: string | null;
+  data: ContingencyData;
+}
+export interface ContingencySummary {
+  salesCount: number;
+  salesCop: number;
+  tipsCop: number;
+  cashSalesCop: number;
+  incomesCop: number;
+  expensesCop: number;
+  expensesFromCashCop: number;
+  inventoryMoves: number;
+  openingFloatCop: number;
+  expectedCashCop: number;
+  countedCashCop: number;
+  differenceCop: number;
+}
+export interface ContingencyDay extends ContingencyDayInput {
+  id: string;
+  number: number;
+  status: 'BORRADOR' | 'CARGADA';
+  loadedAt: string | null;
+  summary: ContingencySummary | null;
+}
+export interface ContingencyDayItem {
+  id: string;
+  number: number;
+  status: 'BORRADOR' | 'CARGADA';
+  day: string;
+  salesCount: number;
+  incomesCount: number;
+  expensesCount: number;
+  inventoryCount: number;
+  updatedAt: string;
+  loadedAt: string | null;
+}

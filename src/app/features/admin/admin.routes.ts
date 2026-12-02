@@ -55,6 +55,16 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./inventory/inventory.page').then((m) => m.InventoryPage),
   },
   {
+    path: 'contingencia',
+    title: 'Modo contingencia · POS Restaurante',
+    loadComponent: () => import('./contingency/contingency.page').then((m) => m.ContingencyPage),
+  },
+  {
+    path: 'contingencia/:id',
+    title: 'Jornada en papel · POS Restaurante',
+    loadComponent: () => import('./contingency/day.page').then((m) => m.ContingencyDayPage),
+  },
+  {
     path: 'ajustes',
     title: 'Ajustes · POS Restaurante',
     loadComponent: () => import('./settings/settings.page').then((m) => m.SettingsPage),

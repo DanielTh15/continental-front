@@ -147,6 +147,7 @@ describe('administración', () => {
       'Turnos de caja',
       'Inventario',
       'Gastos y nómina',
+      'Modo contingencia',
       'Ajustes',
       'Apariencia',
     ]);
@@ -161,6 +162,7 @@ describe('administración', () => {
       'Turnos de caja',
       'Inventario',
       'Gastos y nómina',
+      'Modo contingencia',
       'Ajustes',
       'Apariencia',
       'Caja',

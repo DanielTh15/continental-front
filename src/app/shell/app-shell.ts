@@ -375,6 +375,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     { label: 'Turnos de caja', path: '/admin/caja', icon: '◷' },
     { label: 'Inventario', path: '/admin/inventario', icon: '▤' },
     { label: 'Gastos y nómina', path: '/admin/gastos-y-nomina', icon: '✎' },
+    { label: 'Modo contingencia', path: '/admin/contingencia', icon: '⚠' },
     { label: 'Ajustes', path: '/admin/ajustes', icon: '⚙' },
     { label: 'Apariencia', path: '/admin/apariencia', icon: '◐' },
   ];

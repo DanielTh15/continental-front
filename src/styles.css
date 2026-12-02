@@ -171,6 +171,69 @@ app-shell.has-bottom-nav {
     border-top: 1px dashed;
     margin: 6px 0;
   }
+  /* Formatos de contingencia: hoja carta, una página por formato, con cuadrícula para escribir. */
+  #pos-print.sheet {
+    page: hoja;
+    font:
+      11px/1.3 system-ui,
+      sans-serif;
+  }
+  #pos-print.sheet .page {
+    break-after: page;
+  }
+  #pos-print.sheet .page:last-child {
+    break-after: auto;
+  }
+  #pos-print.sheet .brand {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  #pos-print.sheet h1 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 2px 0;
+  }
+  #pos-print.sheet h2 {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 10px 0 4px;
+  }
+  #pos-print.sheet .sub {
+    margin-bottom: 6px;
+  }
+  #pos-print.sheet .fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 8px 0;
+  }
+  #pos-print.sheet .foot {
+    margin-top: 18px;
+  }
+  #pos-print.sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  #pos-print.sheet th,
+  #pos-print.sheet td {
+    border: 1px solid;
+    padding: 3px 5px;
+    text-align: left;
+    vertical-align: top;
+  }
+  #pos-print.sheet th {
+    font-weight: 700;
+  }
+  #pos-print.sheet tr.blank td,
+  #pos-print.sheet tbody td {
+    height: 22px;
+  }
+}
+@page hoja {
+  size: letter;
+  margin: 12mm;
 }
 
 /* Logo de Continental sin fondo: una versión para cada tono de fondo. */

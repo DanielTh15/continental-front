@@ -284,6 +284,7 @@ export class AdminHomePage {
   protected readonly links = [
     { label: 'Inventario', path: '/admin/inventario' },
     { label: 'Gastos y nómina', path: '/admin/gastos-y-nomina' },
+    { label: 'Modo contingencia', path: '/admin/contingencia' },
     { label: 'Puntos Continental', path: '/admin/puntos' },
     { label: 'Turnos de caja', path: '/admin/caja' },
     { label: 'Carta', path: '/admin/carta' },
