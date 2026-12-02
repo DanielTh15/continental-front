@@ -23,6 +23,11 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./qr/qr-orders.page').then((m) => m.QrOrdersPage),
   },
   {
+    path: 'domicilios-whatsapp',
+    title: 'Domicilios por WhatsApp · POS Restaurante',
+    loadComponent: () => import('./delivery/delivery-link.page').then((m) => m.DeliveryLinkPage),
+  },
+  {
     path: 'puntos',
     title: 'Puntos Continental · POS Restaurante',
     loadComponent: () =>

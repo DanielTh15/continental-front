@@ -772,3 +772,43 @@ export interface ContingencyDayItem {
   updatedAt: string;
   loadedAt: string | null;
 }
+
+// ---- Domicilios por link (experimental) -------------------------------------------------------
+
+export interface DeliveryZone {
+  name: string;
+  feeCop: number;
+}
+
+/** GET/PUT /api/delivery/settings: domicilios por link de WhatsApp. */
+export interface DeliveryLinkSettings {
+  enabled: boolean;
+  /** Con indicativo (573001234567); null si no está configurado. */
+  whatsapp: string | null;
+  feeCop: number;
+  minOrderCop: number;
+  zones: DeliveryZone[];
+}
+
+export type DeliveryPayment = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA';
+
+/** GET /api/qr-requests/domicilios: domicilios del link por confirmar en la caja. */
+export interface DeliveryLinkRequest {
+  id: string;
+  ticket: number | null;
+  customerName: string | null;
+  delivery: {
+    phone: string;
+    address: string;
+    zone: string | null;
+    reference: string | null;
+    payment: DeliveryPayment;
+    cashForCop: number | null;
+  };
+  totalCop: number;
+  deliveryFeeCop: number;
+  grandTotalCop: number;
+  createdAt: string;
+  expiresAt: string;
+  lines: QrRequest['lines'];
+}

@@ -369,6 +369,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     { label: 'Carta', path: '/admin/carta', icon: '☰' },
     { label: 'Salón', path: '/admin/salon', icon: '⊞' },
     { label: 'Pedidos por QR', path: '/admin/pedidos-qr', icon: '⌗' },
+    { label: 'Domicilios por WhatsApp', path: '/admin/domicilios-whatsapp', icon: '➜' },
     { label: 'Puntos Continental', path: '/admin/puntos', icon: '★' },
     { label: 'Medios de pago', path: '/admin/medios-de-pago', icon: '¤' },
     { label: 'Usuarios', path: '/admin/usuarios', icon: '☺' },

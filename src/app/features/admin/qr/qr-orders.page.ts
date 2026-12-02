@@ -206,6 +206,7 @@ export class QrOrdersPage {
     const base = this.qrUrl();
     if (!t || !base) return null;
     const url = new URL(base);
+    url.searchParams.delete('modo');
     url.searchParams.set('mesa', this.tokenOverride()[t.id] ?? t.qrToken);
     return url.href;
   });
@@ -249,7 +250,11 @@ export class QrOrdersPage {
   /** La dirección que lleva el QR único (null mientras no hay dirección de carta). */
   protected readonly qrUrl = computed(() => {
     const code = this.code();
-    return code ? cartaQrUrl(code, location) : null;
+    if (!code) return null;
+    // «modo=mesa»: quien lo escanea está en el restaurante (no se le pregunta por domicilio).
+    const url = new URL(cartaQrUrl(code, location));
+    url.searchParams.set('modo', 'mesa');
+    return url.href;
   });
 
   protected patch(p: Partial<QrSettings>) {

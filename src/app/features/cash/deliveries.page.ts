@@ -12,6 +12,7 @@ import { StatusBadge, type StatusTone } from '../../ui/status-badge';
 import { ToastService } from '../../ui/toast';
 import { OrderDraft } from '../waiter/orders.service';
 import { CashApi } from './cash.api';
+import { WebDeliveries } from './web-deliveries';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
@@ -27,13 +28,15 @@ const STATE: Record<Delivery['deliveryStatus'], { label: string; tone: StatusTon
  */
 @Component({
   selector: 'app-deliveries-page',
-  imports: [PageHeader, Button, EmptyState, StatusBadge],
+  imports: [PageHeader, Button, EmptyState, StatusBadge, WebDeliveries],
   template: `
     <div class="flex flex-col gap-6">
       <app-page-header
         title="Domicilios"
         description="Nuevo domicilio, despachar con el domiciliario y marcar entregado. Se cobran en Caja."
       />
+
+      <app-web-deliveries (changed)="load()" />
 
       <form
         class="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2"
