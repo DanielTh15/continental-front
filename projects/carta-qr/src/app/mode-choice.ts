@@ -15,6 +15,23 @@ import type { Modo } from './delivery-info';
       (cancel)="$event.preventDefault(); chosen.emit('mesa')"
     >
       <div class="mx-auto flex h-full max-w-md flex-col justify-center gap-5 px-6 py-8">
+        <!-- La marca también aquí: el logo de Continental, sin fondo. -->
+        <div class="mb-2 flex justify-center">
+          <img
+            src="brand/logo.webp"
+            width="800"
+            height="267"
+            alt="Continental"
+            class="logo-sobre-oscuro h-auto w-[min(72vw,18rem)]"
+          />
+          <img
+            src="brand/logo-tinta.webp"
+            width="800"
+            height="267"
+            alt="Continental"
+            class="logo-sobre-claro h-auto w-[min(72vw,18rem)]"
+          />
+        </div>
         <div>
           <p class="text-[13px] font-extrabold tracking-[0.08em] text-primary">
             BIENVENIDO A {{ restaurant().toUpperCase() }}

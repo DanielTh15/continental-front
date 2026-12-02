@@ -44,6 +44,22 @@ const OTRO = '__otro__';
           >
             <span aria-hidden="true">⌂</span> Inicio
           </button>
+          <span class="ml-auto flex shrink-0 items-center">
+            <img
+              src="brand/logo.webp"
+              width="800"
+              height="267"
+              alt="Continental"
+              class="logo-sobre-oscuro h-10 w-auto"
+            />
+            <img
+              src="brand/logo-tinta.webp"
+              width="800"
+              height="267"
+              alt="Continental"
+              class="logo-sobre-claro h-10 w-auto"
+            />
+          </span>
         </div>
 
         @if (sent(); as r) {
