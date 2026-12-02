@@ -299,7 +299,7 @@ type Step = 'cuando' | 'mesa' | 'datos' | 'listo';
                   </p>
                 </div>
                 <p class="rounded-[16px] border-2 border-primary p-4 text-[15px] leading-relaxed">
-                  <strong>Llega a más tardar a las {{ h12(bogota(r.arriveBy)) }}.</strong> Si no has
+                  <strong>Llega a más tardar a las {{ h12(bogota(r.arriveBy)) }}</strong> Si no has
                   llegado a esa hora, la reserva se libera.
                 </p>
               }
