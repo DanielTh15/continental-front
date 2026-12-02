@@ -102,7 +102,12 @@ export function whatsappText(r: DeliveryRequest, restaurant: string): string {
   if (d.reference) out.push(`*Indicaciones:* ${d.reference}`);
   out.push('', '*Pedido:*');
   for (const l of r.lines) {
-    const extra = [l.variantName && l.variantName !== 'Única' ? l.variantName : '', ...l.modifiers]
+    const extra = [
+      l.variantName && !/^(únic[oa]|unic[oa]|normal|regular)$/i.test(l.variantName.trim())
+        ? l.variantName
+        : '',
+      ...l.modifiers,
+    ]
       .filter(Boolean)
       .join(', ');
     out.push(

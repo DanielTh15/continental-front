@@ -49,6 +49,14 @@ const REQ: DeliveryRequest = {
       notes: 'sin cebolla',
       lineTotalCop: 11400,
     },
+    {
+      productName: 'Gaseosa',
+      variantName: 'Único',
+      qty: 1,
+      modifiers: [],
+      notes: null,
+      lineTotalCop: 0,
+    },
   ],
   customerName: 'Ana Gómez',
   delivery: {
@@ -108,6 +116,7 @@ describe('domicilios por link', () => {
     expect(text).toContain('*Barrio:* Laureles');
     expect(text).toContain('2x Hamburguesa (Doble, Queso) - $11.400');
     expect(text).toContain('Nota: sin cebolla');
+    expect(text).toContain('1x Gaseosa - $0');
     expect(text).toContain('*Total: $17.400*');
     expect(text).toContain('pago con $50.000 (cambio $32.600)');
     const url = whatsappUrl('+57 300 123 4567', text);
