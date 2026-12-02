@@ -294,7 +294,7 @@ function toIsoFor(day: string, openHHMM: string) {
                 }
               }
               @if (shown(); as s) {
-                <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   @for (c of cards(s); track c.label) {
                     <div
                       class="rounded-2xl border-2 bg-surface p-4"
