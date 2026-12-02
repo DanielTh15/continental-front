@@ -3,9 +3,9 @@ import { filter, Observable, share, Subject } from 'rxjs';
 import { AuthStore } from '../auth/auth.store';
 
 /** Qué cambió en el restaurante (la pantalla vuelve a pedir lo suyo a la API). */
-export type Topic = 'pedidos' | 'qr' | 'caja' | 'ajustes';
+export type Topic = 'pedidos' | 'qr' | 'caja' | 'ajustes' | 'reservas';
 
-const TOPICS: readonly string[] = ['pedidos', 'qr', 'caja', 'ajustes'];
+const TOPICS: readonly string[] = ['pedidos', 'qr', 'caja', 'ajustes', 'reservas'];
 
 /** Esperas entre reintentos de conexión (ms): crece hasta 30 s. */
 export const RETRY_MS = [1_000, 2_000, 5_000, 10_000, 30_000] as const;

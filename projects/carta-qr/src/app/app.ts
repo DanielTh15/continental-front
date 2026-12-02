@@ -40,6 +40,8 @@ import {
   deliveryOn,
   type DeliveryInfo,
   loadDeliveryInfo,
+  loadReservationsOn,
+  wantsReserva,
   type Modo,
   modoFromSearch,
 } from './delivery-info';
@@ -178,7 +180,7 @@ const reducedMotion = () =>
                   <h1 class="title truncate text-[18px] leading-tight">{{ c.restaurant.name }}</h1>
                   <p class="text-[13px] text-muted">{{ subtitle() }}</p>
                 </div>
-                @if (deliveryEnabled()) {
+                @if (deliveryEnabled() || reservationsEnabled()) {
                   <button
                     type="button"
                     class="btn flex min-h-12 shrink-0 items-center gap-2 rounded-full border-2 border-primary px-4 text-[14px] font-bold"
@@ -611,6 +613,8 @@ export class CartaApp {
   /** Domicilios por link (experimental): se crea al saber el restaurante. */
   protected readonly deliveryInfo = signal<DeliveryInfo | null>(null);
   protected readonly deliveryEnabled = computed(() => deliveryOn(this.deliveryInfo()));
+  /** Reservas desde la carta (experimental). */
+  protected readonly reservationsEnabled = signal(false);
   private deliveryAsked = false;
   /** Cómo entró: QR del restaurante, link de domicilios o null (se le pregunta). */
   private readonly modo = signal<Modo | null>(modoFromSearch(globalThis.location?.search ?? ''));
@@ -627,7 +631,11 @@ export class CartaApp {
       : 'Mira la carta y arma tu pedido',
   );
   private readonly lazyHost = viewChild('lazyHost', { read: ViewContainerRef });
-  private lazyScreens: Promise<{ view: Screen; choice: Screen }> | null = null;
+  private lazyScreens: Promise<{
+    view: Screen | null;
+    choice: Screen;
+    reserve: Screen | null;
+  }> | null = null;
   /** Puntos Continental (si el restaurante los tiene encendidos). */
   protected readonly points = signal<Loyalty | null>(null);
   protected readonly pointsButton = computed(() => {
@@ -772,10 +780,13 @@ export class CartaApp {
     }
     if (!this.deliveryAsked) {
       this.deliveryAsked = true;
-      void loadDeliveryInfo(code).then((info) => {
-        this.deliveryInfo.set(info);
-        this.afterDeliveryInfo(code);
-      });
+      void Promise.all([loadDeliveryInfo(code), loadReservationsOn(code)]).then(
+        ([info, reservas]) => {
+          this.deliveryInfo.set(info);
+          this.reservationsEnabled.set(reservas);
+          this.afterDeliveryInfo(code);
+        },
+      );
     }
     if (!this.points()) {
       const l = new Loyalty(code);
@@ -862,7 +873,13 @@ export class CartaApp {
 
   /** Sin QR de mesa ni link de domicilios: se recuerda lo elegido en esta visita o se pregunta. */
   private afterDeliveryInfo(code: string) {
-    if (!this.deliveryEnabled() || this.modo()) return;
+    // El link de reservas (?reserva) abre directo la pantalla de reservas.
+    if (this.reservationsEnabled() && wantsReserva(globalThis.location?.search ?? '')) {
+      this.modo.set('mesa');
+      this.openReservation();
+      return;
+    }
+    if (!(this.deliveryEnabled() || this.reservationsEnabled()) || this.modo()) return;
     let saved: string | null = null;
     try {
       saved = globalThis.sessionStorage?.getItem(this.modeKey(code)) ?? null;
@@ -879,29 +896,44 @@ export class CartaApp {
    */
   private screens() {
     this.lazyScreens ??= (async () => {
-      const [{ DeliveryView }, { ModeChoice }] = await Promise.all([
+      const [{ DeliveryView }, { ModeChoice }, { ReservationView }] = await Promise.all([
         import('./delivery-view'),
         import('./mode-choice'),
+        import('./reservation-view'),
       ]);
       const host = this.lazyHost();
       if (!host) throw new Error('La carta aún no está lista');
       const name = this.carta()?.restaurant.name ?? '';
-      const view = host.createComponent(DeliveryView);
-      view.setInput('code', this.carta()?.restaurant.code ?? '');
-      view.setInput('info', this.deliveryInfo());
-      view.setInput('cart', this.cart);
-      view.setInput('restaurant', name);
-      view.instance.back.subscribe(() => this.openCart());
-      view.instance.home.subscribe(() => this.goHome());
-      view.instance.done.subscribe(() => this.cart.clear());
+      const code = this.carta()?.restaurant.code ?? '';
+      const info = this.deliveryInfo();
+      let view: Screen | null = null;
+      if (info && this.deliveryEnabled()) {
+        const ref = host.createComponent(DeliveryView);
+        ref.setInput('code', code);
+        ref.setInput('info', info);
+        ref.setInput('cart', this.cart);
+        ref.setInput('restaurant', name);
+        ref.instance.back.subscribe(() => this.openCart());
+        ref.instance.home.subscribe(() => this.goHome());
+        ref.instance.done.subscribe(() => this.cart.clear());
+        this.destroyRef.onDestroy(() => ref.destroy());
+        view = ref.instance;
+      }
+      let reserve: Screen | null = null;
+      if (this.reservationsEnabled()) {
+        const ref = host.createComponent(ReservationView);
+        ref.setInput('code', code);
+        ref.instance.home.subscribe(() => this.goHome());
+        this.destroyRef.onDestroy(() => ref.destroy());
+        reserve = ref.instance;
+      }
       const choice = host.createComponent(ModeChoice);
       choice.setInput('restaurant', name);
+      choice.setInput('delivery', this.deliveryEnabled());
+      choice.setInput('reservations', this.reservationsEnabled());
       choice.instance.chosen.subscribe((m) => this.chooseMode(m));
-      this.destroyRef.onDestroy(() => {
-        view.destroy();
-        choice.destroy();
-      });
-      return { view: view.instance as Screen, choice: choice.instance as Screen };
+      this.destroyRef.onDestroy(() => choice.destroy());
+      return { view, choice: choice.instance as Screen, reserve };
     })();
     this.lazyScreens.catch(() => (this.lazyScreens = null));
     return this.lazyScreens;
@@ -916,9 +948,15 @@ export class CartaApp {
     void show();
   }
 
-  protected chooseMode(m: Modo) {
-    this.modo.set(m);
+  protected chooseMode(m: Modo | 'reserva') {
     void this.screens().then((s) => s.choice.close());
+    if (m === 'reserva') {
+      // Reservar no cambia cómo se pide: al volver, la carta queda como en el restaurante.
+      if (!this.modo()) this.modo.set('mesa');
+      this.openReservation();
+      return;
+    }
+    this.modo.set(m);
     const code = this.carta()?.restaurant.code;
     if (code)
       try {
@@ -936,7 +974,17 @@ export class CartaApp {
   /** «Continuar con el domicilio»: los datos de entrega en pantalla completa. */
   protected openDelivery() {
     this.closeCart();
-    void this.screens().then((s) => s.view.show());
+    void this.screens().then((s) => s.view?.show());
+  }
+
+  /** «Reservar una mesa»: día, hora, personas, mesa y datos en pantalla completa. */
+  protected openReservation() {
+    this.closeCart();
+    const show = async () => {
+      if (document.getElementById('carta-splash')) setTimeout(() => void show(), 200);
+      else (await this.screens()).reserve?.show();
+    };
+    void show();
   }
 
   /** Teléfono: el pedido en pantalla completa. Tableta: baja al panel que está bajo la carta. */

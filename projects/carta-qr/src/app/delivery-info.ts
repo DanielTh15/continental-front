@@ -49,3 +49,28 @@ export async function loadDeliveryInfo(
 
 /** Encendido y con WhatsApp configurado. */
 export const deliveryOn = (info: DeliveryInfo | null) => !!info?.enabled && !!info.whatsapp;
+
+// ---- Reservas (experimental) ------------------------------------------------------------------
+
+/** «?reserva» o «?modo=reserva»: el link abre directo la pantalla de reservas. */
+export function wantsReserva(search: string): boolean {
+  const q = new URLSearchParams(search);
+  return q.has('reserva') || q.has('reservas') || q.get('modo')?.trim().toLowerCase() === 'reserva';
+}
+
+/** GET /api/public/carta/:code/reservas: si el restaurante recibe reservas desde la carta. */
+export async function loadReservationsOn(
+  code: string,
+  fetchFn: typeof fetch = (...a) => fetch(...a),
+): Promise<boolean> {
+  try {
+    const res = await fetchFn(`/api/public/carta/${encodeURIComponent(code)}/reservas`, {
+      headers: { accept: 'application/json' },
+    });
+    if (!res.ok) return false;
+    const info = (await res.json()) as { enabled?: unknown } | null;
+    return info?.enabled === true;
+  } catch {
+    return false;
+  }
+}

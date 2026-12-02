@@ -484,7 +484,8 @@ describe('carta pública', () => {
       (c) =>
         !String(c[0]).includes('/clientes/') &&
         !String(c[0]).endsWith('/pedir') &&
-        !String(c[0]).endsWith('/domicilios'),
+        !String(c[0]).endsWith('/domicilios') &&
+        !String(c[0]).endsWith('/reservas'),
     );
     expect(carta).toHaveLength(2);
     expect(text(el.querySelector('h1'))).toBe('FAST FOOD DEMO');

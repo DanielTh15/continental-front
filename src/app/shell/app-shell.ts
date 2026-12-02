@@ -370,6 +370,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     { label: 'Salón', path: '/admin/salon', icon: '⊞' },
     { label: 'Pedidos por QR', path: '/admin/pedidos-qr', icon: '⌗' },
     { label: 'Domicilios por WhatsApp', path: '/admin/domicilios-whatsapp', icon: '➜' },
+    { label: 'Ajustes de reservas', path: '/admin/reservas', icon: '◴' },
     { label: 'Puntos Continental', path: '/admin/puntos', icon: '★' },
     { label: 'Medios de pago', path: '/admin/medios-de-pago', icon: '¤' },
     { label: 'Usuarios', path: '/admin/usuarios', icon: '☺' },
@@ -389,6 +390,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
         { label: 'Domicilios', path: '/domicilios', icon: '➜' },
         { label: 'Puntos', path: '/caja/puntos', icon: '★' },
         { label: 'Mesas', path: '/mesas', icon: '⊞' },
+        { label: 'Reservas', path: '/reservas', icon: '◴' },
         { label: 'Cocina', path: '/cocina', icon: '♨' },
       ];
     case 'CAJERO':
@@ -398,10 +400,14 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
         { label: 'Domicilios', path: '/domicilios', icon: '➜' },
         { label: 'Puntos', path: '/caja/puntos', icon: '★' },
         { label: 'Mesas', path: '/mesas', icon: '⊞' },
+        { label: 'Reservas', path: '/reservas', icon: '◴' },
         { label: 'Cocina', path: '/cocina', icon: '♨' },
       ];
     case 'MESERO':
-      return [{ label: 'Mesas', path: '/mesas', icon: '⊞' }];
+      return [
+        { label: 'Mesas', path: '/mesas', icon: '⊞' },
+        { label: 'Reservas', path: '/reservas', icon: '◴' },
+      ];
     default:
       return [];
   }

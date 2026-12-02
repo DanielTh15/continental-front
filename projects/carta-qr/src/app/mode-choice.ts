@@ -3,7 +3,7 @@ import type { Modo } from './delivery-info';
 
 /**
  * Después del logo animado, si el cliente entró sin QR de mesa ni link de domicilios, se le
- * pregunta: ¿está en el restaurante o quiere domicilio? (experimental). Botones grandes.
+ * pregunta: ¿está en el restaurante, quiere domicilio o reservar? (experimental). Botones grandes.
  */
 @Component({
   selector: 'carta-mode-choice',
@@ -37,7 +37,7 @@ import type { Modo } from './delivery-info';
             BIENVENIDO A {{ restaurant().toUpperCase() }}
           </p>
           <h2 id="modo-titulo" class="title mt-1 text-[32px] leading-tight">
-            ¿Cómo quieres pedir?
+            {{ reservations() ? '¿Qué quieres hacer?' : '¿Cómo quieres pedir?' }}
           </h2>
         </div>
         <button
@@ -48,21 +48,35 @@ import type { Modo } from './delivery-info';
           <span class="text-[20px] font-extrabold">Estoy en el restaurante</span>
           <span class="text-[14px] opacity-90">Pido desde mi mesa o para llevar</span>
         </button>
-        <button
-          type="button"
-          class="btn flex min-h-24 flex-col items-start justify-center gap-1 rounded-[24px] border-2 border-primary px-6 text-left"
-          (click)="chosen.emit('domicilio')"
-        >
-          <span class="text-[20px] font-extrabold">Quiero un domicilio</span>
-          <span class="text-[14px] text-muted">Te lo llevamos a tu casa</span>
-        </button>
+        @if (delivery()) {
+          <button
+            type="button"
+            class="btn flex min-h-24 flex-col items-start justify-center gap-1 rounded-[24px] border-2 border-primary px-6 text-left"
+            (click)="chosen.emit('domicilio')"
+          >
+            <span class="text-[20px] font-extrabold">Quiero un domicilio</span>
+            <span class="text-[14px] text-muted">Te lo llevamos a tu casa</span>
+          </button>
+        }
+        @if (reservations()) {
+          <button
+            type="button"
+            class="btn flex min-h-24 flex-col items-start justify-center gap-1 rounded-[24px] border-2 border-primary px-6 text-left"
+            (click)="chosen.emit('reserva')"
+          >
+            <span class="text-[20px] font-extrabold">Reservar una mesa</span>
+            <span class="text-[14px] text-muted">Mira qué mesas hay libres y aparta la tuya</span>
+          </button>
+        }
       </div>
     </dialog>
   `,
 })
 export class ModeChoice {
   readonly restaurant = input('');
-  readonly chosen = output<Modo>();
+  readonly delivery = input(true);
+  readonly reservations = input(false);
+  readonly chosen = output<Modo | 'reserva'>();
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   show() {

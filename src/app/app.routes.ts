@@ -99,6 +99,13 @@ export const routes: Routes = [
           import('./features/waiter/tables-home.page').then((m) => m.TablesHomePage),
       },
       {
+        path: 'reservas',
+        title: 'Reservas · POS Restaurante',
+        canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
+        loadComponent: () =>
+          import('./features/reservations/reservations.page').then((m) => m.ReservationsPage),
+      },
+      {
         path: 'mesas/carta',
         title: 'Carta · POS Restaurante',
         canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],

@@ -812,3 +812,42 @@ export interface DeliveryLinkRequest {
   expiresAt: string;
   lines: QrRequest['lines'];
 }
+
+// ---- Reservas (experimental) ------------------------------------------------------------------
+
+export type ReservationStatus =
+  'PENDIENTE' | 'CONFIRMADA' | 'LLEGO' | 'CANCELADA' | 'NO_VINO' | 'LIBERADA';
+
+/** GET /api/reservations?fecha=: reservas del día. LIBERADA = no llegó a tiempo. */
+export interface Reservation {
+  id: string;
+  number: number;
+  status: ReservationStatus;
+  customerName: string;
+  people: number;
+  table: string;
+  tableId: string;
+  phone: string;
+  notes: string | null;
+  date: string;
+  time: string;
+  startsAt: string;
+  endsAt: string;
+  arriveBy: string;
+  createdAt: string;
+}
+
+/** GET/PUT /api/reservations/settings. */
+export interface ReservationSettings {
+  enabled: boolean;
+  minAdvanceMin: number;
+  durationMin: number;
+  maxDays: number;
+  openTime: string;
+  closeTime: string;
+  /** Días con reservas: 0 (domingo) a 6 (sábado). */
+  days: string;
+  slotMin: number;
+  maxParty: number;
+  arriveBeforeMin: number;
+}

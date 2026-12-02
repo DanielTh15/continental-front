@@ -28,6 +28,12 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./delivery/delivery-link.page').then((m) => m.DeliveryLinkPage),
   },
   {
+    path: 'reservas',
+    title: 'Ajustes de reservas · POS Restaurante',
+    loadComponent: () =>
+      import('./reservations/reservation-settings.page').then((m) => m.ReservationSettingsPage),
+  },
+  {
     path: 'puntos',
     title: 'Puntos Continental · POS Restaurante',
     loadComponent: () =>

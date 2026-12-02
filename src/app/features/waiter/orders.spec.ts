@@ -151,8 +151,33 @@ describe('pedidos del mesero (Fase 3)', () => {
     http.expectOne('/api/bootstrap/mesero').flush(BOOT as WaiterBootstrap);
     http.expectOne('/api/orders/open').flush({ orders: [OPEN] });
     http.expectOne('/api/qr-requests').flush({ requests: [] });
+    reservations(http).flush({
+      reservations: [
+        {
+          id: 'r1',
+          number: 1,
+          status: 'CONFIRMADA',
+          customerName: 'Ana',
+          people: 4,
+          table: 'Mesa 9',
+          tableId: 't9',
+          phone: '3001234567',
+          notes: null,
+          date: '2026-12-02',
+          time: '19:30',
+          startsAt: '2026-12-03T00:30:00Z',
+          endsAt: '2026-12-03T02:30:00Z',
+          arriveBy: '2026-12-03T00:15:00Z',
+          createdAt: '2026-12-02T15:00:00Z',
+        },
+      ],
+    });
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
+    expect(
+      el.querySelector('[aria-label="Mesa 9, reservada a las 7:30 p. m. para Ana"]'),
+    ).not.toBeNull();
+    expect(text(el)).toContain('1 reserva hoy · la próxima a las 7:30 p. m.');
     const busy = el.querySelector<HTMLAnchorElement>(
       '[aria-label="Mesa 7, ocupada, $ 11.400, 1 para llevar a la mesa"]',
     );
@@ -192,6 +217,7 @@ describe('pedidos del mesero (Fase 3)', () => {
         },
       ],
     });
+    reservations(http).flush({ reservations: [] });
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     const t = text(el);
@@ -209,6 +235,7 @@ describe('pedidos del mesero (Fase 3)', () => {
     await settle(fixture);
     http.expectOne('/api/orders/open').flush({ orders: [] });
     http.expectOne('/api/qr-requests').flush({ requests: [] });
+    reservations(http).flush({ reservations: [] });
     await settle(fixture);
     expect(text(el)).not.toContain('por aprobar');
     expect(nav).toHaveBeenCalledWith(['/mesas/pedido', 'o1']);
@@ -249,3 +276,8 @@ describe('pedidos del mesero (Fase 3)', () => {
     fixture.destroy();
   });
 });
+
+/** La pantalla de mesas también pide las reservas de hoy. */
+function reservations(http: HttpTestingController) {
+  return http.expectOne((r) => r.url === '/api/reservations');
+}
