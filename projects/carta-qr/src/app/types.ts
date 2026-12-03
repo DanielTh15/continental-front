@@ -7,7 +7,16 @@ export interface ImageUrls {
 export interface CartaVariant {
   id: string;
   name: string;
+  /** Ya con la promoción aplicada. */
   priceCop: number;
+  /** Precio sin la promoción (para tacharlo), o null. */
+  regularPriceCop?: number | null;
+}
+
+/** Promoción del plato: 2x1, descuento o combo. Los códigos de descuento no le aplican. */
+export interface CartaPromo {
+  kind: 'DOS_X_UNO' | 'DESCUENTO' | 'COMBO';
+  percent: number | null;
 }
 
 export interface CartaProduct {
@@ -16,6 +25,7 @@ export interface CartaProduct {
   description: string | null;
   photo: ImageUrls | null;
   isSoldOut: boolean;
+  promo?: CartaPromo | null;
   variants: CartaVariant[];
   modifierGroupIds: string[];
 }

@@ -104,8 +104,12 @@ describe('de dónde sale la carta', () => {
 
   it('el precio de la tarjeta es el más bajo y avisa si varía', () => {
     const [, burgers] = fakeCarta().categories;
-    expect(priceFrom(burgers!.products[0]!)).toEqual({ cop: 10000, varies: true });
-    expect(priceFrom(product({ id: 'a', name: 'A' }))).toEqual({ cop: 3700, varies: false });
+    expect(priceFrom(burgers!.products[0]!)).toEqual({ cop: 10000, varies: true, regular: null });
+    expect(priceFrom(product({ id: 'a', name: 'A' }))).toEqual({
+      cop: 3700,
+      varies: false,
+      regular: null,
+    });
   });
 });
 

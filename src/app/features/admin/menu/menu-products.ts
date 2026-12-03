@@ -223,6 +223,15 @@ import { ProductDialog, type ProductDialogData } from './product.dialog';
           } @else if (p.isSoldOut) {
             <app-status-badge tone="error" label="Agotado" />
           }
+          @if (p.promo; as promo) {
+            <span class="rounded-full bg-primary px-3 py-1 text-sm font-bold text-on-primary">{{
+              promo.kind === 'DOS_X_UNO'
+                ? '2x1'
+                : promo.kind === 'COMBO'
+                  ? 'Combo'
+                  : 'Descuento ' + promo.percent + ' %'
+            }}</span>
+          }
           @if (p.featuredRank) {
             <span class="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold"
               ><span aria-hidden="true">★ </span>Destacado {{ p.featuredRank }}</span

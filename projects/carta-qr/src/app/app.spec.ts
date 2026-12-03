@@ -84,7 +84,7 @@ describe('carta pública', () => {
     for (const link of el.querySelectorAll('nav a'))
       expect(link.getAttribute('href')).toMatch(/^\/c\/demo#cat-/);
     const cards = [...el.querySelectorAll('carta-product-card')].map(text);
-    expect(cards[0]).toBe('Sencillo El clásico de siempre.$3.700');
+    expect(cards[0]).toBe('Sencillo El clásico de siempre.$3.700 Agregar');
     expect(cards[2]).toBe('Gemelo Agotado');
     // Sin foto: recuadro con la cámara, sin texto. Con foto: carga diferida.
     expect(el.querySelector('carta-product-card carta-photo svg')).not.toBeNull();
@@ -249,7 +249,7 @@ describe('carta pública', () => {
     expect(text(el.querySelector(':scope > p.sr-only[aria-live]'))).toBe(
       'Agregado: 1 Sencillo. Tu pedido va en $3.700.',
     );
-    expect(text(buttonWith(el, '1'))).toBe('1Ver pedido de 1 producto$3.700');
+    expect(text(buttonWith(el, '1'))).toBe('1Ver mi pedido1 producto$3.700');
 
     buttonWith(el, 'Agregar Especial Fast Food').click();
     await settle(fixture);
@@ -479,9 +479,13 @@ describe('carta pública', () => {
     fail = false;
     buttonWith(el, 'Intentar de nuevo').click();
     await settle(fixture);
-    // La carta se pidió dos veces (las otras llamadas son de Puntos Continental y de pedidos).
+    // La carta se pidió dos veces (las otras llamadas son de Puntos Continental, pedidos y domicilios).
     const carta = (fetchMock.mock.calls as unknown[][]).filter(
-      (c) => !String(c[0]).includes('/clientes/') && !String(c[0]).endsWith('/pedir'),
+      (c) =>
+        !String(c[0]).includes('/clientes/') &&
+        !String(c[0]).endsWith('/pedir') &&
+        !String(c[0]).endsWith('/domicilios') &&
+        !String(c[0]).endsWith('/reservas'),
     );
     expect(carta).toHaveLength(2);
     expect(text(el.querySelector('h1'))).toBe('FAST FOOD DEMO');

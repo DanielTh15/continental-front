@@ -123,6 +123,8 @@ export interface MenuProduct {
   isSoldOut: boolean;
   /** Puesto en el carrusel de la carta pública (1 a 5), o null si no está destacado. */
   featuredRank: number | null;
+  /** Promoción (experimental): 2x1, descuento o combo. Los códigos de descuento no le aplican. */
+  promo?: ProductPromo | null;
   variants: MenuVariant[];
   modifierGroupIds: string[];
 }
@@ -208,7 +210,9 @@ export interface WaiterProduct {
   name: string;
   description: string | null;
   isSoldOut: boolean;
-  variants: { id: string; name: string; priceCop: number }[];
+  promo?: ProductPromo | null;
+  /** `priceCop` ya trae la promoción; `regularPriceCop` es el precio sin ella. */
+  variants: { id: string; name: string; priceCop: number; regularPriceCop?: number | null }[];
   modifierGroupIds: string[];
 }
 
@@ -381,6 +385,8 @@ export interface QrRequest {
   openOrderNumber: number | null;
   customerName: string | null;
   totalCop: number;
+  /** Código de descuento que escribió el cliente (se descuenta al aprobar). */
+  discount?: RequestDiscount | null;
   createdAt: string;
   expiresAt: string;
   lines: {
@@ -771,4 +777,111 @@ export interface ContingencyDayItem {
   inventoryCount: number;
   updatedAt: string;
   loadedAt: string | null;
+}
+
+// ---- Domicilios por link (experimental) -------------------------------------------------------
+
+export interface DeliveryZone {
+  name: string;
+  feeCop: number;
+}
+
+/** GET/PUT /api/delivery/settings: domicilios por link de WhatsApp. */
+export interface DeliveryLinkSettings {
+  enabled: boolean;
+  /** Con indicativo (573001234567); null si no está configurado. */
+  whatsapp: string | null;
+  feeCop: number;
+  minOrderCop: number;
+  zones: DeliveryZone[];
+}
+
+export type DeliveryPayment = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA';
+
+/** GET /api/qr-requests/domicilios: domicilios del link por confirmar en la caja. */
+export interface DeliveryLinkRequest {
+  id: string;
+  ticket: number | null;
+  customerName: string | null;
+  delivery: {
+    phone: string;
+    address: string;
+    zone: string | null;
+    reference: string | null;
+    payment: DeliveryPayment;
+    cashForCop: number | null;
+  };
+  totalCop: number;
+  deliveryFeeCop: number;
+  discount?: RequestDiscount | null;
+  grandTotalCop: number;
+  createdAt: string;
+  expiresAt: string;
+  lines: QrRequest['lines'];
+}
+
+// ---- Reservas (experimental) ------------------------------------------------------------------
+
+export type ReservationStatus =
+  'PENDIENTE' | 'CONFIRMADA' | 'LLEGO' | 'CANCELADA' | 'NO_VINO' | 'LIBERADA';
+
+/** GET /api/reservations?fecha=: reservas del día. LIBERADA = no llegó a tiempo. */
+export interface Reservation {
+  id: string;
+  number: number;
+  status: ReservationStatus;
+  customerName: string;
+  people: number;
+  table: string;
+  tableId: string;
+  phone: string;
+  notes: string | null;
+  date: string;
+  time: string;
+  startsAt: string;
+  endsAt: string;
+  arriveBy: string;
+  createdAt: string;
+}
+
+/** GET/PUT /api/reservations/settings. */
+export interface ReservationSettings {
+  enabled: boolean;
+  minAdvanceMin: number;
+  durationMin: number;
+  maxDays: number;
+  openTime: string;
+  closeTime: string;
+  /** Días con reservas: 0 (domingo) a 6 (sábado). */
+  days: string;
+  slotMin: number;
+  maxParty: number;
+  arriveBeforeMin: number;
+}
+
+// ---- Códigos de descuento y promociones (experimental) -----------------------------------------
+
+export type PromoKind = 'DOS_X_UNO' | 'DESCUENTO' | 'COMBO';
+
+export interface ProductPromo {
+  kind: PromoKind;
+  percent: number | null;
+}
+
+export interface RequestDiscount {
+  code: string;
+  percent: number;
+  amountCop: number;
+}
+
+/** GET/POST/PUT /api/discount-codes. */
+export interface DiscountCode {
+  id: string;
+  code: string;
+  percent: number;
+  maxUses: number;
+  usedCount: number;
+  isActive: boolean;
+  state: 'ACTIVO' | 'AGOTADO' | 'APAGADO';
+  createdAt: string;
 }

@@ -9,7 +9,9 @@ import {
   InjectionToken,
   Injector,
   signal,
+  untracked,
   viewChild,
+  ViewContainerRef,
 } from '@angular/core';
 import { CartStore, quickItem } from './cart';
 import { CartView } from './cart-view';
@@ -35,6 +37,21 @@ import { Loyalty } from './loyalty';
 import { PointsView } from './points-view';
 import { mesaFromSearch, QrOrder } from './qr-order';
 import { WaiterView } from './waiter-view';
+import {
+  deliveryOn,
+  type DeliveryInfo,
+  loadDeliveryInfo,
+  loadReservationsOn,
+  wantsReserva,
+  type Modo,
+  modoFromSearch,
+} from './delivery-info';
+
+/** Lo que la carta usa de las pantallas de domicilio (cargadas aparte, ver `screens`). */
+interface Screen {
+  show(): void;
+  close(): void;
+}
 
 /** Solo en desarrollo: la variante pedida por ?fondo=&color= (ver main.ts). */
 export const DEV_THEME_PREVIEW = new InjectionToken<CartaTheme | null>('DEV_THEME_PREVIEW');
@@ -140,7 +157,7 @@ const reducedMotion = () =>
       }
       @case ('ready') {
         @if (carta(); as c) {
-          <div class="mx-auto max-w-[90rem] pb-28 xl:pb-12">
+          <div class="mx-auto max-w-[90rem] pb-32 xl:pb-12">
             <header
               class="flex flex-col gap-3 px-4 pt-4 md:px-6 xl:flex-row xl:items-center xl:justify-between xl:gap-8 xl:px-8 xl:pt-6"
             >
@@ -162,8 +179,18 @@ const reducedMotion = () =>
                 }
                 <div class="min-w-0 flex-1 basis-44">
                   <h1 class="title truncate text-[18px] leading-tight">{{ c.restaurant.name }}</h1>
-                  <p class="text-[13px] text-muted">Mira la carta y arma tu pedido</p>
+                  <p class="text-[13px] text-muted">{{ subtitle() }}</p>
                 </div>
+                @if (deliveryEnabled() || reservationsEnabled()) {
+                  <button
+                    type="button"
+                    class="btn flex min-h-12 shrink-0 items-center gap-2 rounded-full border-2 border-primary px-4 text-[14px] font-bold"
+                    [attr.aria-label]="modeLabel() + '. Cambiar'"
+                    (click)="askMode()"
+                  >
+                    {{ modeLabel() }} <span class="text-muted" aria-hidden="true">· Cambiar</span>
+                  </button>
+                }
                 <div class="ml-auto flex shrink-0 items-center gap-2">
                   @if (points()?.enabled()) {
                     <button
@@ -439,6 +466,10 @@ const reducedMotion = () =>
                     idPrefix="panel"
                     [lines]="cart.lines()"
                     [count]="cart.count()"
+                    [cartaCode]="carta()?.restaurant?.code ?? ''"
+                    [(code)]="cart.code"
+                    [discountCop]="cart.discountCop()"
+                    [codeApplies]="cart.codeApplies()"
                     [totalCop]="cart.totalCop()"
                     (qty)="cart.setQty($event.key, $event.qty)"
                     (showWaiter)="waiter()?.show()"
@@ -450,6 +481,11 @@ const reducedMotion = () =>
                     [waiting]="qr()?.waiting() ?? false"
                     [error]="qr()?.error() ?? null"
                     (send)="sendOrder()"
+                    [mode]="mode()"
+                    [deliveryFeeCop]="deliveryInfo()?.feeCop ?? 0"
+                    [feeVaries]="!!deliveryInfo()?.zones?.length"
+                    [minOrderCop]="deliveryInfo()?.minOrderCop ?? 0"
+                    (deliver)="openDelivery()"
                   />
                 </div>
               </aside>
@@ -457,7 +493,7 @@ const reducedMotion = () =>
           </div>
 
           <!-- Teléfono y tableta: barra flotante del pedido (la única sombra de la carta). -->
-          @if (qr()?.request() || (cart.count() > 0 && !panelInView())) {
+          @if (qr()?.request() || !panelInView()) {
             <div
               class="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6"
             >
@@ -468,28 +504,58 @@ const reducedMotion = () =>
                   (dismiss)="qr()?.dismiss()"
                 />
               }
-              @if (cart.count() > 0 && !panelInView()) {
+              @if (!panelInView()) {
+                <!-- El carrito siempre a la vista: grande, con el número de productos, y salta al agregar. -->
                 <button
                   #bar
                   type="button"
-                  class="btn mx-auto flex min-h-14 w-full max-w-xl xl:hidden items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-3 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
+                  class="btn mx-auto flex min-h-[4.5rem] w-full max-w-xl xl:hidden items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-2 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
                   (click)="openCart()"
                 >
                   <span
-                    class="grid size-8 place-items-center rounded-full bg-primary text-[14px] font-extrabold text-on-primary tabular-nums"
+                    class="relative grid size-14 shrink-0 place-items-center rounded-full bg-primary text-on-primary"
+                    [class.cart-bump]="bump() % 2 === 1"
+                    [class.cart-bump-2]="bump() > 0 && bump() % 2 === 0"
                     aria-hidden="true"
-                    >{{ cart.count() }}</span
                   >
-                  <span class="text-[15px] font-bold"
-                    >Ver pedido<span class="sr-only">
-                      de {{ cart.count() }}
-                      {{ cart.count() === 1 ? 'producto' : 'productos' }}</span
-                    ></span
-                  >
-                  <span
-                    class="ml-auto rounded-full bg-on-ink px-4 py-2 text-[15px] font-extrabold text-ink tabular-nums"
-                    >{{ money(cart.totalCop()) }}</span
-                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      class="size-7"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"
+                      />
+                      <circle cx="9.5" cy="20" r="1.3" />
+                      <circle cx="17" cy="20" r="1.3" />
+                    </svg>
+                    <span
+                      class="absolute -top-1 -right-1 grid h-7 min-w-7 place-items-center rounded-full bg-on-ink px-1.5 text-[15px] font-extrabold text-ink tabular-nums"
+                      >{{ cart.count() }}</span
+                    >
+                  </span>
+                  <span class="flex min-w-0 flex-col items-start text-left leading-tight">
+                    <span class="text-[18px] font-extrabold">{{
+                      cart.count() ? 'Ver mi pedido' : 'Tu pedido'
+                    }}</span>
+                    <span class="text-[13px] opacity-80">{{
+                      cart.count() === 0
+                        ? 'Aún vacío: toca «Agregar»'
+                        : cart.count() === 1
+                          ? '1 producto'
+                          : cart.count() + ' productos'
+                    }}</span>
+                  </span>
+                  @if (cart.count() > 0) {
+                    <span
+                      class="ml-auto shrink-0 rounded-full bg-on-ink px-5 py-3 text-[18px] font-extrabold text-ink tabular-nums"
+                      >{{ money(cart.totalCop() - cart.discountCop()) }}</span
+                    >
+                  }
                 </button>
               }
             </div>
@@ -507,6 +573,10 @@ const reducedMotion = () =>
               idPrefix="hoja"
               [lines]="cart.lines()"
               [count]="cart.count()"
+              [cartaCode]="carta()?.restaurant?.code ?? ''"
+              [(code)]="cart.code"
+              [discountCop]="cart.discountCop()"
+              [codeApplies]="cart.codeApplies()"
               [totalCop]="cart.totalCop()"
               (qty)="cart.setQty($event.key, $event.qty)"
               (showWaiter)="waiter()?.show()"
@@ -518,6 +588,11 @@ const reducedMotion = () =>
               [waiting]="qr()?.waiting() ?? false"
               [error]="qr()?.error() ?? null"
               (send)="sendOrder()"
+              [mode]="mode()"
+              [deliveryFeeCop]="deliveryInfo()?.feeCop ?? 0"
+              [feeVaries]="!!deliveryInfo()?.zones?.length"
+              [minOrderCop]="deliveryInfo()?.minOrderCop ?? 0"
+              (deliver)="openDelivery()"
             >
               <button
                 type="button"
@@ -547,6 +622,8 @@ const reducedMotion = () =>
               <carta-points [loyalty]="l" />
             }
           }
+          <!-- Domicilios (experimental): sus pantallas se cargan aparte, solo si se usan. -->
+          <ng-container #lazyHost />
           <carta-waiter-view
             [lines]="cart.lines()"
             [totalCop]="cart.totalCop()"
@@ -569,9 +646,38 @@ export class CartaApp {
   protected readonly announcement = signal('');
   /** En tableta el pedido está bajo la carta: cuando ya se ve, la barra flotante sobra. */
   protected readonly panelInView = signal(false);
+  /** Sube cada vez que se agrega algo: el carrito «salta» para que se note. */
+  protected readonly bump = signal(0);
+  private lastCount = 0;
   protected readonly cart = new CartStore(this.carta);
   /** Pedir desde la carta (QR único; el cliente escribe su mesa): se crea al saber el restaurante. */
   protected readonly qr = signal<QrOrder | null>(null);
+  /** Domicilios por link (experimental): se crea al saber el restaurante. */
+  protected readonly deliveryInfo = signal<DeliveryInfo | null>(null);
+  protected readonly deliveryEnabled = computed(() => deliveryOn(this.deliveryInfo()));
+  /** Reservas desde la carta (experimental). */
+  protected readonly reservationsEnabled = signal(false);
+  private deliveryAsked = false;
+  /** Cómo entró: QR del restaurante, link de domicilios o null (se le pregunta). */
+  private readonly modo = signal<Modo | null>(modoFromSearch(globalThis.location?.search ?? ''));
+  /** El modo en uso: domicilio solo si el restaurante lo tiene encendido. */
+  protected readonly mode = computed<Modo>(() =>
+    this.modo() === 'domicilio' && this.deliveryEnabled() ? 'domicilio' : 'mesa',
+  );
+  protected readonly modeLabel = computed(() =>
+    this.mode() === 'domicilio' ? 'Domicilio' : 'En el restaurante',
+  );
+  protected readonly subtitle = computed(() =>
+    this.mode() === 'domicilio'
+      ? 'Arma tu pedido y te lo llevamos'
+      : 'Mira la carta y arma tu pedido',
+  );
+  private readonly lazyHost = viewChild('lazyHost', { read: ViewContainerRef });
+  private lazyScreens: Promise<{
+    view: Screen | null;
+    choice: Screen;
+    reserve: Screen | null;
+  }> | null = null;
   /** Puntos Continental (si el restaurante los tiene encendidos). */
   protected readonly points = signal<Loyalty | null>(null);
   protected readonly pointsButton = computed(() => {
@@ -640,6 +746,11 @@ export class CartaApp {
 
   constructor() {
     void this.load();
+    effect(() => {
+      const n = this.cart.count();
+      if (n > this.lastCount) untracked(() => this.bump.update((b) => b + 1));
+      this.lastCount = n;
+    });
     this.destroyRef.onDestroy(() => {
       this.observer?.disconnect();
       this.panelObserver?.disconnect();
@@ -714,6 +825,16 @@ export class CartaApp {
       this.destroyRef.onDestroy(() => qr.stop());
       void qr.init();
     }
+    if (!this.deliveryAsked) {
+      this.deliveryAsked = true;
+      void Promise.all([loadDeliveryInfo(code), loadReservationsOn(code)]).then(
+        ([info, reservas]) => {
+          this.deliveryInfo.set(info);
+          this.reservationsEnabled.set(reservas);
+          this.afterDeliveryInfo(code);
+        },
+      );
+    }
     if (!this.points()) {
       const l = new Loyalty(code);
       this.points.set(l);
@@ -728,6 +849,7 @@ export class CartaApp {
    */
   /** Inicio: borra la búsqueda y sube al comienzo de la carta (bienvenida y recomendados). */
   protected goHome() {
+    this.closeCart();
     this.query.set('');
     globalThis.scrollTo?.({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
@@ -792,6 +914,126 @@ export class CartaApp {
     );
   }
 
+  private modeKey(code: string) {
+    return `carta:${code}:modo`;
+  }
+
+  /** Sin QR de mesa ni link de domicilios: se recuerda lo elegido en esta visita o se pregunta. */
+  private afterDeliveryInfo(code: string) {
+    // El link de reservas (?reserva) abre directo la pantalla de reservas.
+    if (this.reservationsEnabled() && wantsReserva(globalThis.location?.search ?? '')) {
+      this.modo.set('mesa');
+      this.openReservation();
+      return;
+    }
+    if (!(this.deliveryEnabled() || this.reservationsEnabled()) || this.modo()) return;
+    let saved: string | null = null;
+    try {
+      saved = globalThis.sessionStorage?.getItem(this.modeKey(code)) ?? null;
+    } catch {
+      /* sin almacenamiento */
+    }
+    if (saved === 'mesa' || saved === 'domicilio') this.modo.set(saved);
+    else this.askMode();
+  }
+
+  /**
+   * Las pantallas de domicilio (pregunta y datos de entrega) van en otro archivo: la carta de mesa
+   * no las descarga.
+   */
+  private screens() {
+    this.lazyScreens ??= (async () => {
+      const [{ DeliveryView }, { ModeChoice }, { ReservationView }] = await Promise.all([
+        import('./delivery-view'),
+        import('./mode-choice'),
+        import('./reservation-view'),
+      ]);
+      const host = this.lazyHost();
+      if (!host) throw new Error('La carta aún no está lista');
+      const name = this.carta()?.restaurant.name ?? '';
+      const code = this.carta()?.restaurant.code ?? '';
+      const info = this.deliveryInfo();
+      let view: Screen | null = null;
+      if (info && this.deliveryEnabled()) {
+        const ref = host.createComponent(DeliveryView);
+        ref.setInput('code', code);
+        ref.setInput('info', info);
+        ref.setInput('cart', this.cart);
+        ref.setInput('restaurant', name);
+        ref.instance.back.subscribe(() => this.openCart());
+        ref.instance.home.subscribe(() => this.goHome());
+        ref.instance.done.subscribe(() => this.cart.clear());
+        this.destroyRef.onDestroy(() => ref.destroy());
+        view = ref.instance;
+      }
+      let reserve: Screen | null = null;
+      if (this.reservationsEnabled()) {
+        const ref = host.createComponent(ReservationView);
+        ref.setInput('code', code);
+        ref.instance.home.subscribe(() => this.goHome());
+        this.destroyRef.onDestroy(() => ref.destroy());
+        reserve = ref.instance;
+      }
+      const choice = host.createComponent(ModeChoice);
+      choice.setInput('restaurant', name);
+      choice.setInput('delivery', this.deliveryEnabled());
+      choice.setInput('reservations', this.reservationsEnabled());
+      choice.instance.chosen.subscribe((m) => this.chooseMode(m));
+      this.destroyRef.onDestroy(() => choice.destroy());
+      return { view, choice: choice.instance as Screen, reserve };
+    })();
+    this.lazyScreens.catch(() => (this.lazyScreens = null));
+    return this.lazyScreens;
+  }
+
+  /** Muestra la pregunta cuando ya terminó el logo animado de la entrada. */
+  protected askMode() {
+    const show = async () => {
+      if (document.getElementById('carta-splash')) setTimeout(() => void show(), 200);
+      else (await this.screens()).choice.show();
+    };
+    void show();
+  }
+
+  protected chooseMode(m: Modo | 'reserva') {
+    void this.screens().then((s) => s.choice.close());
+    if (m === 'reserva') {
+      // Reservar no cambia cómo se pide: al volver, la carta queda como en el restaurante.
+      if (!this.modo()) this.modo.set('mesa');
+      this.openReservation();
+      return;
+    }
+    this.modo.set(m);
+    const code = this.carta()?.restaurant.code;
+    if (code)
+      try {
+        globalThis.sessionStorage?.setItem(this.modeKey(code), m);
+      } catch {
+        /* sin almacenamiento */
+      }
+    this.announcement.set(
+      m === 'domicilio'
+        ? 'Modo domicilio: arma tu pedido y te lo llevamos.'
+        : 'Pedido en el restaurante.',
+    );
+  }
+
+  /** «Continuar con el domicilio»: los datos de entrega en pantalla completa. */
+  protected openDelivery() {
+    this.closeCart();
+    void this.screens().then((s) => s.view?.show());
+  }
+
+  /** «Reservar una mesa»: día, hora, personas, mesa y datos en pantalla completa. */
+  protected openReservation() {
+    this.closeCart();
+    const show = async () => {
+      if (document.getElementById('carta-splash')) setTimeout(() => void show(), 200);
+      else (await this.screens()).reserve?.show();
+    };
+    void show();
+  }
+
   /** Teléfono: el pedido en pantalla completa. Tableta: baja al panel que está bajo la carta. */
   /** Envía el pedido al mesero; si llegó, el carrito se vacía y se ve el estado abajo. */
   protected openPoints() {
@@ -801,7 +1043,7 @@ export class CartaApp {
   protected async sendOrder() {
     const qr = this.qr();
     if (!qr) return;
-    if (await qr.send(this.cart.lines())) {
+    if (await qr.send(this.cart.lines(), this.cart.code()?.code ?? null)) {
       this.cart.clear();
       this.closeCart();
       this.announcement.set('Pedido enviado. Esperando que el mesero lo confirme.');

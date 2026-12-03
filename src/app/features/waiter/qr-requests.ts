@@ -34,8 +34,14 @@ import { OrdersApi, showVariant } from './orders.service';
                 {{ r.table ? r.table.label : 'Para llevar · ' + (r.customerName ?? '') }}
               </p>
               <p class="text-sm text-muted">
-                hace {{ ago(r.createdAt) }} · {{ money(r.totalCop) }}
+                hace {{ ago(r.createdAt) }} · {{ money(r.totalCop - (r.discount?.amountCop ?? 0)) }}
               </p>
+              @if (r.discount; as d) {
+                <p class="text-sm font-semibold">
+                  Código {{ d.code }} ({{ d.percent }} %): −{{ money(d.amountCop) }}. Se descuenta
+                  al aprobar.
+                </p>
+              }
             </div>
             @if (r.openOrderNumber) {
               <p class="text-sm">Se suma al pedido #{{ r.openOrderNumber }} de la mesa.</p>

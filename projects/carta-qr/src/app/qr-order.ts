@@ -29,6 +29,8 @@ export interface QrRequest {
   totalCop: number;
   orderNumber: number | null;
   rejectReason: string | null;
+  /** Código de descuento usado (lo descuenta de los platos normales). */
+  discount?: { code: string; percent: number; amountCop: number } | null;
   createdAt: string;
   expiresAt: string;
   lines: QrRequestLine[];
@@ -152,7 +154,7 @@ export class QrOrder {
   }
 
   /** Envía el pedido. Devuelve true si llegó (el carrito se puede vaciar). */
-  async send(lines: readonly CartLine[]): Promise<boolean> {
+  async send(lines: readonly CartLine[], discountCode: string | null = null): Promise<boolean> {
     if (!lines.length || this.sending()) return false;
     const fixed = this.table() ? this.mesa : null;
     const numero = this.mesaNumero().trim();
@@ -163,7 +165,7 @@ export class QrOrder {
     this.sending.set(true);
     this.error.set(null);
     // Reintentar lo mismo usa la misma clave; si el carrito cambió, es otro pedido.
-    const body = JSON.stringify([fixed ?? numero, toLines(lines)]);
+    const body = JSON.stringify([fixed ?? numero, toLines(lines), discountCode]);
     if (body !== this.lastBody) this.key = null;
     this.lastBody = body;
     this.key ??= newKey();
@@ -174,6 +176,7 @@ export class QrOrder {
           key: this.key,
           ...(fixed ? { mesa: fixed } : { mesaNumero: numero }),
           lines: toLines(lines),
+          ...(discountCode ? { discountCode } : {}),
         }),
       });
       if (!fixed)

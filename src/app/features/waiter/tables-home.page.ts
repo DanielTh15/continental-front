@@ -1,7 +1,10 @@
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { OpenOrder, QrRequest } from '../../core/api/types';
+import type { OpenOrder, QrRequest, Reservation } from '../../core/api/types';
+import { bogotaDate, hour12 } from '../reservations/reservations.page';
 import { formatCop } from '../../core/format/money';
 import { Button } from '../../ui/button';
 import { EmptyState } from '../../ui/empty-state';
@@ -35,6 +38,20 @@ function readPlanPref(): boolean {
 
       @if (qr().length) {
         <app-qr-requests [requests]="qr()" (changed)="loadOrders()" />
+      }
+
+      @if (reservations().length) {
+        <a
+          routerLink="/reservas"
+          class="flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-hue-blue bg-hue-blue-soft px-4 py-3 font-semibold"
+        >
+          <span
+            ><span aria-hidden="true">◴ </span>{{ reservations().length }}
+            {{ reservations().length === 1 ? 'reserva hoy' : 'reservas hoy' }} · la próxima a las
+            {{ h12(reservations()[0]!.time) }}</span
+          >
+          <span aria-hidden="true">›</span>
+        </a>
       }
 
       @if (!waiter.data()) {
@@ -133,6 +150,20 @@ function readPlanPref(): boolean {
                         <span class="text-sm"><span aria-hidden="true">🧾 </span>Cuenta</span>
                       }
                     </a>
+                  } @else if (reservedBy().get(t.id); as r) {
+                    <a
+                      class="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-hue-blue bg-hue-blue-soft p-2 text-center shadow-sm"
+                      [routerLink]="['/mesas/carta']"
+                      [queryParams]="{ mesa: t.id }"
+                      [attr.aria-label]="
+                        t.label + ', reservada a las ' + h12(r.time) + ' para ' + r.customerName
+                      "
+                    >
+                      <span class="text-2xl leading-tight font-bold">{{ short(t.label) }}</span>
+                      <span class="text-sm font-semibold"
+                        ><span aria-hidden="true">◴ </span>Reservada {{ h12(r.time) }}</span
+                      >
+                    </a>
                   } @else {
                     <a
                       class="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 text-center shadow-sm transition-colors hover:border-hue-mint"
@@ -208,6 +239,16 @@ export class TablesHomePage {
     for (const o of this.open()) for (const t of o.tables) m.set(t.id, o);
     return m;
   });
+  /** Reservas de hoy que siguen en pie (por confirmar o confirmadas), en orden de hora. */
+  protected readonly reservations = signal<Reservation[]>([]);
+  /** Mesa → su próxima reserva de hoy. */
+  protected readonly reservedBy = computed(() => {
+    const m = new Map<string, Reservation>();
+    for (const r of this.reservations()) if (!m.has(r.tableId)) m.set(r.tableId, r);
+    return m;
+  });
+  protected readonly h12 = hour12;
+  private readonly http = inject(HttpClient);
   protected readonly takeaway = computed(() => this.open().filter((o) => o.type === 'LLEVAR'));
   protected readonly zone = signal<string | null>(null);
   /** Ver las mesas como en el salón (si el administrador armó el plano). Se recuerda en el equipo. */
@@ -240,7 +281,7 @@ export class TablesHomePage {
     void this.loadOrders();
     const timer = setInterval(() => void this.loadOrders(), ORDER_POLL_MS);
     const live = inject(RealtimeService)
-      .on('pedidos', 'qr')
+      .on('pedidos', 'qr', 'reservas')
       .subscribe(() => void this.loadOrders());
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);
@@ -250,10 +291,24 @@ export class TablesHomePage {
 
   /** Sin red se queda con lo último que vio (el estado de conexión ya se muestra arriba). */
   async loadOrders() {
-    const [open, qr] = await Promise.allSettled([this.orders.open(), this.orders.qrRequests()]);
+    const [open, qr, res] = await Promise.allSettled([
+      this.orders.open(),
+      this.orders.qrRequests(),
+      firstValueFrom(
+        this.http.get<{ reservations: Reservation[] }>('/api/reservations', {
+          params: { fecha: bogotaDate(Date.now()) },
+        }),
+      ),
+    ]);
     // Sin red se queda con lo último que vio; se reintenta en el siguiente ciclo.
     if (open.status === 'fulfilled') this.open.set(open.value.orders);
     if (qr.status === 'fulfilled') this.qr.set(qr.value.requests);
+    if (res.status === 'fulfilled')
+      this.reservations.set(
+        res.value.reservations
+          .filter((r) => r.status === 'PENDIENTE' || r.status === 'CONFIRMADA')
+          .sort((a, b) => a.time.localeCompare(b.time)),
+      );
   }
 
   protected tableAria(label: string, o: OpenOrder) {

@@ -145,10 +145,22 @@ export function matches(product: CartaProduct, category: string, query: string):
 }
 
 /** Precio que se muestra en la tarjeta: el de la variante más barata, y si varía, "desde". */
-export function priceFrom(product: CartaProduct): { cop: number; varies: boolean } {
+export function priceFrom(product: CartaProduct): {
+  cop: number;
+  varies: boolean;
+  regular: number | null;
+} {
   const prices = product.variants.map((v) => v.priceCop);
   const cop = Math.min(...prices);
-  return { cop, varies: prices.some((p) => p !== cop) };
+  const regular = product.variants.find((v) => v.priceCop === cop)?.regularPriceCop ?? null;
+  return { cop, varies: prices.some((p) => p !== cop), regular };
+}
+
+/** Etiqueta corta de la promoción: «2x1», «-20 %» o «Combo». */
+export function promoLabel(product: CartaProduct): string | null {
+  const p = product.promo;
+  if (!p) return null;
+  return p.kind === 'DOS_X_UNO' ? '2x1' : p.kind === 'COMBO' ? 'Combo' : `-${p.percent} %`;
 }
 
 /** «Adicionales» o «Adiciones»: el grupo que la carta muestra al final con sus precios. */

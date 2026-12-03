@@ -23,6 +23,22 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./qr/qr-orders.page').then((m) => m.QrOrdersPage),
   },
   {
+    path: 'domicilios-whatsapp',
+    title: 'Domicilios por WhatsApp · POS Restaurante',
+    loadComponent: () => import('./delivery/delivery-link.page').then((m) => m.DeliveryLinkPage),
+  },
+  {
+    path: 'codigos-descuento',
+    title: 'Códigos de descuento · POS Restaurante',
+    loadComponent: () => import('./discounts/discount-codes.page').then((m) => m.DiscountCodesPage),
+  },
+  {
+    path: 'reservas',
+    title: 'Ajustes de reservas · POS Restaurante',
+    loadComponent: () =>
+      import('./reservations/reservation-settings.page').then((m) => m.ReservationSettingsPage),
+  },
+  {
     path: 'puntos',
     title: 'Puntos Continental · POS Restaurante',
     loadComponent: () =>

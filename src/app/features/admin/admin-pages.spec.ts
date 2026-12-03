@@ -141,6 +141,9 @@ describe('administración', () => {
       'Carta',
       'Salón',
       'Pedidos por QR',
+      'Domicilios por WhatsApp',
+      'Ajustes de reservas',
+      'Códigos de descuento',
       'Puntos Continental',
       'Medios de pago',
       'Usuarios',
@@ -156,6 +159,9 @@ describe('administración', () => {
       'Carta',
       'Salón',
       'Pedidos por QR',
+      'Domicilios por WhatsApp',
+      'Ajustes de reservas',
+      'Códigos de descuento',
       'Puntos Continental',
       'Medios de pago',
       'Usuarios',
@@ -169,10 +175,19 @@ describe('administración', () => {
       'Domicilios',
       'Puntos',
       'Mesas',
+      'Reservas',
       'Cocina',
     ]);
-    expect(labels('CAJERO')).toEqual(['Caja', 'Gastos', 'Domicilios', 'Puntos', 'Mesas', 'Cocina']);
-    expect(labels('MESERO')).toEqual(['Mesas']);
+    expect(labels('CAJERO')).toEqual([
+      'Caja',
+      'Gastos',
+      'Domicilios',
+      'Puntos',
+      'Mesas',
+      'Reservas',
+      'Cocina',
+    ]);
+    expect(labels('MESERO')).toEqual(['Mesas', 'Reservas']);
     expect(labels('COCINA')).toEqual([]);
   });
 });
