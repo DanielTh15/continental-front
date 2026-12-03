@@ -211,15 +211,6 @@ const reducedMotion = () =>
                 </div>
               </div>
               <div class="flex items-center gap-3 xl:w-[680px]">
-                @if (points()?.enabled()) {
-                  <button
-                    type="button"
-                    class="btn hidden min-h-12 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:flex"
-                    (click)="openPoints()"
-                  >
-                    {{ pointsButton() }}
-                  </button>
-                }
                 <div role="search" class="relative min-w-0 flex-1">
                   <label for="buscar" class="sr-only">Buscar en la carta</label>
                   <svg
@@ -244,6 +235,15 @@ const reducedMotion = () =>
                     (input)="query.set($any($event.target).value)"
                   />
                 </div>
+                @if (points()?.enabled()) {
+                  <button
+                    type="button"
+                    class="btn hidden min-h-12 shrink-0 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-bold xl:flex"
+                    (click)="openPoints()"
+                  >
+                    {{ pointsButton() }}
+                  </button>
+                }
                 <a
                   data-staff-login
                   [href]="loginUrl"
@@ -682,9 +682,7 @@ export class CartaApp {
   protected readonly points = signal<Loyalty | null>(null);
   protected readonly pointsButton = computed(() => {
     const me = this.points()?.me();
-    return me
-      ? `Mis puntos · ${new Intl.NumberFormat('es-CO').format(me.balance)}`
-      : 'Puntos Continental';
+    return me ? `Mis puntos · ${new Intl.NumberFormat('es-CO').format(me.balance)}` : 'Regístrate';
   });
 
   protected readonly cap = sentenceCase;

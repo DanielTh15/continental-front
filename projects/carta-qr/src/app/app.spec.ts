@@ -183,6 +183,32 @@ describe('carta pública', () => {
     );
   });
 
+  it('con Puntos Continental encendido, «Regístrate» va justo antes de «Iniciar sesión»', async () => {
+    const { el } = await render((url?: unknown) =>
+      String(url).endsWith('/clientes/programa')
+        ? Promise.resolve(
+            new Response(
+              JSON.stringify({
+                enabled: true,
+                copPerPoint: 1000,
+                pointValueCop: 10,
+                expiryMonths: 12,
+                minRedeemPoints: 100,
+              }),
+              { status: 200 },
+            ),
+          )
+        : ok(),
+    );
+    const logins = [...el.querySelectorAll<HTMLAnchorElement>('a[data-staff-login]')];
+    expect(logins).toHaveLength(2);
+    for (const login of logins) {
+      const prev = login.previousElementSibling as HTMLElement | null;
+      expect(prev?.tagName).toBe('BUTTON');
+      expect(text(prev)).toBe('Regístrate');
+    }
+  });
+
   it('tiene «Iniciar sesión» para el personal y las adiciones al final, con precio', async () => {
     const { el } = await render(ok);
     const logins = [...el.querySelectorAll<HTMLAnchorElement>('a[data-staff-login]')];
