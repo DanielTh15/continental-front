@@ -1,5 +1,6 @@
 import {
   codeFromPath,
+  resolveCode,
   featuredList,
   featuredProduct,
   fetchCarta,
@@ -105,5 +106,21 @@ describe('de dónde sale la carta', () => {
     const [, burgers] = fakeCarta().categories;
     expect(priceFrom(burgers!.products[0]!)).toEqual({ cop: 10000, varies: true });
     expect(priceFrom(product({ id: 'a', name: 'A' }))).toEqual({ cop: 3700, varies: false });
+  });
+});
+
+describe('código de la carta en la raíz del sitio', () => {
+  it('usa el de la dirección sin preguntar a la API', async () => {
+    const f = vi.fn();
+    expect(await resolveCode('/c/demo', f)).toBe('demo');
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('en «/» usa la carta principal; en otra ruta o si falla, ninguna', async () => {
+    expect(await resolveCode('/', () => json(200, { code: 'continental' }))).toBe('continental');
+    expect(await resolveCode('/', () => json(200, { code: null }))).toBeNull();
+    expect(await resolveCode('/', () => json(500, {}))).toBeNull();
+    expect(await resolveCode('/', () => Promise.reject(new Error('red')))).toBeNull();
+    expect(await resolveCode('/menu', () => json(200, { code: 'x' }))).toBeNull();
   });
 });

@@ -6,6 +6,26 @@ export function codeFromPath(pathname: string): string | null {
   return m ? m[1]!.toLowerCase() : null;
 }
 
+/**
+ * El código de la carta: el de /c/<código> o, en la raíz del sitio (www.dominio.com), el de la carta
+ * principal del restaurante (GET /api/public/principal). Sin ninguno → null.
+ */
+export async function resolveCode(
+  pathname: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<string | null> {
+  const fromPath = codeFromPath(pathname);
+  if (fromPath || (pathname !== '/' && pathname !== '')) return fromPath;
+  try {
+    const res = await fetchFn('/api/public/principal', { headers: { accept: 'application/json' } });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { code?: unknown };
+    return typeof body.code === 'string' ? codeFromPath(`/c/${body.code}`) : null;
+  } catch {
+    return null;
+  }
+}
+
 export type CartaResult =
   { ok: true; carta: PublicCarta } | { ok: false; kind: 'not-found' | 'network'; message: string };
 

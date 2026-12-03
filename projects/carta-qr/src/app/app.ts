@@ -14,7 +14,7 @@ import {
 import { CartStore, quickItem } from './cart';
 import { CartView } from './cart-view';
 import {
-  codeFromPath,
+  resolveCode,
   slideList,
   fetchCarta,
   isAddonGroup,
@@ -687,7 +687,7 @@ export class CartaApp {
   }
 
   async load() {
-    const code = codeFromPath(globalThis.location?.pathname ?? '');
+    const code = await resolveCode(globalThis.location?.pathname ?? '');
     if (!code) {
       this.state.set({
         kind: 'error',

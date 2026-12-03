@@ -487,10 +487,24 @@ describe('carta pública', () => {
     expect(text(el.querySelector('h1'))).toBe('FAST FOOD DEMO');
   });
 
-  it('sin código en la dirección explica cómo llegar a la carta', async () => {
+  it('en la raíz del sitio abre la carta principal del restaurante', async () => {
     history.replaceState(null, '', '/');
-    const { el, fetchMock } = await render(ok);
-    expect(fetchMock).not.toHaveBeenCalled();
+    const { el, fetchMock } = await render((url?: unknown) =>
+      String(url) === '/api/public/principal'
+        ? Promise.resolve(new Response(JSON.stringify({ code: 'demo' }), { status: 200 }))
+        : ok(),
+    );
+    const urls = fetchMock.mock.calls.map((c) => String((c as unknown[])[0]));
+    expect(urls.slice(0, 2)).toEqual(['/api/public/principal', '/api/public/carta/demo']);
+    expect(text(el.querySelector('h1'))).toBe('FAST FOOD DEMO');
+  });
+
+  it('sin código en la dirección ni carta principal explica cómo llegar a la carta', async () => {
+    history.replaceState(null, '', '/');
+    const { el, fetchMock } = await render(() =>
+      Promise.resolve(new Response(JSON.stringify({ code: null }), { status: 200 })),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(text(el.querySelector('main'))).toContain('Escanea el código QR del restaurante');
   });
 });

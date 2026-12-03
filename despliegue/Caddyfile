@@ -40,8 +40,9 @@
 		# El resto se revalida siempre (así una versión nueva se ve al recargar).
 		handle {
 			header Cache-Control "no-cache"
-			# La carta pública: /c/<código del restaurante>.
-			@carta path /c /c/*
+			# La carta pública: /c/<código del restaurante>, y en la raíz (www.dominio.com) la carta
+			# principal (CARTA_PRINCIPAL de la API), sin /c/ en la dirección.
+			@carta path / /c /c/*
 			rewrite @carta /carta.html
 			try_files {path} /index.html
 			file_server
