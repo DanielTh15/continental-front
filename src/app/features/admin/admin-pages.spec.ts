@@ -133,6 +133,14 @@ describe('administración', () => {
     expect(req.request.body).toMatchObject({ customColor: '#ffe066' });
   });
 
+  it('«Cocina» se abre en otra pestaña; lo demás, en la misma', () => {
+    for (const role of ['ADMIN', 'CAJERO'] as const) {
+      const nav = navFor(role, false);
+      expect(nav.find((i) => i.label === 'Cocina')?.newTab).toBe(true);
+      expect(nav.filter((i) => i.newTab).map((i) => i.label)).toEqual(['Cocina']);
+    }
+  });
+
   it('la navegación muestra solo lo de cada rol', () => {
     const labels = (r: Parameters<typeof navFor>[0], s = false) => navFor(r, s).map((i) => i.label);
     expect(labels('SUPER_ADMIN')).toEqual(['Restaurantes']);

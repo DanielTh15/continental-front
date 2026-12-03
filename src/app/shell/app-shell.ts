@@ -19,6 +19,8 @@ interface NavItem {
   exact?: boolean;
   /** Símbolo corto para la barra inferior del celular (decorativo). */
   icon?: string;
+  /** Se abre en otra pestaña (la pantalla de cocina queda abierta aparte). */
+  newTab?: boolean;
 }
 
 const SHORT_LABEL: Record<string, string> = {
@@ -159,6 +161,8 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
               <li>
                 <a
                   [routerLink]="item.path"
+                  [attr.target]="item.newTab ? '_blank' : null"
+                  [attr.rel]="item.newTab ? 'noopener' : null"
                   routerLinkActive="bg-primary-soft text-primary"
                   [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                   ariaCurrentWhenActive="page"
@@ -194,6 +198,8 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
             <li class="flex-1">
               <a
                 [routerLink]="item.path"
+                [attr.target]="item.newTab ? '_blank' : null"
+                [attr.rel]="item.newTab ? 'noopener' : null"
                 routerLinkActive="text-primary bg-primary-soft"
                 [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                 ariaCurrentWhenActive="page"
@@ -241,6 +247,8 @@ const MODE_LABEL: Record<'auto' | ThemeMode, string> = {
               <li>
                 <a
                   [routerLink]="item.path"
+                  [attr.target]="item.newTab ? '_blank' : null"
+                  [attr.rel]="item.newTab ? 'noopener' : null"
                   routerLinkActive="border-primary bg-primary-soft text-primary"
                   [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                   ariaCurrentWhenActive="page"
@@ -392,7 +400,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
         { label: 'Puntos', path: '/caja/puntos', icon: '★' },
         { label: 'Mesas', path: '/mesas', icon: '⊞' },
         { label: 'Reservas', path: '/reservas', icon: '◴' },
-        { label: 'Cocina', path: '/cocina', icon: '♨' },
+        { label: 'Cocina', path: '/cocina', icon: '♨', newTab: true },
       ];
     case 'CAJERO':
       return [
@@ -402,7 +410,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
         { label: 'Puntos', path: '/caja/puntos', icon: '★' },
         { label: 'Mesas', path: '/mesas', icon: '⊞' },
         { label: 'Reservas', path: '/reservas', icon: '◴' },
-        { label: 'Cocina', path: '/cocina', icon: '♨' },
+        { label: 'Cocina', path: '/cocina', icon: '♨', newTab: true },
       ];
     case 'MESERO':
       return [
