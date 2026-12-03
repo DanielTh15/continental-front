@@ -18,6 +18,21 @@ export interface CartLine extends CartItem {
   modifiers: CartaModifier[];
   unitCop: number;
   totalCop: number;
+  /** En promoción (2x1, descuento, combo o en «Promociones»): sin código de descuento. */
+  promo: boolean;
+}
+
+/** Código de descuento que el cliente aplicó (el servidor lo vuelve a revisar al enviar). */
+export interface AppliedCode {
+  code: string;
+  percent: number;
+}
+
+/** Lo que descuenta el código: solo sobre los platos normales (sin promoción). */
+export function codeDiscountCop(lines: readonly CartLine[], code: AppliedCode | null): number {
+  if (!code) return 0;
+  const base = lines.filter((l) => !l.promo).reduce((s, l) => s + l.totalCop, 0);
+  return Math.min(base, Math.round((base * code.percent) / 100));
 }
 
 export const MAX_QTY = 20;
@@ -34,10 +49,15 @@ export function lineKey(
 /** Índices de la carta para armar las líneas sin recorrerla cada vez. */
 export function cartaIndex(carta: PublicCarta) {
   const products = new Map<string, CartaProduct>();
-  for (const c of carta.categories) for (const p of c.products) products.set(p.id, p);
+  const promoIds = new Set<string>();
+  for (const c of carta.categories)
+    for (const p of c.products) {
+      products.set(p.id, p);
+      if (p.promo || /^promo/i.test(c.name.trim())) promoIds.add(p.id);
+    }
   const modifiers = new Map<string, CartaModifier>();
   for (const g of carta.modifierGroups) for (const m of g.modifiers) modifiers.set(m.id, m);
-  return { products, modifiers };
+  return { products, modifiers, promoIds };
 }
 
 /**
@@ -45,7 +65,7 @@ export function cartaIndex(carta: PublicCarta) {
  * desde la última visita) se descarta en silencio.
  */
 export function cartLines(items: readonly CartItem[], carta: PublicCarta): CartLine[] {
-  const { products, modifiers } = cartaIndex(carta);
+  const { products, modifiers, promoIds } = cartaIndex(carta);
   const lines: CartLine[] = [];
   for (const item of items) {
     const product = products.get(item.productId);
@@ -65,6 +85,7 @@ export function cartLines(items: readonly CartItem[], carta: PublicCarta): CartL
       modifiers: chosen,
       unitCop,
       totalCop: unitCop * qty,
+      promo: promoIds.has(product.id),
     });
   }
   return lines;
@@ -131,6 +152,11 @@ export class CartStore {
   readonly lines: Signal<CartLine[]>;
   readonly count = computed(() => this.lines().reduce((s, l) => s + l.qty, 0));
   readonly totalCop = computed(() => this.lines().reduce((s, l) => s + l.totalCop, 0));
+  /** Código de descuento aplicado en este teléfono (no se guarda: se escribe al pedir). */
+  readonly code = signal<AppliedCode | null>(null);
+  readonly discountCop = computed(() => codeDiscountCop(this.lines(), this.code()));
+  /** Hay platos a los que el código sí les aplica. */
+  readonly codeApplies = computed(() => this.lines().some((l) => !l.promo));
 
   constructor(
     carta: Signal<PublicCarta | null>,
@@ -180,6 +206,7 @@ export class CartStore {
 
   clear() {
     this.items.set([]);
+    this.code.set(null);
   }
 }
 

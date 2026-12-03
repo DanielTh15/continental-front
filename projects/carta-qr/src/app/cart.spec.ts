@@ -1,4 +1,13 @@
-import { addItem, cartLines, lineKey, MAX_QTY, quickItem, readStoredCart, setQty } from './cart';
+import {
+  addItem,
+  cartLines,
+  codeDiscountCop,
+  lineKey,
+  MAX_QTY,
+  quickItem,
+  readStoredCart,
+  setQty,
+} from './cart';
 import { fakeCarta } from './testing';
 
 const item = (over: Partial<Parameters<typeof addItem>[1]> = {}) => ({
@@ -103,5 +112,28 @@ describe('pedido local', () => {
     expect(readStoredCart(memoryStorage({ 'carta:demo:pedido': before }), 'demo')).toEqual([
       item(),
     ]);
+  });
+});
+
+describe('código de descuento', () => {
+  const twoLines = () => {
+    const carta = fakeCarta();
+    const suizo = carta.categories[0]!.products.find((p) => p.id === 'p-suizo')!;
+    suizo.promo = { kind: 'DOS_X_UNO', percent: null };
+    return cartLines(
+      [
+        { productId: 'p-sencillo', variantId: 'p-sencillo-v', modifierIds: [], qty: 2, note: '' },
+        { productId: 'p-suizo', variantId: 'p-suizo-v', modifierIds: [], qty: 1, note: '' },
+      ],
+      carta,
+    );
+  };
+
+  it('solo descuenta los platos normales, no los que están en promoción', () => {
+    const lines = twoLines();
+    expect(lines.map((l) => l.promo)).toEqual([false, true]);
+    // 10 % de 2 × 3.700 = 740; el 2x1 no cuenta.
+    expect(codeDiscountCop(lines, { code: 'CHRISTIAN', percent: 10 })).toBe(740);
+    expect(codeDiscountCop(lines, null)).toBe(0);
   });
 });

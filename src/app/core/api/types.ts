@@ -123,6 +123,8 @@ export interface MenuProduct {
   isSoldOut: boolean;
   /** Puesto en el carrusel de la carta pública (1 a 5), o null si no está destacado. */
   featuredRank: number | null;
+  /** Promoción (experimental): 2x1, descuento o combo. Los códigos de descuento no le aplican. */
+  promo?: ProductPromo | null;
   variants: MenuVariant[];
   modifierGroupIds: string[];
 }
@@ -208,7 +210,9 @@ export interface WaiterProduct {
   name: string;
   description: string | null;
   isSoldOut: boolean;
-  variants: { id: string; name: string; priceCop: number }[];
+  promo?: ProductPromo | null;
+  /** `priceCop` ya trae la promoción; `regularPriceCop` es el precio sin ella. */
+  variants: { id: string; name: string; priceCop: number; regularPriceCop?: number | null }[];
   modifierGroupIds: string[];
 }
 
@@ -381,6 +385,8 @@ export interface QrRequest {
   openOrderNumber: number | null;
   customerName: string | null;
   totalCop: number;
+  /** Código de descuento que escribió el cliente (se descuenta al aprobar). */
+  discount?: RequestDiscount | null;
   createdAt: string;
   expiresAt: string;
   lines: {
@@ -807,6 +813,7 @@ export interface DeliveryLinkRequest {
   };
   totalCop: number;
   deliveryFeeCop: number;
+  discount?: RequestDiscount | null;
   grandTotalCop: number;
   createdAt: string;
   expiresAt: string;
@@ -850,4 +857,31 @@ export interface ReservationSettings {
   slotMin: number;
   maxParty: number;
   arriveBeforeMin: number;
+}
+
+// ---- Códigos de descuento y promociones (experimental) -----------------------------------------
+
+export type PromoKind = 'DOS_X_UNO' | 'DESCUENTO' | 'COMBO';
+
+export interface ProductPromo {
+  kind: PromoKind;
+  percent: number | null;
+}
+
+export interface RequestDiscount {
+  code: string;
+  percent: number;
+  amountCop: number;
+}
+
+/** GET/POST/PUT /api/discount-codes. */
+export interface DiscountCode {
+  id: string;
+  code: string;
+  percent: number;
+  maxUses: number;
+  usedCount: number;
+  isActive: boolean;
+  state: 'ACTIVO' | 'AGOTADO' | 'APAGADO';
+  createdAt: string;
 }

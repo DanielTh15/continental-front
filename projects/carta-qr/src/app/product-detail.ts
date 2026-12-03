@@ -85,6 +85,19 @@ export function groupRule(g: CartaModifierGroup): string {
                 @if (p.description) {
                   <p class="text-[13px] leading-relaxed text-muted">{{ p.description }}</p>
                 }
+                @if (p.promo; as promo) {
+                  <p
+                    class="self-start rounded-full bg-primary px-3 py-1 text-[14px] font-extrabold text-on-primary"
+                  >
+                    {{
+                      promo.kind === 'DOS_X_UNO'
+                        ? '2x1: por este precio llevas dos'
+                        : promo.kind === 'COMBO'
+                          ? 'Combo'
+                          : 'Promoción: ' + promo.percent + ' % menos'
+                    }}
+                  </p>
+                }
               </div>
 
               @if (p.variants.length > 1) {
@@ -211,7 +224,7 @@ export function groupRule(g: CartaModifierGroup): string {
               </div>
               <button
                 type="button"
-                class="btn flex min-h-12 flex-1 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-on-primary"
+                class="btn flex min-h-14 flex-1 items-center justify-center rounded-full bg-primary px-5 text-[17px] font-extrabold text-on-primary"
                 [attr.aria-describedby]="tried() && missing().length ? 'detalle-falta' : null"
                 (click)="add()"
               >

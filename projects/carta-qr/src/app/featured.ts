@@ -81,7 +81,7 @@ const reducedMotion = () =>
                 </p>
                 <button
                   type="button"
-                  class="btn min-h-12 rounded-full bg-primary px-6 text-[15px] font-bold text-on-primary"
+                  class="btn min-h-14 rounded-full bg-primary px-7 text-[17px] font-extrabold text-on-primary"
                   [attr.aria-label]="'Agregar ' + cap(p.name)"
                   (click)="add.emit(p)"
                 >

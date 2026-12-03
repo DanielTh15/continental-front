@@ -9,6 +9,7 @@ import {
   InjectionToken,
   Injector,
   signal,
+  untracked,
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
@@ -156,7 +157,7 @@ const reducedMotion = () =>
       }
       @case ('ready') {
         @if (carta(); as c) {
-          <div class="mx-auto max-w-[90rem] pb-28 xl:pb-12">
+          <div class="mx-auto max-w-[90rem] pb-32 xl:pb-12">
             <header
               class="flex flex-col gap-3 px-4 pt-4 md:px-6 xl:flex-row xl:items-center xl:justify-between xl:gap-8 xl:px-8 xl:pt-6"
             >
@@ -465,6 +466,10 @@ const reducedMotion = () =>
                     idPrefix="panel"
                     [lines]="cart.lines()"
                     [count]="cart.count()"
+                    [cartaCode]="carta()?.restaurant?.code ?? ''"
+                    [(code)]="cart.code"
+                    [discountCop]="cart.discountCop()"
+                    [codeApplies]="cart.codeApplies()"
                     [totalCop]="cart.totalCop()"
                     (qty)="cart.setQty($event.key, $event.qty)"
                     (showWaiter)="waiter()?.show()"
@@ -488,7 +493,7 @@ const reducedMotion = () =>
           </div>
 
           <!-- Teléfono y tableta: barra flotante del pedido (la única sombra de la carta). -->
-          @if (qr()?.request() || (cart.count() > 0 && !panelInView())) {
+          @if (qr()?.request() || !panelInView()) {
             <div
               class="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6"
             >
@@ -499,28 +504,58 @@ const reducedMotion = () =>
                   (dismiss)="qr()?.dismiss()"
                 />
               }
-              @if (cart.count() > 0 && !panelInView()) {
+              @if (!panelInView()) {
+                <!-- El carrito siempre a la vista: grande, con el número de productos, y salta al agregar. -->
                 <button
                   #bar
                   type="button"
-                  class="btn mx-auto flex min-h-14 w-full max-w-xl xl:hidden items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-3 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
+                  class="btn mx-auto flex min-h-[4.5rem] w-full max-w-xl xl:hidden items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-2 text-on-ink shadow-[0_12px_28px_-10px_var(--carta-scrim)]"
                   (click)="openCart()"
                 >
                   <span
-                    class="grid size-8 place-items-center rounded-full bg-primary text-[14px] font-extrabold text-on-primary tabular-nums"
+                    class="relative grid size-14 shrink-0 place-items-center rounded-full bg-primary text-on-primary"
+                    [class.cart-bump]="bump() % 2 === 1"
+                    [class.cart-bump-2]="bump() > 0 && bump() % 2 === 0"
                     aria-hidden="true"
-                    >{{ cart.count() }}</span
                   >
-                  <span class="text-[15px] font-bold"
-                    >Ver pedido<span class="sr-only">
-                      de {{ cart.count() }}
-                      {{ cart.count() === 1 ? 'producto' : 'productos' }}</span
-                    ></span
-                  >
-                  <span
-                    class="ml-auto rounded-full bg-on-ink px-4 py-2 text-[15px] font-extrabold text-ink tabular-nums"
-                    >{{ money(cart.totalCop()) }}</span
-                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      class="size-7"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"
+                      />
+                      <circle cx="9.5" cy="20" r="1.3" />
+                      <circle cx="17" cy="20" r="1.3" />
+                    </svg>
+                    <span
+                      class="absolute -top-1 -right-1 grid h-7 min-w-7 place-items-center rounded-full bg-on-ink px-1.5 text-[15px] font-extrabold text-ink tabular-nums"
+                      >{{ cart.count() }}</span
+                    >
+                  </span>
+                  <span class="flex min-w-0 flex-col items-start text-left leading-tight">
+                    <span class="text-[18px] font-extrabold">{{
+                      cart.count() ? 'Ver mi pedido' : 'Tu pedido'
+                    }}</span>
+                    <span class="text-[13px] opacity-80">{{
+                      cart.count() === 0
+                        ? 'Aún vacío: toca «Agregar»'
+                        : cart.count() === 1
+                          ? '1 producto'
+                          : cart.count() + ' productos'
+                    }}</span>
+                  </span>
+                  @if (cart.count() > 0) {
+                    <span
+                      class="ml-auto shrink-0 rounded-full bg-on-ink px-5 py-3 text-[18px] font-extrabold text-ink tabular-nums"
+                      >{{ money(cart.totalCop() - cart.discountCop()) }}</span
+                    >
+                  }
                 </button>
               }
             </div>
@@ -538,6 +573,10 @@ const reducedMotion = () =>
               idPrefix="hoja"
               [lines]="cart.lines()"
               [count]="cart.count()"
+              [cartaCode]="carta()?.restaurant?.code ?? ''"
+              [(code)]="cart.code"
+              [discountCop]="cart.discountCop()"
+              [codeApplies]="cart.codeApplies()"
               [totalCop]="cart.totalCop()"
               (qty)="cart.setQty($event.key, $event.qty)"
               (showWaiter)="waiter()?.show()"
@@ -607,6 +646,9 @@ export class CartaApp {
   protected readonly announcement = signal('');
   /** En tableta el pedido está bajo la carta: cuando ya se ve, la barra flotante sobra. */
   protected readonly panelInView = signal(false);
+  /** Sube cada vez que se agrega algo: el carrito «salta» para que se note. */
+  protected readonly bump = signal(0);
+  private lastCount = 0;
   protected readonly cart = new CartStore(this.carta);
   /** Pedir desde la carta (QR único; el cliente escribe su mesa): se crea al saber el restaurante. */
   protected readonly qr = signal<QrOrder | null>(null);
@@ -704,6 +746,11 @@ export class CartaApp {
 
   constructor() {
     void this.load();
+    effect(() => {
+      const n = this.cart.count();
+      if (n > this.lastCount) untracked(() => this.bump.update((b) => b + 1));
+      this.lastCount = n;
+    });
     this.destroyRef.onDestroy(() => {
       this.observer?.disconnect();
       this.panelObserver?.disconnect();
@@ -996,7 +1043,7 @@ export class CartaApp {
   protected async sendOrder() {
     const qr = this.qr();
     if (!qr) return;
-    if (await qr.send(this.cart.lines())) {
+    if (await qr.send(this.cart.lines(), this.cart.code()?.code ?? null)) {
       this.cart.clear();
       this.closeCart();
       this.announcement.set('Pedido enviado. Esperando que el mesero lo confirme.');

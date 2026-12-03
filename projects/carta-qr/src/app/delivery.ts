@@ -118,6 +118,9 @@ export function whatsappText(r: DeliveryRequest, restaurant: string): string {
   out.push(
     '',
     `Productos: ${formatCop(r.totalCop)}`,
+    ...(r.discount
+      ? [`Código ${r.discount.code} (${r.discount.percent} %): -${formatCop(r.discount.amountCop)}`]
+      : []),
     `Domicilio: ${formatCop(r.deliveryFeeCop)}`,
     `*Total: ${formatCop(r.grandTotalCop)}*`,
     '',
@@ -211,7 +214,11 @@ export class Delivery {
   }
 
   /** Envía el domicilio. Devuelve el pedido guardado (para armar el mensaje) o null. */
-  async send(lines: readonly CartLine[], totalCop: number): Promise<DeliveryRequest | null> {
+  async send(
+    lines: readonly CartLine[],
+    totalCop: number,
+    discountCode: string | null = null,
+  ): Promise<DeliveryRequest | null> {
     const info = this.info;
     if (!lines.length || this.sending()) return null;
     const f = this.form();
@@ -231,6 +238,7 @@ export class Delivery {
       payment: f.payment,
       cashForCop: f.payment === 'EFECTIVO' ? parsePesos(f.cashFor) : null,
       lines: toLines(lines),
+      ...(discountCode ? { discountCode } : {}),
     };
     const body = JSON.stringify(payload);
     if (body !== this.lastBody) this.key = null;

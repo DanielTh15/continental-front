@@ -79,6 +79,11 @@ const PAGO: Record<DeliveryPayment, string> = {
               <p class="text-sm">
                 Productos {{ money(r.totalCop) }} · Domicilio {{ money(r.deliveryFeeCop) }}
               </p>
+              @if (r.discount; as d) {
+                <p class="text-sm font-semibold">
+                  Código {{ d.code }} ({{ d.percent }} %): −{{ money(d.amountCop) }}
+                </p>
+              }
               <p class="text-lg font-bold">Total {{ money(r.grandTotalCop) }}</p>
               <p class="text-sm">Pago: {{ pago(r) }}</p>
               <div class="mt-1 flex gap-2">

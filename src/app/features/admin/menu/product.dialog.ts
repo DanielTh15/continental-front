@@ -12,7 +12,7 @@ import {
 } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { type ApiError, toApiError } from '../../../core/api/api-error';
-import type { MenuCategory, MenuGroup, MenuProduct } from '../../../core/api/types';
+import type { MenuCategory, MenuGroup, MenuProduct, PromoKind } from '../../../core/api/types';
 import { formatCop, parseCop } from '../../../core/format/money';
 import { Button } from '../../../ui/button';
 import { DialogFrame } from '../../../ui/dialog-frame';
@@ -183,6 +183,64 @@ const priceText = (n: number) => formatCop(n).replace('$ ', '');
             </div>
           </section>
 
+          <fieldset class="flex flex-col gap-2">
+            <legend class="mb-1 text-sm font-semibold">Promoción</legend>
+            <p class="-mt-1 text-sm text-muted">
+              Los códigos de descuento no aplican a productos en promoción.
+            </p>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              @for (o of promoOptions; track o.value) {
+                <label
+                  class="flex min-h-14 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 font-semibold has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
+                  [class.border-line]="model().promoKind !== o.value"
+                >
+                  <input
+                    type="radio"
+                    name="producto-promo"
+                    class="size-5 accent-primary"
+                    [checked]="model().promoKind === o.value"
+                    (change)="setPromo(o.value)"
+                  />
+                  {{ o.label }}
+                </label>
+              }
+            </div>
+            @if (model().promoKind === 'DOS_X_UNO') {
+              <p class="text-sm text-muted">
+                Por el precio de uno el cliente lleva dos. La cocina ve «(2x1)» en la comanda.
+              </p>
+            } @else if (model().promoKind === 'COMBO') {
+              <p class="text-sm text-muted">
+                Pon en la descripción lo que trae el combo; el precio es el del combo.
+              </p>
+            } @else if (model().promoKind === 'DESCUENTO') {
+              <div class="max-w-48">
+                <label for="producto-promo-pct" class="mb-1 block text-sm font-semibold"
+                  >Descuento (%)</label
+                >
+                <input
+                  id="producto-promo-pct"
+                  type="number"
+                  min="1"
+                  max="90"
+                  inputmode="numeric"
+                  [class]="inputClass"
+                  aria-describedby="producto-promo-ayuda"
+                  [value]="model().promoPct"
+                  (input)="setPct($any($event.target).value)"
+                />
+                <p id="producto-promo-ayuda" class="mt-1 text-sm text-muted">
+                  De 1 a 90. El precio baja solo en la carta y al cobrar.
+                </p>
+              </div>
+            }
+            @if (promoProblem(); as problem) {
+              <p class="text-sm text-danger" role="alert">
+                <span aria-hidden="true">! </span>{{ problem }}
+              </p>
+            }
+          </fieldset>
+
           @if (groupOptions.length > 0) {
             <fieldset class="flex flex-col gap-2">
               <legend class="mb-1 text-sm font-semibold">Adiciones que ofrece</legend>
@@ -233,6 +291,8 @@ export class ProductDialog {
     categoryId: this.data.product?.categoryId ?? this.data.categoryId,
     description: this.data.product?.description ?? '',
     groupIds: [...(this.data.product?.modifierGroupIds ?? [])],
+    promoKind: (this.data.product?.promo?.kind ?? '') as PromoKind | '',
+    promoPct: String(this.data.product?.promo?.percent ?? ''),
     variants: this.data.product
       ? this.data.product.variants.map<VariantRow>((v) => ({
           key: v.id,
@@ -323,10 +383,40 @@ export class ProductDialog {
     this.ref.close(this.saved ? '' : undefined);
   }
 
+  protected readonly promoOptions: { value: PromoKind | ''; label: string }[] = [
+    { value: '', label: 'Ninguna' },
+    { value: 'DOS_X_UNO', label: '2x1' },
+    { value: 'DESCUENTO', label: 'Descuento' },
+    { value: 'COMBO', label: 'Combo' },
+  ];
+  protected readonly promoProblem = computed(() => {
+    const m = this.model();
+    if (m.promoKind !== 'DESCUENTO') return null;
+    const n = Number(m.promoPct);
+    return Number.isInteger(n) && n >= 1 && n <= 90
+      ? null
+      : 'Escribe el descuento: un número de 1 a 90.';
+  });
+  protected setPromo(kind: PromoKind | '') {
+    this.model.update((m) => ({ ...m, promoKind: kind }));
+  }
+  protected setPct(v: string) {
+    this.model.update((m) => ({ ...m, promoPct: v }));
+  }
+  /** La promoción como la recibe la API (null: sin promoción). */
+  private promoBody() {
+    const m = this.model();
+    if (!m.promoKind) return null;
+    return {
+      kind: m.promoKind,
+      ...(m.promoKind === 'DESCUENTO' ? { percent: Number(m.promoPct) } : {}),
+    };
+  }
+
   protected async onSubmit(event: Event) {
     event.preventDefault();
     await submit(this.f, async () => {
-      if (this.variantsProblem()) return undefined;
+      if (this.variantsProblem() || this.promoProblem()) return undefined;
       this.sending.set(true);
       this.apiError.set(null);
       try {
@@ -356,6 +446,8 @@ export class ProductDialog {
       }),
     );
     this.saved = true;
+    const promo = this.promoBody();
+    if (promo) await firstValueFrom(this.http.patch(`/api/menu/products/${created.id}`, { promo }));
     const photo = this.photoCall(created.id);
     if (photo) await photo();
     return `${name} creado.`;
@@ -387,6 +479,9 @@ export class ProductDialog {
       ...(m.categoryId !== p.categoryId ? { categoryId: m.categoryId } : {}),
       ...(description !== (p.description ?? '') ? { description } : {}),
       ...(m.groupIds.join() !== p.modifierGroupIds.join() ? { modifierGroupIds: m.groupIds } : {}),
+      ...(JSON.stringify(this.promoBody()) !== JSON.stringify(promoOfView(p))
+        ? { promo: this.promoBody() }
+        : {}),
     };
     const calls: (() => Promise<unknown>)[] = [];
     if (Object.keys(changes).length > 0)
@@ -424,4 +519,13 @@ export class ProductDialog {
     }
     return calls.length > 0 ? `${name} guardado.` : '';
   }
+}
+
+/** La promoción guardada, con la misma forma que `promoBody` (para saber si cambió). */
+function promoOfView(p: MenuProduct) {
+  if (!p.promo) return null;
+  return {
+    kind: p.promo.kind,
+    ...(p.promo.kind === 'DESCUENTO' ? { percent: p.promo.percent } : {}),
+  };
 }

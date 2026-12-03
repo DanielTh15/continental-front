@@ -371,6 +371,7 @@ export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] 
     { label: 'Pedidos por QR', path: '/admin/pedidos-qr', icon: '⌗' },
     { label: 'Domicilios por WhatsApp', path: '/admin/domicilios-whatsapp', icon: '➜' },
     { label: 'Ajustes de reservas', path: '/admin/reservas', icon: '◴' },
+    { label: 'Códigos de descuento', path: '/admin/codigos-descuento', icon: '%' },
     { label: 'Puntos Continental', path: '/admin/puntos', icon: '★' },
     { label: 'Medios de pago', path: '/admin/medios-de-pago', icon: '¤' },
     { label: 'Usuarios', path: '/admin/usuarios', icon: '☺' },

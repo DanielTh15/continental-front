@@ -253,12 +253,20 @@ const OTRO = '__otro__';
               <p class="flex justify-between text-[14px] text-muted">
                 <span>Productos</span><span class="tabular-nums">{{ money(totalCop()) }}</span>
               </p>
+              @if (applied(); as c) {
+                <p class="flex justify-between text-[14px] font-bold text-primary">
+                  <span>Código {{ c.code }} ({{ c.percent }} %)</span
+                  ><span class="tabular-nums">-{{ money(discountCop()) }}</span>
+                </p>
+              }
               <p class="flex justify-between text-[14px] text-muted">
                 <span>Domicilio</span><span class="tabular-nums">{{ money(fee()) }}</span>
               </p>
               <p class="flex items-baseline justify-between">
                 <span class="text-[16px] font-bold">Total</span>
-                <span class="title text-[28px] tabular-nums">{{ money(totalCop() + fee()) }}</span>
+                <span class="title text-[28px] tabular-nums">{{
+                  money(totalCop() - discountCop() + fee())
+                }}</span>
               </p>
               @if (delivery().error(); as e) {
                 <p
@@ -308,7 +316,11 @@ export class DeliveryView {
     lines: Signal<CartLine[]>;
     totalCop: Signal<number>;
     count: Signal<number>;
+    code: Signal<{ code: string; percent: number } | null>;
+    discountCop: Signal<number>;
   }>();
+  protected readonly discountCop = computed(() => this.cart().discountCop());
+  protected readonly applied = computed(() => this.cart().code());
   protected readonly lines = computed(() => this.cart().lines());
   protected readonly totalCop = computed(() => this.cart().totalCop());
   protected readonly count = computed(() => this.cart().count());
@@ -364,7 +376,11 @@ export class DeliveryView {
   }
 
   protected async submit() {
-    const r = await this.delivery().send(this.lines(), this.totalCop());
+    const r = await this.delivery().send(
+      this.lines(),
+      this.totalCop() - this.discountCop(),
+      this.applied()?.code ?? null,
+    );
     if (!r) return;
     this.done.emit();
     // Se intenta abrir WhatsApp de una vez; si el navegador lo bloquea, queda el botón grande.

@@ -28,6 +28,11 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./delivery/delivery-link.page').then((m) => m.DeliveryLinkPage),
   },
   {
+    path: 'codigos-descuento',
+    title: 'Códigos de descuento · POS Restaurante',
+    loadComponent: () => import('./discounts/discount-codes.page').then((m) => m.DiscountCodesPage),
+  },
+  {
     path: 'reservas',
     title: 'Ajustes de reservas · POS Restaurante',
     loadComponent: () =>

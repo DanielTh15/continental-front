@@ -1,5 +1,6 @@
 import { Component, computed, input, model, output } from '@angular/core';
-import { type CartLine, MAX_QTY } from './cart';
+import { type AppliedCode, type CartLine, MAX_QTY } from './cart';
+import { DiscountField } from './discount-field';
 import { formatCop } from './money';
 import { Photo } from './photo';
 import { sentenceCase } from './text';
@@ -19,7 +20,7 @@ export function lineDetails(l: CartLine): string {
  */
 @Component({
   selector: 'carta-cart-view',
-  imports: [Photo],
+  imports: [Photo, DiscountField],
   host: { class: 'flex min-h-0 flex-col' },
   template: `
     <div class="flex items-center gap-3 px-5 pt-4 pb-3">
@@ -88,11 +89,31 @@ export function lineDetails(l: CartLine): string {
       <div
         class="flex flex-col gap-4 border-t border-line px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
+        @if (cartaCode() && (ordering() || mode() === 'domicilio')) {
+          <carta-discount-field
+            [cartaCode]="cartaCode()"
+            [idPrefix]="idPrefix()"
+            [applies]="codeApplies()"
+            [(code)]="code"
+          />
+        }
+        @if (discountCop() > 0) {
+          <p class="flex items-baseline justify-between text-[14px] text-muted">
+            <span>Productos</span>
+            <span class="tabular-nums">{{ money(totalCop()) }}</span>
+          </p>
+          <p class="flex items-baseline justify-between text-[15px] font-bold text-primary">
+            <span>Descuento {{ code()?.code }}</span>
+            <span class="tabular-nums">-{{ money(discountCop()) }}</span>
+          </p>
+        }
         <p class="flex items-baseline justify-between">
           <span class="text-[16px] font-bold">{{
-            mode() === 'domicilio' ? 'Productos' : 'Total'
+            mode() === 'domicilio' ? (discountCop() > 0 ? 'Con descuento' : 'Productos') : 'Total'
           }}</span>
-          <span class="title text-[28px] tabular-nums">{{ money(totalCop()) }}</span>
+          <span class="title text-[28px] tabular-nums">{{
+            money(totalCop() - discountCop())
+          }}</span>
         </p>
         @if (mode() === 'domicilio') {
           <p class="flex items-baseline justify-between text-[14px] text-muted">
@@ -213,6 +234,11 @@ export class CartView {
   readonly feeVaries = input(false);
   readonly minOrderCop = input(0);
   readonly deliver = output();
+  /** Código de descuento (experimental). */
+  readonly cartaCode = input('');
+  readonly code = model<AppliedCode | null>(null);
+  readonly discountCop = input(0);
+  readonly codeApplies = input(true);
   protected readonly belowMin = computed(() => this.totalCop() < this.minOrderCop());
   protected readonly feeText = computed(() =>
     this.deliveryFeeCop() === 0 && !this.feeVaries()
