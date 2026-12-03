@@ -6,4 +6,9 @@ export const SUPER_ROUTES: Routes = [
     title: 'Restaurantes · POS Restaurante',
     loadComponent: () => import('./tenants.page').then((m) => m.TenantsPage),
   },
+  {
+    path: ':id/usuarios',
+    title: 'Usuarios y permisos · POS Restaurante',
+    loadComponent: () => import('./tenant-members.page').then((m) => m.TenantMembersPage),
+  },
 ];

@@ -4,20 +4,38 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { DisplayRole, SessionResponse, SessionView } from '../api/types';
 import { ThemeService } from '../theme/theme.service';
+import { type PermissionKey, permissionsOf } from './permissions';
 
-/** Pantalla de inicio de cada rol. */
+const ADMIN_HOMES: [PermissionKey, string][] = [
+  ['informes', '/admin'],
+  ['carta', '/admin/carta'],
+  ['salon', '/admin/salon'],
+  ['inventario', '/admin/inventario'],
+  ['nomina', '/admin/gastos-y-nomina'],
+  ['contingencia', '/admin/contingencia'],
+  ['ajustes', '/admin/ajustes'],
+];
+const DAY_HOMES: [PermissionKey, string][] = [
+  ['caja', '/caja'],
+  ['mesas', '/mesas'],
+  ['cocina', '/cocina'],
+  ['reservas', '/reservas'],
+  ['puntos', '/caja/puntos'],
+  ['gastos', '/caja/gastos'],
+];
+
+/** Pantalla de inicio: la primera zona que la persona tiene encendida (según su rol). */
 export function homeFor(session: SessionView | null): string {
   if (!session) return '/login';
   if (session.user.mustChangePassword) return '/cambiar-clave';
   if (session.tenant && !session.tenant.active) return '/restaurante-desactivado';
-  const routes: Record<DisplayRole, string> = {
-    SUPER_ADMIN: session.support ? '/admin' : '/super',
-    ADMIN: '/admin',
-    CAJERO: '/caja',
-    MESERO: '/mesas',
-    COCINA: '/cocina',
-  };
-  return routes[session.user.role];
+  const role: DisplayRole = session.user.role;
+  if (role === 'SUPER_ADMIN') return session.support ? '/admin' : '/super';
+  const can = permissionsOf(session);
+  const order = role === 'ADMIN' ? [...ADMIN_HOMES, ...DAY_HOMES] : [...DAY_HOMES, ...ADMIN_HOMES];
+  const first = order.find(([key]) => can[key]);
+  if (first) return first[1];
+  return role === 'ADMIN' ? '/admin/usuarios' : '/sin-permiso';
 }
 
 /**
@@ -38,6 +56,8 @@ export class AuthStore {
   readonly role = computed(() => this.session()?.user.role ?? null);
   readonly support = computed(() => this.session()?.support ?? null);
   readonly readOnly = computed(() => this.support() !== null);
+  /** Permisos efectivos de la persona (menú y pantallas). */
+  readonly permissions = computed(() => permissionsOf(this.session()));
   readonly home = computed(() => homeFor(this.session()));
 
   private accessToken: string | null = null;

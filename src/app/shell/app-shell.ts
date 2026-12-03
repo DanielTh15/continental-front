@@ -7,6 +7,7 @@ import { debounceTime, firstValueFrom } from 'rxjs';
 import { toApiError } from '../core/api/api-error';
 import { type DisplayRole, ROLE_LABEL } from '../core/api/types';
 import { AuthStore } from '../core/auth/auth.store';
+import { defaultsFor, type PermissionKey, type PermissionMap } from '../core/auth/permissions';
 import { OutboxService } from '../core/offline/outbox.service';
 import { RealtimeService } from '../core/realtime/realtime.service';
 import { type ThemeMode, ThemeService } from '../core/theme/theme.service';
@@ -309,7 +310,7 @@ export class AppShell {
   );
 
   protected readonly nav = computed<NavItem[]>(() =>
-    navFor(this.auth.role(), this.support() !== null),
+    navFor(this.auth.role(), this.support() !== null, this.auth.permissions()),
   );
   /** Barra inferior del celular: 4 secciones a la vista (5 si caben todas) y "Más". */
   protected readonly quickNav = computed(() => {
@@ -369,55 +370,59 @@ export class AppShell {
   }
 }
 
-export function navFor(role: DisplayRole | null, inSupport: boolean): NavItem[] {
+/**
+ * Menú de cada persona: lo de su rol, con los permisos que el administrador le encendió o apagó.
+ * Sin `permissions` usa los que trae el rol.
+ */
+export function navFor(
+  role: DisplayRole | null,
+  inSupport: boolean,
+  permissions?: PermissionMap,
+): NavItem[] {
   if (!role) return [];
   if (role === 'SUPER_ADMIN' && !inSupport) return [{ label: 'Restaurantes', path: '/super' }];
-  const admin: NavItem[] = [
-    { label: 'Resumen', path: '/admin', exact: true, icon: '▦' },
-    { label: 'Carta', path: '/admin/carta', icon: '☰' },
-    { label: 'Salón', path: '/admin/salon', icon: '⊞' },
-    { label: 'Pedidos por QR', path: '/admin/pedidos-qr', icon: '⌗' },
-    { label: 'Domicilios por WhatsApp', path: '/admin/domicilios-whatsapp', icon: '➜' },
-    { label: 'Ajustes de reservas', path: '/admin/reservas', icon: '◴' },
-    { label: 'Códigos de descuento', path: '/admin/codigos-descuento', icon: '%' },
-    { label: 'Puntos Continental', path: '/admin/puntos', icon: '★' },
-    { label: 'Medios de pago', path: '/admin/medios-de-pago', icon: '¤' },
-    { label: 'Usuarios', path: '/admin/usuarios', icon: '☺' },
-    { label: 'Turnos de caja', path: '/admin/caja', icon: '◷' },
-    { label: 'Inventario', path: '/admin/inventario', icon: '▤' },
-    { label: 'Gastos y nómina', path: '/admin/gastos-y-nomina', icon: '✎' },
-    { label: 'Modo contingencia', path: '/admin/contingencia', icon: '⚠' },
-    { label: 'Ajustes', path: '/admin/ajustes', icon: '⚙' },
-    { label: 'Apariencia', path: '/admin/apariencia', icon: '◐' },
+  const isAdmin = role === 'ADMIN' || inSupport;
+  const can = permissions ?? defaultsFor(inSupport ? 'ADMIN' : role);
+  const has = (key: PermissionKey | null) => (key === null ? isAdmin : can[key]);
+  const admin: (NavItem & { perm: PermissionKey | null })[] = [
+    { label: 'Resumen', path: '/admin', exact: true, icon: '▦', perm: 'informes' },
+    { label: 'Carta', path: '/admin/carta', icon: '☰', perm: 'carta' },
+    { label: 'Salón', path: '/admin/salon', icon: '⊞', perm: 'salon' },
+    { label: 'Pedidos por QR', path: '/admin/pedidos-qr', icon: '⌗', perm: 'salon' },
+    {
+      label: 'Domicilios por WhatsApp',
+      path: '/admin/domicilios-whatsapp',
+      icon: '➜',
+      perm: 'ajustes',
+    },
+    { label: 'Ajustes de reservas', path: '/admin/reservas', icon: '◴', perm: 'ajustes' },
+    { label: 'Códigos de descuento', path: '/admin/codigos-descuento', icon: '%', perm: 'carta' },
+    { label: 'Puntos Continental', path: '/admin/puntos', icon: '★', perm: 'ajustes' },
+    { label: 'Medios de pago', path: '/admin/medios-de-pago', icon: '¤', perm: 'ajustes' },
+    { label: 'Usuarios', path: '/admin/usuarios', icon: '☺', perm: null },
+    { label: 'Turnos de caja', path: '/admin/caja', icon: '◷', perm: 'informes' },
+    { label: 'Inventario', path: '/admin/inventario', icon: '▤', perm: 'inventario' },
+    { label: 'Gastos y nómina', path: '/admin/gastos-y-nomina', icon: '✎', perm: 'nomina' },
+    { label: 'Modo contingencia', path: '/admin/contingencia', icon: '⚠', perm: 'contingencia' },
+    { label: 'Ajustes', path: '/admin/ajustes', icon: '⚙', perm: 'ajustes' },
+    { label: 'Apariencia', path: '/admin/apariencia', icon: '◐', perm: 'ajustes' },
   ];
-  if (inSupport) return admin;
-  switch (role) {
-    case 'ADMIN':
-      return [
-        ...admin,
-        { label: 'Caja', path: '/caja', exact: true, icon: '¤' },
-        { label: 'Domicilios', path: '/domicilios', icon: '➜' },
-        { label: 'Puntos', path: '/caja/puntos', icon: '★' },
-        { label: 'Mesas', path: '/mesas', icon: '⊞' },
-        { label: 'Reservas', path: '/reservas', icon: '◴' },
-        { label: 'Cocina', path: '/cocina', icon: '♨', newTab: true },
-      ];
-    case 'CAJERO':
-      return [
-        { label: 'Caja', path: '/caja', exact: true, icon: '¤' },
-        { label: 'Gastos', path: '/caja/gastos', icon: '✎' },
-        { label: 'Domicilios', path: '/domicilios', icon: '➜' },
-        { label: 'Puntos', path: '/caja/puntos', icon: '★' },
-        { label: 'Mesas', path: '/mesas', icon: '⊞' },
-        { label: 'Reservas', path: '/reservas', icon: '◴' },
-        { label: 'Cocina', path: '/cocina', icon: '♨', newTab: true },
-      ];
-    case 'MESERO':
-      return [
-        { label: 'Mesas', path: '/mesas', icon: '⊞' },
-        { label: 'Reservas', path: '/reservas', icon: '◴' },
-      ];
-    default:
-      return [];
-  }
+  const adminItems = admin.filter((i) => has(i.perm)).map(({ perm: _perm, ...item }) => item);
+  if (inSupport) return adminItems;
+  const day: (NavItem & { perm: PermissionKey; show?: boolean })[] = [
+    { label: 'Caja', path: '/caja', exact: true, icon: '¤', perm: 'caja' },
+    // El administrador anota gastos en «Gastos y nómina».
+    { label: 'Gastos', path: '/caja/gastos', icon: '✎', perm: 'gastos', show: !isAdmin },
+    { label: 'Domicilios', path: '/domicilios', icon: '➜', perm: 'caja' },
+    { label: 'Puntos', path: '/caja/puntos', icon: '★', perm: 'puntos' },
+    { label: 'Mesas', path: '/mesas', icon: '⊞', perm: 'mesas' },
+    { label: 'Reservas', path: '/reservas', icon: '◴', perm: 'reservas' },
+    { label: 'Cocina', path: '/cocina', icon: '♨', newTab: true, perm: 'cocina' },
+  ];
+  const dayItems = day
+    .filter((i) => i.show !== false && can[i.perm])
+    .map(({ perm: _perm, show: _show, ...item }) => item);
+  // La cocina sola trabaja en su pantalla completa: sin menú.
+  if (role === 'COCINA' && dayItems.length === 1 && adminItems.length === 0) return [];
+  return isAdmin ? [...adminItems, ...dayItems] : [...dayItems, ...adminItems];
 }

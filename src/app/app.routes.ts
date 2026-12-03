@@ -1,9 +1,11 @@
 import { Routes } from '@angular/router';
 import {
   accountReadyGuard,
+  adminZoneGuard,
   authGuard,
   guestGuard,
   homeRedirectGuard,
+  permissionGuard,
   roleGuard,
 } from './core/auth/guards';
 
@@ -45,7 +47,7 @@ export const routes: Routes = [
     // La cocina va a pantalla completa, sin la barra de navegación.
     path: 'cocina',
     title: 'Cocina · POS Restaurante',
-    canActivate: [authGuard, accountReadyGuard, roleGuard(['COCINA', 'CAJERO', 'ADMIN'])],
+    canActivate: [authGuard, accountReadyGuard, permissionGuard('cocina')],
     loadComponent: () =>
       import('./features/kitchen/kitchen-home.page').then((m) => m.KitchenHomePage),
   },
@@ -62,60 +64,60 @@ export const routes: Routes = [
       },
       {
         path: 'admin',
-        canActivate: [roleGuard(['ADMIN'], { support: true })],
+        canActivate: [adminZoneGuard],
         loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
       },
       {
         path: 'caja',
         title: 'Caja · POS Restaurante',
-        canActivate: [roleGuard(['CAJERO', 'ADMIN'])],
+        canActivate: [permissionGuard('caja')],
         loadComponent: () => import('./features/cash/cash-home.page').then((m) => m.CashHomePage),
       },
       {
         path: 'domicilios',
         title: 'Domicilios · POS Restaurante',
-        canActivate: [roleGuard(['CAJERO', 'ADMIN'])],
+        canActivate: [permissionGuard('caja')],
         loadComponent: () =>
           import('./features/cash/deliveries.page').then((m) => m.DeliveriesPage),
       },
       {
         path: 'caja/gastos',
         title: 'Gastos · POS Restaurante',
-        canActivate: [roleGuard(['CAJERO', 'ADMIN'])],
+        canActivate: [permissionGuard('gastos')],
         loadComponent: () =>
           import('./features/cash/expenses.page').then((m) => m.CashExpensesPage),
       },
       {
         path: 'caja/puntos',
         title: 'Puntos Continental · POS Restaurante',
-        canActivate: [roleGuard(['CAJERO', 'ADMIN'])],
+        canActivate: [permissionGuard('puntos')],
         loadComponent: () => import('./features/cash/points.page').then((m) => m.PointsPage),
       },
       {
         path: 'mesas',
         title: 'Mesas · POS Restaurante',
-        canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
+        canActivate: [permissionGuard('mesas')],
         loadComponent: () =>
           import('./features/waiter/tables-home.page').then((m) => m.TablesHomePage),
       },
       {
         path: 'reservas',
         title: 'Reservas · POS Restaurante',
-        canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
+        canActivate: [permissionGuard('reservas')],
         loadComponent: () =>
           import('./features/reservations/reservations.page').then((m) => m.ReservationsPage),
       },
       {
         path: 'mesas/carta',
         title: 'Carta · POS Restaurante',
-        canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
+        canActivate: [permissionGuard('mesas')],
         loadComponent: () =>
           import('./features/waiter/waiter-menu.page').then((m) => m.WaiterMenuPage),
       },
       {
         path: 'mesas/pedido/:id',
         title: 'Pedido · POS Restaurante',
-        canActivate: [roleGuard(['MESERO', 'CAJERO', 'ADMIN'])],
+        canActivate: [permissionGuard('mesas')],
         loadComponent: () =>
           import('./features/waiter/order-detail.page').then((m) => m.OrderDetailPage),
       },

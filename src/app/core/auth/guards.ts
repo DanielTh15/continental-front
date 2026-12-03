@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { publicCartaUrl } from '../../features/admin/appearance/carta-appearance';
 import type { DisplayRole } from '../api/types';
 import { AuthStore } from './auth.store';
+import { ADMIN_PERMISSIONS, ADMIN_ROUTE_PERMISSION, type PermissionKey } from './permissions';
 
 /** Abre otra dirección (la carta es otra app). Se reemplaza en las pruebas. */
 export const OPEN_URL = new InjectionToken<(url: string) => void>('abrir dirección', {
@@ -71,5 +72,47 @@ export function roleGuard(
     const role = s.user.role;
     if (role === 'SUPER_ADMIN' && s.support && options.support) return true;
     return roles.includes(role) ? true : inject(Router).parseUrl('/sin-permiso');
+  };
+}
+
+/**
+ * Solo quien tiene este permiso encendido (Administración → Usuarios). La API lo vuelve a revisar
+ * en cada petición; esto solo evita abrir una pantalla que no le va a servir.
+ */
+export function permissionGuard(key: PermissionKey): CanActivateFn {
+  return () => {
+    const auth = inject(AuthStore);
+    if (!auth.session()) return inject(Router).parseUrl('/login');
+    return auth.permissions()[key] ? true : inject(Router).parseUrl('/sin-permiso');
+  };
+}
+
+/** Entrar a Administración: el administrador, el soporte, o quien tenga algún permiso de ahí. */
+export const adminZoneGuard: CanActivateFn = () => {
+  const auth = inject(AuthStore);
+  const s = auth.session();
+  if (!s) return inject(Router).parseUrl('/login');
+  if (s.user.role === 'ADMIN' || (s.user.role === 'SUPER_ADMIN' && s.support)) return true;
+  if (s.user.role === 'SUPER_ADMIN') return inject(Router).parseUrl('/sin-permiso');
+  const can = auth.permissions();
+  return ADMIN_PERMISSIONS.some((k) => can[k]) ? true : inject(Router).parseUrl('/sin-permiso');
+};
+
+/**
+ * Cada pantalla de Administración revisa su permiso (ADMIN_ROUTE_PERMISSION). «Usuarios» queda
+ * solo para el administrador. En el Resumen, si no tiene «informes», lo lleva a su primera zona.
+ */
+export function adminSectionGuard(path: string): CanActivateFn {
+  return () => {
+    const auth = inject(AuthStore);
+    const s = auth.session();
+    if (!s) return inject(Router).parseUrl('/login');
+    const isAdmin = s.user.role === 'ADMIN' || (s.user.role === 'SUPER_ADMIN' && !!s.support);
+    const key = ADMIN_ROUTE_PERMISSION[path];
+    const ok = key === null || key === undefined ? isAdmin : auth.permissions()[key];
+    if (ok) return true;
+    const home = auth.home();
+    if (path === '' && home !== '/admin') return inject(Router).parseUrl(home);
+    return inject(Router).parseUrl('/sin-permiso');
   };
 }

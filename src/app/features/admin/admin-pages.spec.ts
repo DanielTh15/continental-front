@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { a11yViolations } from '../../../testing/a11y';
-import type { StaffMember } from '../../core/api/types';
+import type { PermissionCatalog, StaffMember } from '../../core/api/types';
+import { defaultsFor } from '../../core/auth/permissions';
 import { AuthStore } from '../../core/auth/auth.store';
 import { fakeSession } from '../../core/auth/testing';
 import { navFor } from '../../shell/app-shell';
@@ -19,8 +20,26 @@ const member = (over: Partial<StaffMember>): StaffMember => ({
   mustChangePassword: false,
   lastLoginAt: null,
   createdAt: '2026-11-27T10:00:00Z',
+  permissions: defaultsFor(over.role ?? 'MESERO'),
+  customized: [],
   ...over,
 });
+
+export const CATALOG: PermissionCatalog = {
+  permissions: [
+    { key: 'mesas', group: 'dia', label: 'Mesas y pedidos', hint: 'Tomar pedidos.' },
+    { key: 'reservas', group: 'dia', label: 'Reservas', hint: 'Reservas.' },
+    { key: 'cocina', group: 'dia', label: 'Cocina', hint: 'Cocina.' },
+    { key: 'caja', group: 'dia', label: 'Caja y cobros', hint: 'Cobrar.' },
+    { key: 'inventario', group: 'admin', label: 'Inventario', hint: 'Insumos.' },
+  ],
+  roleDefaults: {
+    ADMIN: ['mesas', 'reservas', 'cocina', 'caja', 'inventario'],
+    CAJERO: ['mesas', 'reservas', 'cocina', 'caja'],
+    MESERO: ['mesas', 'reservas'],
+    COCINA: ['cocina'],
+  },
+};
 
 describe('administración', () => {
   let http: HttpTestingController;
@@ -54,9 +73,60 @@ describe('administración', () => {
         isActive: false,
       }),
     ]);
+    if (!session.support) http.expectOne('/api/staff/permissions').flush(CATALOG);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
+
+  it('usuarios: muestra lo que puede cada uno y abre sus permisos con interruptores', async () => {
+    const el = await renderStaff();
+    const text = el.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Puede: Mesas y pedidos, Reservas');
+    const btn = el.querySelector<HTMLButtonElement>('[aria-label="Permisos de María Mesera"]')!;
+    expect(btn).not.toBeNull();
+    expect(el.querySelector('[aria-label="Permisos de Ana Admin"]')).toBeNull();
+    btn.click();
+    await new Promise((r) => setTimeout(r));
+    const dialog = document.querySelector<HTMLElement>('app-permissions-dialog')!;
+    const switches = [...dialog.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
+    expect(switches.length).toBe(5);
+    const caja = switches.find((b) => b.textContent?.includes('Caja y cobros'))!;
+    expect(caja.getAttribute('aria-checked')).toBe('false');
+    caja.click();
+    TestBed.tick();
+    expect(caja.getAttribute('aria-checked')).toBe('true');
+    expect(caja.textContent).toContain('cambiado');
+    expect(await a11yViolations(dialog)).toEqual([]);
+    [...dialog.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Guardar permisos'))!
+      .click();
+    const req = http.expectOne('/api/staff/m1/permissions');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body.permissions).toMatchObject({ caja: true, mesas: true });
+    req.flush(
+      member({ permissions: { ...defaultsFor('MESERO'), caja: true }, customized: ['caja'] }),
+    );
+    await new Promise((r) => setTimeout(r));
+    http.match('/api/staff').forEach((r) => r.flush([]));
+  });
+
+  it('la navegación sigue los permisos de cada persona', () => {
+    const labels = (
+      role: Parameters<typeof navFor>[0],
+      perms: Partial<ReturnType<typeof defaultsFor>>,
+    ) => navFor(role, false, { ...defaultsFor(role), ...perms }).map((i) => i.label);
+    // Mesero con inventario: ve Inventario después de lo suyo.
+    expect(labels('MESERO', { inventario: true })).toEqual(['Mesas', 'Reservas', 'Inventario']);
+    // Cajero sin caja ni mesas.
+    expect(labels('CAJERO', { caja: false, mesas: false })).not.toContain('Caja');
+    expect(labels('CAJERO', { caja: false, mesas: false })).not.toContain('Mesas');
+    // Administrador sin inventario: no lo ve, pero «Usuarios» siempre.
+    const admin = labels('ADMIN', { inventario: false });
+    expect(admin).not.toContain('Inventario');
+    expect(admin).toContain('Usuarios');
+    // Un cajero nunca ve «Usuarios».
+    expect(labels('CAJERO', { inventario: true, ajustes: true })).not.toContain('Usuarios');
+  });
 
   it('usuarios: estados con icono y texto; no se gestiona a sí mismo ni a otros administradores; accesible', async () => {
     const el = await renderStaff();

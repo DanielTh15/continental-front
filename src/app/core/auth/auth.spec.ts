@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { authInterceptor } from './auth.interceptor';
 import { AuthStore, homeFor } from './auth.store';
+import { defaultsFor, PERMISSION_KEYS } from './permissions';
 import { fakeSession, fakeSessionResponse } from './testing';
 
 describe('sesión en la web', () => {
@@ -141,6 +142,16 @@ describe('sesión en la web', () => {
     expect(homeFor(fakeSession('CAJERO'))).toBe('/caja');
     expect(homeFor(fakeSession('MESERO'))).toBe('/mesas');
     expect(homeFor(fakeSession('COCINA'))).toBe('/cocina');
+    // Con permisos cambiados: la primera zona que tenga encendida.
+    const withPerms = (role: 'CAJERO' | 'ADMIN', perms: Record<string, boolean>) => {
+      const s = fakeSession(role);
+      return { ...s, user: { ...s.user, permissions: { ...defaultsFor(role), ...perms } } };
+    };
+    expect(homeFor(withPerms('CAJERO', { caja: false }))).toBe('/mesas');
+    expect(homeFor(withPerms('ADMIN', { informes: false }))).toBe('/admin/carta');
+    const nothing = Object.fromEntries(PERMISSION_KEYS.map((k) => [k, false]));
+    expect(homeFor(withPerms('CAJERO', nothing))).toBe('/sin-permiso');
+    expect(homeFor(withPerms('ADMIN', nothing))).toBe('/admin/usuarios');
     const pending = fakeSession('MESERO');
     pending.user.mustChangePassword = true;
     expect(homeFor(pending)).toBe('/cambiar-clave');

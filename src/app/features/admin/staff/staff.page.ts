@@ -4,7 +4,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from '../../../core/api/api-error';
-import { ROLE_LABEL, type StaffMember } from '../../../core/api/types';
+import { type PermissionCatalog, ROLE_LABEL, type StaffMember } from '../../../core/api/types';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { Button } from '../../../ui/button';
 import { ConfirmDialog, type ConfirmDialogData } from '../../../ui/confirm-dialog';
@@ -18,6 +18,7 @@ import {
 } from '../../../ui/temporary-password-dialog';
 import { ToastService } from '../../../ui/toast';
 import { type StaffFormData, StaffFormDialog, type StaffFormResult } from './staff-form.dialog';
+import { PermissionsDialog, type PermissionsDialogData } from './permissions.dialog';
 
 @Component({
   selector: 'app-staff-page',
@@ -26,7 +27,7 @@ import { type StaffFormData, StaffFormDialog, type StaffFormResult } from './sta
     <div class="flex flex-col gap-6">
       <app-page-header
         title="Usuarios"
-        description="Las personas que trabajan en tu restaurante y su rol."
+        description="Las personas que trabajan en tu restaurante, su rol y lo que puede hacer cada una."
       >
         @if (!readOnly()) {
           <button appButton type="button" (click)="create()">+ Persona</button>
@@ -80,6 +81,17 @@ import { type StaffFormData, StaffFormDialog, type StaffFormResult } from './sta
                       : 'nunca ha entrado'
                   }}
                 </p>
+                <p class="mt-1 text-sm">
+                  <span class="font-semibold">Puede:</span> {{ summary(m) }}
+                  @if (m.customized.length) {
+                    <span
+                      class="ms-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold"
+                      >{{ m.customized.length }} cambiado{{
+                        m.customized.length === 1 ? '' : 's'
+                      }}</span
+                    >
+                  }
+                </p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 @if (!m.isActive) {
@@ -90,6 +102,15 @@ import { type StaffFormData, StaffFormDialog, type StaffFormResult } from './sta
                   <app-status-badge tone="ok" label="Activo" />
                 }
                 @if (canManage(m)) {
+                  <button
+                    appButton
+                    type="button"
+                    (click)="permissions(m)"
+                    [disabled]="!catalog.hasValue()"
+                    [attr.aria-label]="'Permisos de ' + m.fullName"
+                  >
+                    Permisos
+                  </button>
                   <button
                     appButton
                     variant="secondary"
@@ -132,6 +153,9 @@ export class StaffPage {
   private readonly toasts = inject(ToastService);
 
   protected readonly staff = httpResource<StaffMember[]>(() => '/api/staff');
+  protected readonly catalog = httpResource<PermissionCatalog>(() =>
+    this.readOnly() ? undefined : '/api/staff/permissions',
+  );
   protected readonly readOnly = this.auth.readOnly;
   protected readonly myId = computed(() => this.auth.user()?.id);
   protected readonly others = computed(() =>
@@ -143,6 +167,38 @@ export class StaffPage {
   /** A sí mismo y a los administradores no se les gestiona aquí (eso lo hace la plataforma). */
   protected canManage(m: StaffMember) {
     return !this.readOnly() && m.role !== 'ADMIN' && m.id !== this.myId();
+  }
+
+  /** «Mesas y pedidos, Reservas…» con los nombres del catálogo. */
+  protected summary(m: StaffMember): string {
+    const labels = this.catalog.hasValue()
+      ? this.catalog
+          .value()
+          .permissions.filter((p) => m.permissions[p.key])
+          .map((p) => p.label)
+      : Object.entries(m.permissions)
+          .filter(([, on]) => on)
+          .map(([k]) => k);
+    if (m.role === 'ADMIN') labels.push('Usuarios');
+    return labels.length ? labels.join(', ') : 'nada todavía';
+  }
+
+  protected permissions(member: StaffMember) {
+    if (!this.catalog.hasValue()) return;
+    this.dialog
+      .open<StaffMember, PermissionsDialogData>(PermissionsDialog, {
+        ...DIALOG_CONFIG,
+        data: {
+          member,
+          catalog: this.catalog.value(),
+          url: `/api/staff/${member.id}/permissions`,
+        },
+      })
+      .closed.subscribe((m) => {
+        if (!m) return;
+        this.staff.reload();
+        this.toasts.show(`Permisos guardados para ${m.fullName}.`);
+      });
   }
 
   protected create() {

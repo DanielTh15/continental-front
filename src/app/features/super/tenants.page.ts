@@ -1,7 +1,7 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { toApiError } from '../../core/api/api-error';
 import type { CreatedAdmin, TenantSummary } from '../../core/api/types';
@@ -22,7 +22,7 @@ import { CreateTenantDialog, type CreateTenantResult } from './create-tenant.dia
 
 @Component({
   selector: 'app-tenants-page',
-  imports: [PageHeader, Button, EmptyState, StatusBadge],
+  imports: [PageHeader, Button, EmptyState, StatusBadge, RouterLink],
   template: `
     <div class="flex flex-col gap-6">
       <app-page-header
@@ -89,6 +89,9 @@ import { CreateTenantDialog, type CreateTenantResult } from './create-tenant.dia
                 <button appButton type="button" [disabled]="!t.isActive" (click)="enterSupport(t)">
                   Entrar (solo lectura)
                 </button>
+                <a appButton variant="secondary" [routerLink]="['/super', t.id, 'usuarios']">
+                  Usuarios y permisos
+                </a>
                 <button appButton variant="secondary" type="button" (click)="addAdmin(t)">
                   + Administrador
                 </button>

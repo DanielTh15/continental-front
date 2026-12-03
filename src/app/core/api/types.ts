@@ -3,6 +3,8 @@
  * declaren su esquema en el OpenAPI (pendiente: ver PLAN.md §0.3); deben coincidir con pos-api.
  */
 
+import type { PermissionKey, PermissionMap } from '../auth/permissions';
+
 export type DisplayRole = 'SUPER_ADMIN' | 'ADMIN' | 'CAJERO' | 'MESERO' | 'COCINA';
 export type StaffRole = 'CAJERO' | 'MESERO' | 'COCINA';
 export type ThemeModeApi = 'light' | 'dark' | 'system';
@@ -32,6 +34,8 @@ export interface SessionView {
     fullName: string;
     role: DisplayRole;
     mustChangePassword: boolean;
+    /** Permisos efectivos (los del rol con los cambios hechos a la persona). */
+    permissions?: PermissionMap;
   };
   tenant: { id: string; name: string; active: boolean } | null;
   support: { tenantId: string; tenantName: string; expiresAt: string } | null;
@@ -53,6 +57,16 @@ export interface StaffMember {
   mustChangePassword: boolean;
   lastLoginAt: string | null;
   createdAt: string;
+  /** Permisos efectivos. */
+  permissions: PermissionMap;
+  /** Los que se apartan de lo que trae su rol. */
+  customized: PermissionKey[];
+}
+
+/** GET /api/staff/permissions (y /api/platform/permissions). */
+export interface PermissionCatalog {
+  permissions: { key: PermissionKey; group: 'dia' | 'admin'; label: string; hint: string }[];
+  roleDefaults: Record<'ADMIN' | 'CAJERO' | 'MESERO' | 'COCINA', PermissionKey[]>;
 }
 
 export interface TenantSummary {
